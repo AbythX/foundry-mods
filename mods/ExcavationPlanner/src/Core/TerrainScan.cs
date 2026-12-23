@@ -13,11 +13,14 @@ namespace DepositDigger.Core
             /// <summary>Highest block that is not part of a building, or -1 if there is none.</summary>
             public int HighestBlock;
 
+            /// <summary>Blocks with any amount of liquid. Only counted on request.</summary>
+            public int LiquidBlocks;
+
             public int LoadedChunks;
             public int TotalChunks;
         }
 
-        public static Result Scan(ITerrain terrain, BlockBox box)
+        public static Result Scan(ITerrain terrain, BlockBox box, bool countLiquids = false)
         {
             // Asks for each block type once, on first sight, because the lookup is slow for a whole pit.
             var isChecked = new bool[256];
@@ -42,6 +45,7 @@ namespace DepositDigger.Core
                         continue;
                     }
                     result.LoadedChunks++;
+                    ReadOnlySpan<byte> liquids = countLiquids ? terrain.GetLiquids(chunkX, chunkZ) : default;
 
                     // Relative to the chunk.
                     int fromX = Math.Max(box.Min.X - chunkX * size, 0);
@@ -59,6 +63,10 @@ namespace DepositDigger.Core
                                 byte block = blocks[row + x];
                                 if (block == 0)
                                 {
+                                    if (!liquids.IsEmpty && liquids[row + x] > 0)
+                                    {
+                                        result.LiquidBlocks++;
+                                    }
                                     continue;
                                 }
                                 if (!isChecked[block])
@@ -84,7 +92,7 @@ namespace DepositDigger.Core
         }
 
         /// <summary>Rounds down, also for negative coordinates.</summary>
-        private static int FloorDivide(int value, int divisor) =>
+        internal static int FloorDivide(int value, int divisor) =>
             value >= 0 ? value / divisor : (value + 1) / divisor - 1;
     }
 }

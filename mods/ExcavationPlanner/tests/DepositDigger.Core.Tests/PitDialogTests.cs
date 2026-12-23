@@ -85,13 +85,203 @@ namespace DepositDigger.Core.Tests
         }
 
         [Theory]
-        [InlineData(false, 5, 0)]
-        [InlineData(true, 0, 5)]
-        public void DepthIsStoredPerDepositType(bool isReservoir, int expectedOre, int expectedReservoir)
+        [InlineData((int)DepositKind.OrePatch, 5, 0, 0)]
+        [InlineData((int)DepositKind.Reservoir, 0, 5, 0)]
+        [InlineData((int)DepositKind.OreVein, 0, 0, 5)]
+        public void DepthIsStoredPerDepositKind(int kind, int expectedOre, int expectedReservoir, int expectedVein)
         {
-            Open(Make.Deposit(isReservoir)).ChangeExtraDepth(5);
+            Open(Make.Deposit((DepositKind)kind)).ChangeExtraDepth(5);
 
-            Assert.Equal((expectedOre, expectedReservoir), (settings.OrePatchExtraDepth, settings.ReservoirExtraDepth));
+            Assert.Equal(
+                (expectedOre, expectedReservoir, expectedVein),
+                (settings.OrePatchExtraDepth, settings.ReservoirExtraDepth, settings.OreVeinExtraDepth));
+        }
+
+        [Fact]
+        public void VeinIsMarkedDownToTheFirstDrillPoints()
+        {
+            PitDialog dialog = Open(Make.Vein());
+
+            dialog.Mark();
+
+            Assert.Contains("first drill points at height 60", dialog.Content.Summary);
+            Assert.Equal((Make.Box(-5, 60, -5, 14, 100, 14), true), Assert.Single(game.Sent));
+        }
+
+        [Fact]
+        public void VeinDepthReachesTheBottomOfTheWorld()
+        {
+            PitDialog dialog = Open(Make.Vein());
+
+            dialog.ChangeExtraDepth(100);
+            dialog.Mark();
+
+            Assert.Equal(1, Assert.Single(game.Sent).Box.Min.Y);
+        }
+
+        [Fact]
+        public void DeleteNeedsASecondClick()
+        {
+            PitDialog dialog = Open();
+            Assert.Equal("Delete", dialog.Content.DeleteLabel);
+
+            dialog.Delete();
+
+            Assert.Empty(game.Deleted);
+            Assert.Equal("Really delete?", dialog.Content.DeleteLabel);
+            Assert.Contains($"deletes {20 * 20 * 81:N0} blocks", dialog.Content.Summary);
+
+            dialog.Delete();
+
+            Assert.Equal(Make.Box(-5, 20, -5, 14, 100, 14), Assert.Single(game.Deleted));
+            Assert.Equal("Delete", dialog.Content.DeleteLabel);
+            Assert.Empty(game.Sent);
+        }
+
+        [Fact]
+        public void EveryOtherActionCancelsTheDeletion()
+        {
+            PitDialog dialog = Open();
+            foreach (System.Action other in new System.Action[]
+            {
+                dialog.Mark, dialog.Unmark, dialog.ToggleDigToSurface, dialog.ToggleDeleteLiquids, dialog.ToggleLiquidWalls, () => dialog.ChangeMargin(1),
+                () => dialog.ChangeExtraDepth(1), () => dialog.ChangeHeightAboveDeposit(1),
+            })
+            {
+                dialog.Delete();
+                other();
+                Assert.Equal("Delete", dialog.Content.DeleteLabel);
+            }
+
+            Assert.Empty(game.Deleted);
+        }
+
+        [Fact]
+        public void LiquidsAreOnlyDeletedIfEnabled()
+        {
+            game.Terrain.SetLiquid(1, 105, 1, 255);
+            PitDialog dialog = Open();
+            Assert.False(dialog.Content.DeleteLiquids);
+
+            dialog.Delete();
+            dialog.Delete();
+
+            Assert.Single(game.Deleted);
+            Assert.Empty(game.DeletedLiquids);
+        }
+
+        [Fact]
+        public void LiquidsAreDeletedAboveTheGround()
+        {
+            game.Terrain.SetLiquid(1, 105, 1, 255);
+            PitDialog dialog = Open();
+
+            dialog.ToggleDeleteLiquids();
+            Assert.True(dialog.Content.DeleteLiquids);
+            Assert.Contains("Liquid to delete: 1 blocks", dialog.Content.Summary);
+            dialog.Delete();
+            Assert.Contains("1 blocks of liquid", dialog.Content.Summary);
+            Assert.Empty(game.DeletedLiquids);
+            dialog.Delete();
+
+            Assert.Equal((Make.Box(-5, 20, -5, 14, 255, 14), false), Assert.Single(game.DeletedLiquids));
+            Assert.Equal(Make.Box(-5, 20, -5, 14, 100, 14), Assert.Single(game.Deleted));
+        }
+
+        [Fact]
+        public void LiquidsAloneCanBeDeleted()
+        {
+            game.Terrain.LoadAll(surfaceY: -1);
+            game.Terrain.SetLiquid(1, 30, 1, 255);
+            settings.DeleteLiquids = true;
+            PitDialog dialog = Open();
+
+            dialog.Delete();
+            dialog.Delete();
+
+            Assert.Single(game.DeletedLiquids);
+            Assert.Empty(game.Deleted);
+        }
+
+        [Fact]
+        public void NoLiquidsNoLiquidDeletion()
+        {
+            settings.DeleteLiquids = true;
+            PitDialog dialog = Open();
+
+            dialog.Delete();
+            dialog.Delete();
+
+            Assert.Single(game.Deleted);
+            Assert.Empty(game.DeletedLiquids);
+        }
+
+        [Fact]
+        public void WallsAreBuiltEvenIfThePitItselfIsDry()
+        {
+            game.Terrain.SetLiquid(15, 101, 3, 255); // Next to the pit
+            settings.DeleteLiquids = true;
+            PitDialog dialog = Open();
+
+            dialog.ToggleLiquidWalls();
+            Assert.True(dialog.Content.BuildLiquidWalls);
+            Assert.Contains("Walls to keep liquids out: 1 blocks", dialog.Content.Summary);
+            dialog.Delete();
+            Assert.Contains("places 1 wall blocks", dialog.Content.Summary);
+            dialog.Delete();
+
+            Assert.Equal((Make.Box(-5, 20, -5, 14, 255, 14), true), Assert.Single(game.DeletedLiquids));
+        }
+
+        [Fact]
+        public void WallsNeedTheLiquidOption()
+        {
+            game.Terrain.SetLiquid(15, 101, 3, 255);
+            settings.BuildLiquidWalls = true;
+            PitDialog dialog = Open();
+
+            dialog.Delete();
+            dialog.Delete();
+
+            Assert.False(dialog.Content.BuildLiquidWalls);
+            Assert.Empty(game.DeletedLiquids);
+        }
+
+        [Fact]
+        public void MarkAndUnmarkNeverDelete()
+        {
+            PitDialog dialog = Open();
+
+            dialog.Mark();
+            dialog.Mark();
+            dialog.Unmark();
+
+            Assert.Empty(game.Deleted);
+        }
+
+        [Fact]
+        public void NothingToDeleteWithoutDiggableBlocks()
+        {
+            game.Terrain.UnloadAll();
+            PitDialog dialog = Open();
+
+            dialog.Delete();
+            dialog.Delete();
+
+            Assert.Empty(game.Deleted);
+            Assert.Contains("Nothing to delete", dialog.Content.Summary);
+        }
+
+        [Fact]
+        public void LockedResearchPreventsDeletion()
+        {
+            PitDialog dialog = Open();
+            dialog.Delete();
+            game.IsResearchUnlocked = false;
+
+            dialog.Delete();
+
+            Assert.Empty(game.Deleted);
         }
 
         [Fact]

@@ -12,6 +12,8 @@ namespace DepositDigger.Core.Tests
 
         private readonly Dictionary<(int, int), byte[]> chunks = new();
 
+        private readonly Dictionary<(int, int), byte[]> liquids = new();
+
         public List<byte> DiggableLookups { get; } = new();
 
         public int ChunkSize => 32;
@@ -19,6 +21,19 @@ namespace DepositDigger.Core.Tests
 
         public ReadOnlySpan<byte> GetChunk(int chunkX, int chunkZ) =>
             chunks.TryGetValue((chunkX, chunkZ), out byte[] blocks) ? blocks : default(ReadOnlySpan<byte>);
+
+        public ReadOnlySpan<byte> GetLiquids(int chunkX, int chunkZ) =>
+            liquids.TryGetValue((chunkX, chunkZ), out byte[] amounts) ? amounts : default(ReadOnlySpan<byte>);
+
+        /// <summary>Only for chunk 0, 0.</summary>
+        public void SetLiquid(int x, int y, int z, byte amount)
+        {
+            if (!liquids.TryGetValue((0, 0), out byte[] amounts))
+            {
+                liquids[(0, 0)] = amounts = new byte[ChunkSize * ChunkSize * Height];
+            }
+            amounts[x + z * ChunkSize + y * ChunkSize * ChunkSize] = amount;
+        }
 
         public bool IsDiggable(byte block)
         {
@@ -66,8 +81,11 @@ namespace DepositDigger.Core.Tests
         public int Margin { get; set; } = 5;
         public int OrePatchExtraDepth { get; set; }
         public int ReservoirExtraDepth { get; set; }
+        public int OreVeinExtraDepth { get; set; }
         public bool DigToSurface { get; set; } = true;
         public int HeightAboveDeposit { get; set; } = 5;
+        public bool DeleteLiquids { get; set; }
+        public bool BuildLiquidWalls { get; set; }
     }
 
     internal sealed class FakeGame : IGame
@@ -78,6 +96,14 @@ namespace DepositDigger.Core.Tests
         public List<(BlockBox Box, bool Mark)> Sent { get; } = new();
 
         public void SetMiningArea(BlockBox box, bool mark) => Sent.Add((box, mark));
+
+        public List<BlockBox> Deleted { get; } = new();
+
+        public void DeleteTerrain(BlockBox box) => Deleted.Add(box);
+
+        public List<(BlockBox Box, bool Walls)> DeletedLiquids { get; } = new();
+
+        public void DeleteLiquids(BlockBox box, bool buildWalls) => DeletedLiquids.Add((box, buildWalls));
     }
 
     internal static class Make
@@ -86,15 +112,24 @@ namespace DepositDigger.Core.Tests
             new(new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ));
 
         /// <summary>10 x 5 x 10 blocks at height 20 to 24.</summary>
-        public static Deposit Deposit(bool isReservoir = false) => new()
+        public static Deposit Deposit(DepositKind kind = DepositKind.OrePatch) => new()
         {
             Id = 5,
             Name = "Test ore",
-            IsReservoir = isReservoir,
+            Kind = kind,
             IsReachable = true,
             RequiredMiningLevel = 3,
-            Remaining = "7 left",
+            Contents = "7 left",
             Box = Box(0, 20, 0, 9, 24, 9),
         };
+
+        /// <summary>From the bottom of the world up to height 100, with the first drill points at height 60.</summary>
+        public static Deposit Vein()
+        {
+            Deposit vein = Deposit(DepositKind.OreVein);
+            vein.Box = Box(0, 0, 0, 9, 100, 9);
+            vein.FirstDrillRowY = 60;
+            return vein;
+        }
     }
 }

@@ -48,13 +48,13 @@ namespace DepositDigger.Core.Tests
         [InlineData(2, 2)]
         [InlineData(5, 5)]
         public void ReservoirHeightCountsFromItsTop(int height, int expectedLayers) =>
-            Assert.Equal(expectedLayers, Plan(Make.Deposit(isReservoir: true), height: height).SizeY);
+            Assert.Equal(expectedLayers, Plan(Make.Deposit(DepositKind.Reservoir), height: height).SizeY);
 
         /// <summary>With extra depth, height 0 digs around the reservoir exactly up to its top.</summary>
         [Fact]
         public void ReservoirHeightZeroEndsAtItsTopIfDeeper()
         {
-            BlockBox box = Plan(Make.Deposit(isReservoir: true), extraDepth: 5, height: 0);
+            BlockBox box = Plan(Make.Deposit(DepositKind.Reservoir), extraDepth: 5, height: 0);
 
             Assert.Equal((20, 24), (box.Min.Y, box.Max.Y));
         }

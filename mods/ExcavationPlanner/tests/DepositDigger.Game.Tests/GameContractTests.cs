@@ -81,13 +81,26 @@ namespace DepositDigger.Game.Tests
             Assert.True(terrain.IsBuilding(GameRoot.MAX_TERRAIN_COUNT + 1));
         }
 
+        /// <summary>The game only finds RPCs if class and method have the attribute and at most four parameters.</summary>
+        [Fact]
+        public void GameAcceptsTheRpcs()
+        {
+            var cache = new RPCMethodCache();
+
+            cache.ProcessAssembly(typeof(TerrainDeleter).Assembly, typeof(TerrainDeleter).Assembly.GetTypes());
+
+            Assert.Equal(
+                new[] { "DeleteBlocksRpc", "DeleteDecorRpc", "DeleteLiquidsRpc" },
+                cache.GetRPCMethodToIdDict().Keys.Select(method => method.Name).OrderBy(name => name, StringComparer.Ordinal));
+        }
+
         /// <summary>Saved settings are found by these names.</summary>
         [Fact]
         public void SettingNamesAreUnchanged()
         {
             Assert.Equal("PitSettings", typeof(PitSettings).Name);
             Assert.Equal(
-                new[] { "digToSurface", "extraDepth", "heightAboveOre", "margin", "reservoirExtraDepth" },
+                new[] { "deleteLiquids", "digToSurface", "extraDepth", "heightAboveOre", "liquidWalls", "margin", "reservoirExtraDepth", "veinExtraDepth" },
                 typeof(PitSettings).GetFields().Select(field => field.Name).OrderBy(name => name, StringComparer.Ordinal));
         }
 

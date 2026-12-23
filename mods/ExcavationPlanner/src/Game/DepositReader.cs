@@ -1,32 +1,71 @@
+using System.Collections.Generic;
+using System.Linq;
 using DepositDigger.Core;
 using UnityEngine;
 
 namespace DepositDigger.Game
 {
-    /// <summary>Translates the game's ore patches and reservoirs into a <see cref="Deposit"/>.</summary>
+    /// <summary>Translates the game's ore patches, reservoirs and ore veins into a <see cref="Deposit"/>.</summary>
     internal static class DepositReader
     {
         public static bool IsSupported(Scannable scannable)
         {
-            return scannable.type == ScannableRegistrationSystem.RESOURCE_TYPE_ORE_PATCH || IsReservoir(scannable);
+            return scannable.type == ScannableRegistrationSystem.RESOURCE_TYPE_ORE_PATCH
+                || scannable.type == ScannableRegistrationSystem.RESOURCE_TYPE_RESERVOIR
+                || IsPartOfOreVein(scannable);
         }
 
-        public static Deposit Read(Scannable scannable)
+        public static Deposit Read(Scannable scannable) =>
+            IsPartOfOreVein(scannable) ? ReadOreVein(scannable) : ReadOrePatchOrReservoir(scannable);
+
+        /// <summary>The drill points have their own markers, close to the one of the vein.</summary>
+        private static bool IsPartOfOreVein(Scannable scannable)
+        {
+            return scannable.type == ScannableRegistrationSystem.RESOURCE_TYPE_ORE_VEIN
+                || scannable.type == ScannableRegistrationSystem.RESOURCE_TYPE_ORE_VEIN_DRILL_POINT;
+        }
+
+        private static Deposit ReadOreVein(Scannable scannable)
+        {
+            OreVein vein = FindOreVein(scannable.id);
+            vein.getOreVeinVisualDetails(out Vector3Int min, out Vector3Int max, out _, out _, out _);
+            return new Deposit
+            {
+                Id = vein.id,
+                Name = vein.template.mineableBlockType.name,
+                Kind = DepositKind.OreVein,
+                Box = new BlockBox(new BlockPos(min.x, min.y, min.z), new BlockPos(max.x, max.y, max.z)),
+                IsReachable = true,
+                Contents = $"{vein.drillPoints.Length} drill points",
+                FirstDrillRowY = vein.drillPoints.Length > 0 ? vein.drillPoints.Max(point => point.position.y) : max.y,
+            };
+        }
+
+        private static OreVein FindOreVein(ulong veinOrDrillPointId)
+        {
+            Dictionary<ulong, OreVein> veins = GameRoot.World.Systems.Get<OreVeinSpawningSystem>().GetSpawnedOreVeins();
+            return veins.TryGetValue(veinOrDrillPointId, out OreVein vein)
+                ? vein
+                : veins.Values.First(other => other.scanPoints.Any(point => point.id == veinOrDrillPointId));
+        }
+
+        private static Deposit ReadOrePatchOrReservoir(Scannable scannable)
         {
             ChunkManager.getChunkCoordsFromChunkIdx(scannable.chunkId, out var chunkX, out var chunkZ);
             var chunkOrigin = new Vector3Int(chunkX * Chunk.CHUNKSIZE_XZ, 0, chunkZ * Chunk.CHUNKSIZE_XZ);
+            bool isReservoir = scannable.type == ScannableRegistrationSystem.RESOURCE_TYPE_RESERVOIR;
 
             var deposit = new Deposit
             {
                 Id = scannable.id,
                 Name = scannable.terrainBlockType != null ? scannable.terrainBlockType.name : scannable.indicatorText,
-                IsReservoir = IsReservoir(scannable),
+                Kind = isReservoir ? DepositKind.Reservoir : DepositKind.OrePatch,
                 Box = ToBox(chunkOrigin + scannable.chunkLocalAABBPos, scannable.aabbSize),
                 RequiredMiningLevel = scannable.requiredMiningHardnessLevel,
                 IsReachable = scannable.requiredMiningHardnessLevel <= ResearchSystem.getUnlockedMiningHardnessLevel(),
             };
 
-            if (deposit.IsReservoir)
+            if (isReservoir)
             {
                 ApplyLiveReservoir(deposit, scannable, chunkOrigin);
             }
@@ -35,11 +74,6 @@ namespace DepositDigger.Game
                 ApplyLiveOrePatch(deposit, scannable, chunkOrigin);
             }
             return deposit;
-        }
-
-        private static bool IsReservoir(Scannable scannable)
-        {
-            return scannable.type == ScannableRegistrationSystem.RESOURCE_TYPE_RESERVOIR;
         }
 
         private static void ApplyLiveOrePatch(Deposit deposit, Scannable scannable, Vector3Int chunkOrigin)
@@ -56,7 +90,7 @@ namespace DepositDigger.Game
             {
                 if (patch.id == scannable.id)
                 {
-                    deposit.Remaining = $"{patch.remainingOre:N0} ore left";
+                    deposit.Contents = $"{patch.remainingOre:N0} ore left";
                     ApplyLiveBox(deposit, ToBox(chunkOrigin + patch.aabbPos, patch.aabbSize));
                     return;
                 }
@@ -76,7 +110,7 @@ namespace DepositDigger.Game
             {
                 deposit.Name = template.name;
             }
-            deposit.Remaining = $"{data.contentLeft.toLiter()} left";
+            deposit.Contents = $"{data.contentLeft.toLiter()} left";
             ApplyLiveBox(deposit, ToBox(chunkOrigin + data.aabbPos, data.aabbSize));
         }
 

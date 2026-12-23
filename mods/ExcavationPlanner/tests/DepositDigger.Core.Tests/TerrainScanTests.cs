@@ -96,6 +96,20 @@ namespace DepositDigger.Core.Tests
         }
 
         [Fact]
+        public void CountsLiquidsInAirOnlyOnRequest()
+        {
+            terrain.Load(0, 0, surfaceY: 10);
+            terrain.SetLiquid(1, 11, 1, 255);
+            terrain.SetLiquid(2, 11, 1, 1);
+            terrain.SetLiquid(3, 10, 1, 255); // Inside a solid block
+            terrain.SetLiquid(9, 11, 1, 255); // Outside the box
+            BlockBox box = Make.Box(0, 0, 0, 8, 20, 8);
+
+            Assert.Equal(2, TerrainScan.Scan(terrain, box, countLiquids: true).LiquidBlocks);
+            Assert.Equal(0, TerrainScan.Scan(terrain, box).LiquidBlocks);
+        }
+
+        [Fact]
         public void IgnoresHeightsOutsideTheWorld()
         {
             terrain.Load(0, 0, surfaceY: 255);

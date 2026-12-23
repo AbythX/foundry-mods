@@ -17,6 +17,12 @@ namespace DepositDigger.Core
         /// </summary>
         ReadOnlySpan<byte> GetChunk(int chunkX, int chunkZ);
 
+        /// <summary>
+        /// Amount of liquid in every block of a chunk, in the same order as <see cref="GetChunk"/>. 0 is none.
+        /// Empty if there is no liquid data for the chunk.
+        /// </summary>
+        ReadOnlySpan<byte> GetLiquids(int chunkX, int chunkZ);
+
         /// <summary>True if the game accepts this block type for marking.</summary>
         bool IsDiggable(byte block);
 
@@ -30,8 +36,11 @@ namespace DepositDigger.Core
         int Margin { get; set; }
         int OrePatchExtraDepth { get; set; }
         int ReservoirExtraDepth { get; set; }
+        int OreVeinExtraDepth { get; set; }
         bool DigToSurface { get; set; }
         int HeightAboveDeposit { get; set; }
+        bool DeleteLiquids { get; set; }
+        bool BuildLiquidWalls { get; set; }
     }
 
     /// <summary>Everything else the core needs from the game.</summary>
@@ -42,5 +51,13 @@ namespace DepositDigger.Core
 
         /// <summary>Adds or removes excavation marks in the box.</summary>
         void SetMiningArea(BlockBox box, bool mark);
+
+        /// <summary>Starts to delete everything diggable in the box, and trees and rocks on it. Gives no items.</summary>
+        void DeleteTerrain(BlockBox box);
+
+        /// <summary>
+        /// Deletes all liquids in the box at once. The walls of <see cref="Core.LiquidWalls"/> keep the others out.
+        /// </summary>
+        void DeleteLiquids(BlockBox box, bool buildWalls);
     }
 }

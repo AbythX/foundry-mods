@@ -17,8 +17,12 @@ namespace DepositDigger.Game
         private const float Width = 540f;
         private const float RowHeight = 38f;
 
+        /// <summary>An accidental double click must not confirm the deletion.</summary>
+        private const float MinSecondsToConfirm = 0.5f;
+
         private static readonly Color PanelColor = new Color(0.08f, 0.09f, 0.11f, 0.97f);
         private static readonly Color ButtonColor = new Color(0.25f, 0.29f, 0.35f, 1f);
+        private static readonly Color DeleteColor = new Color(0.55f, 0.18f, 0.15f, 1f);
         private static readonly Color MarkColor = new Color(0.16f, 0.45f, 0.27f, 1f);
 
         private static GameObject root;
@@ -29,6 +33,10 @@ namespace DepositDigger.Game
         private static TextMeshProUGUI depthValue;
         private static TextMeshProUGUI topValue;
         private static TextMeshProUGUI heightValue;
+        private static TextMeshProUGUI deleteLabel;
+        private static GameObject liquidsCheck;
+        private static GameObject wallsCheck;
+        private static GameObject wallsRow;
         private static TextMeshProUGUI summary;
         private static TMP_FontAsset font;
 
@@ -37,6 +45,7 @@ namespace DepositDigger.Game
         private static MarkMemory memory;
         private static PitDialog dialog;
         private static int hiddenInFrame = -1;
+        private static float lastDeleteClick = float.MinValue;
 
         public static void Show(Deposit deposit)
         {
@@ -110,6 +119,20 @@ namespace DepositDigger.Game
                 topValue.text = content.TopLabel;
                 heightValue.text = content.HeightAboveDeposit.ToString();
                 heightRow.SetActive(content.ShowHeight);
+                liquidsCheck.SetActive(content.DeleteLiquids);
+                wallsRow.SetActive(content.DeleteLiquids);
+                wallsCheck.SetActive(content.BuildLiquidWalls);
+                deleteLabel.text = content.DeleteLabel;
+            }
+        }
+
+        private static void OnDeleteClicked()
+        {
+            bool isDoubleClick = Time.unscaledTime - lastDeleteClick < MinSecondsToConfirm;
+            lastDeleteClick = Time.unscaledTime;
+            if (!isDoubleClick)
+            {
+                dialog.Delete();
             }
         }
 
@@ -145,9 +168,14 @@ namespace DepositDigger.Game
             heightValue = CreateStepper(settings, "Height above the deposit", delta => dialog.ChangeHeightAboveDeposit(delta));
             heightRow = heightValue.transform.parent.gameObject;
 
+            liquidsCheck = CreateCheckbox(settings, "Delete also removes liquids", () => dialog.ToggleDeleteLiquids());
+            wallsCheck = CreateCheckbox(settings, "Keep liquids out with walls", () => dialog.ToggleLiquidWalls());
+            wallsRow = wallsCheck.transform.parent.parent.gameObject;
+
             RectTransform actions = CreateRow(settings, null);
             CreateButton(actions, "Mark", 150f, MarkColor, () => dialog.Mark());
             CreateButton(actions, "Unmark", 150f, ButtonColor, () => dialog.Unmark());
+            deleteLabel = CreateButton(actions, "", 150f, DeleteColor, OnDeleteClicked);
 
             summary = CreateText("Summary", panel, 17f, TextAlignmentOptions.TopLeft);
 
@@ -169,6 +197,22 @@ namespace DepositDigger.Game
             CreateButton(row, "+1", 36f, ButtonColor, () => onStep(1));
             CreateButton(row, "+5", 36f, ButtonColor, () => onStep(5));
             return value;
+        }
+
+        /// <summary>Creates a "label [x]" row and returns the check mark, which is active if the box is checked.</summary>
+        private static GameObject CreateCheckbox(Transform parent, string label, Action onClick)
+        {
+            RectTransform row = CreateRow(parent, label);
+            Transform box = CreateButton(row, "", 36f, ButtonColor, onClick).transform.parent;
+            RectTransform check = CreateRect("Check", box);
+            check.anchorMin = Vector2.zero;
+            check.anchorMax = Vector2.one;
+            check.offsetMin = new Vector2(9f, 9f);
+            check.offsetMax = new Vector2(-9f, -9f);
+            Image image = check.gameObject.AddComponent<Image>();
+            image.color = Color.white;
+            image.raycastTarget = false;
+            return check.gameObject;
         }
 
         private static RectTransform CreateRow(Transform parent, string label)

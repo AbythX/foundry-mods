@@ -1,7 +1,7 @@
 # Deposit Digger
 
-A mod for [FOUNDRY](https://store.steampowered.com/app/983870/). Click an ore patch or reservoir on the map
-to mark the terrain around it for excavation. See [workshop/description.txt](workshop/description.txt) for the player documentation.
+A mod for [FOUNDRY](https://store.steampowered.com/app/983870/). Click an ore patch, reservoir or ore vein on the map
+to mark the terrain around it for excavation, or to delete it. See [workshop/description.txt](workshop/description.txt) for the player documentation.
 
 ## Build
 
@@ -42,13 +42,16 @@ The game loads mods only at startup.
 
 Run the game tests after every game update. They do not start the game, so check these by hand before a release:
 
-1. Open the map and click an ore patch and a reservoir. The popup opens and all buttons work.
+1. Open the map and click an ore patch, a reservoir, an ore vein and one of its drill points. The popup opens and all buttons work.
 2. Mark, then unmark, up to the surface and with a fixed height.
 3. Mark, reduce the blocks around the deposit, then unmark. No marks are left.
    Mark again and reload the savegame: the popup no longer mentions a larger area.
 4. Click a map panel that covers a marker. The popup stays closed.
 5. The research appears after Construction Industry and unlocks the popup.
-6. Multiplayer: marks appear for all players.
+6. Delete (use a copy of the savegame): nothing happens before the second click. Ore, veins and buildings stay, trees do not float.
+7. Delete with liquids: a pond inside the pit disappears, also above the ground. Without the checkbox it stays.
+8. Walls: a pit at the edge of a lake stays dry, also with a fixed height below the lake. A machine in the way stays intact.
+9. Multiplayer: marks, deleted terrain, deleted liquids and walls appear for all players, without a desync.
 
 ## Game versions
 

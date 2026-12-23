@@ -6,7 +6,7 @@ using UnityEngine;
 namespace DepositDigger.Game
 {
     /// <summary>
-    /// Attaches a click handler to ore patch and reservoir markers. Vanilla registers these markers without one,
+    /// Attaches a click handler to ore patch, reservoir and ore vein markers. Vanilla registers these markers without one,
     /// which also makes the marker renderer treat them as not clickable.
     /// </summary>
     [HarmonyPatch(typeof(MapMarkerSystem), nameof(MapMarkerSystem.TryCreateOrUpdateScannableMarker))]

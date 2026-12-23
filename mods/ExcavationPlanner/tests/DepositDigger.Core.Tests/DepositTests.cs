@@ -17,7 +17,10 @@ namespace DepositDigger.Core.Tests
         public void OreFloorIsTheLowestLayer() => Assert.Equal(20, Make.Deposit().DefaultFloorY);
 
         [Fact]
-        public void ReservoirFloorIsAboveTheTop() => Assert.Equal(25, Make.Deposit(isReservoir: true).DefaultFloorY);
+        public void ReservoirFloorIsAboveTheTop() => Assert.Equal(25, Make.Deposit(DepositKind.Reservoir).DefaultFloorY);
+
+        [Fact]
+        public void VeinFloorIsTheFirstDrillRow() => Assert.Equal(60, Make.Vein().DefaultFloorY);
 
         [Theory]
         [InlineData(0, 0)] // Same box

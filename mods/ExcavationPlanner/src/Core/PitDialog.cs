@@ -11,6 +11,7 @@ namespace DepositDigger.Core
 
         private const string SuccessColor = "#7CDB8A";
         private const string WarningColor = "#FFB347";
+        private const string DangerColor = "#FF7B6B";
 
         /// <summary>What the view shows. The setting values are only valid if the controls are shown.</summary>
         public struct ViewContent
@@ -23,6 +24,11 @@ namespace DepositDigger.Core
             public string TopLabel;
             public bool ShowHeight;
             public int HeightAboveDeposit;
+            public bool DeleteLiquids;
+
+            /// <summary>Only shown if <see cref="DeleteLiquids"/> is set.</summary>
+            public bool BuildLiquidWalls;
+            public string DeleteLabel;
         }
 
         private readonly IGame game;
@@ -30,6 +36,9 @@ namespace DepositDigger.Core
         private readonly MarkMemory memory;
         private readonly Deposit deposit;
         private PitPlan plan;
+
+        /// <summary>True after the first click on "Delete". Everything except a second one resets it.</summary>
+        private bool isDeletePending;
 
         public ViewContent Content { get; private set; }
 
@@ -42,7 +51,7 @@ namespace DepositDigger.Core
             Refresh();
         }
 
-        private PitOptions Options => PitOptions.From(settings, deposit.IsReservoir);
+        private PitOptions Options => PitOptions.From(settings, deposit.Kind);
 
         public void ChangeMargin(int delta)
         {
@@ -52,14 +61,18 @@ namespace DepositDigger.Core
 
         public void ChangeExtraDepth(int delta)
         {
-            int depth = Math.Clamp(Options.ExtraDepth + delta, PitOptions.MinExtraDepth, PitOptions.MaxExtraDepth);
-            if (deposit.IsReservoir)
+            int depth = Math.Clamp(Options.ExtraDepth + delta, PitOptions.MinExtraDepth, PitOptions.GetMaxExtraDepth(deposit.Kind));
+            switch (deposit.Kind)
             {
-                settings.ReservoirExtraDepth = depth;
-            }
-            else
-            {
-                settings.OrePatchExtraDepth = depth;
+                case DepositKind.Reservoir:
+                    settings.ReservoirExtraDepth = depth;
+                    break;
+                case DepositKind.OreVein:
+                    settings.OreVeinExtraDepth = depth;
+                    break;
+                default:
+                    settings.OrePatchExtraDepth = depth;
+                    break;
             }
             Refresh();
         }
@@ -74,6 +87,18 @@ namespace DepositDigger.Core
         {
             settings.HeightAboveDeposit =
                 Math.Clamp(Options.HeightAboveDeposit + delta, 0, PitOptions.MaxHeightAboveDeposit);
+            Refresh();
+        }
+
+        public void ToggleDeleteLiquids()
+        {
+            settings.DeleteLiquids = !settings.DeleteLiquids;
+            Refresh();
+        }
+
+        public void ToggleLiquidWalls()
+        {
+            settings.BuildLiquidWalls = !settings.BuildLiquidWalls;
             Refresh();
         }
 
@@ -96,7 +121,7 @@ namespace DepositDigger.Core
             UpdatePlan();
             if (plan != null)
             {
-                game.SetMiningArea(plan.UnmarkBox, false);
+                game.SetMiningArea(plan.FullBox, false);
                 foreach (BlockBox box in GetEarlierMarks())
                 {
                     game.SetMiningArea(box, false);
@@ -106,9 +131,40 @@ namespace DepositDigger.Core
             UpdateContent(Colorize("Marks removed from this area.", SuccessColor));
         }
 
+        /// <summary>The first call asks for confirmation, the second one deletes.</summary>
+        public void Delete()
+        {
+            bool isConfirmed = isDeletePending;
+            UpdatePlan();
+            if (plan == null || (plan.Terrain.DiggableBlocks == 0 && plan.Terrain.LiquidBlocks == 0))
+            {
+                UpdateContent(Colorize("Nothing to delete here.", WarningColor));
+                return;
+            }
+            if (!isConfirmed)
+            {
+                isDeletePending = true;
+                string liquids = plan.Terrain.LiquidBlocks > 0 ? $", and {plan.Terrain.LiquidBlocks:N0} blocks of liquid" : "";
+                string walls = plan.WallBlocks > 0 ? $" It also places {plan.WallBlocks:N0} wall blocks around the pit." : "";
+                UpdateContent(Colorize($"This deletes {plan.Terrain.DiggableBlocks:N0} blocks, with trees and rocks on them{liquids}, "
+                    + $"for good. You get no items.{walls} Click again to delete.", DangerColor));
+                return;
+            }
+            // First, so that they do not flow into the new pit.
+            if (plan.Terrain.LiquidBlocks > 0 || plan.WallBlocks > 0)
+            {
+                game.DeleteLiquids(plan.FullBox, buildWalls: plan.WallBlocks > 0);
+            }
+            if (plan.Terrain.DiggableBlocks > 0)
+            {
+                game.DeleteTerrain(plan.Box);
+            }
+            UpdateContent(Colorize("Deleting. This can take a while.", SuccessColor));
+        }
+
         /// <summary>Remembered boxes that the current settings do not fully cover, for example after reducing the margin.</summary>
         private List<BlockBox> GetEarlierMarks() => memory.Get(deposit.Id)
-            .Where(box => !plan.UnmarkBox.Contains(box, tolerance: 0)).ToList();
+            .Where(box => !plan.FullBox.Contains(box, tolerance: 0)).ToList();
 
         private void Refresh()
         {
@@ -116,8 +172,11 @@ namespace DepositDigger.Core
             UpdateContent(null);
         }
 
-        private void UpdatePlan() =>
+        private void UpdatePlan()
+        {
+            isDeletePending = false;
             plan = GetHint() == null ? PitPlan.Create(deposit, Options, game.Terrain) : null;
+        }
 
         /// <summary>The status is only shown if the deposit can be excavated.</summary>
         private void UpdateContent(string status)
@@ -139,6 +198,9 @@ namespace DepositDigger.Core
                 TopLabel = options.DigToSurface ? "Up to the surface" : "Fixed height",
                 ShowHeight = !options.DigToSurface,
                 HeightAboveDeposit = options.HeightAboveDeposit,
+                DeleteLiquids = options.DeleteLiquids,
+                BuildLiquidWalls = options.BuildLiquidWalls,
+                DeleteLabel = isDeletePending ? "Really delete?" : "Delete",
             };
         }
 
@@ -151,7 +213,7 @@ namespace DepositDigger.Core
             }
             if (!game.IsResearchUnlocked)
             {
-                return $"Research <b>{ResearchName}</b> to mark the terrain around ore patches and reservoirs for excavation.";
+                return $"Research <b>{ResearchName}</b> to mark the terrain around ore patches, reservoirs and ore veins for excavation.";
             }
             return null;
         }
@@ -161,7 +223,7 @@ namespace DepositDigger.Core
             BlockBox box = deposit.Box;
             return $"<b>{deposit.Name}</b>\n<size=80%>Size: {box.SizeX} x {box.SizeZ}, "
                 + $"height {box.Min.Y} to {box.Max.Y}"
-                + (deposit.Remaining != null ? $", {deposit.Remaining}" : "") + "</size>";
+                + (deposit.Contents != null ? $", {deposit.Contents}" : "") + "</size>";
         }
 
         private string FormatSummary(string status)
@@ -170,6 +232,19 @@ namespace DepositDigger.Core
             TerrainScan.Result terrain = plan.Terrain;
             string text = $"Pit: {box.SizeX} x {box.SizeZ}, height {box.Min.Y} to {box.Max.Y} ({box.SizeY} layers)"
                 + $"\nBlocks to dig: {terrain.DiggableBlocks:N0}";
+            if (deposit.Kind == DepositKind.OreVein)
+            {
+                text += $"\nExtra depth 0 reaches the first drill points at height {deposit.FirstDrillRowY}.";
+            }
+            if (terrain.LiquidBlocks > 0)
+            {
+                text += $"\nLiquid to delete: {terrain.LiquidBlocks:N0} blocks."
+                    + (Options.BuildLiquidWalls ? "" : " Liquid outside the pit can flow back in.");
+            }
+            if (plan.WallBlocks > 0)
+            {
+                text += $"\nWalls to keep liquids out: {plan.WallBlocks:N0} blocks.";
+            }
             if (terrain.LoadedChunks < terrain.TotalChunks)
             {
                 text += "\n" + Colorize($"Only {terrain.LoadedChunks} of {terrain.TotalChunks} chunks are loaded. "
