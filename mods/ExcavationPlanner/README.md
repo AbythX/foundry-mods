@@ -43,3 +43,7 @@ Official guides: <https://modkit.foundry-game.com/>
 
 - `identifier` in `modInfo.json`: the game would treat it as a different mod.
 - The research identifier in `src/ExcavationResearch.cs`: players would lose the finished research.
+
+## License
+
+[MIT](LICENSE)
