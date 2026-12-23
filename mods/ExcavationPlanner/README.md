@@ -24,6 +24,32 @@ create `Local.props` next to the project file (it is ignored by Git):
 
 The game loads mods only at startup.
 
+## Code structure
+
+| Folder | Content |
+| --- | --- |
+| `src/Core` | All rules: pit size, terrain scan, popup state and texts. Uses no game, Unity or Harmony types. |
+| `src/Game` | Adapters: Harmony patches, popup view, and the implementations of the interfaces in `src/Core/Ports.cs` |
+
+`Game` depends on `Core`, never the other way around. A game update should only require changes in `src/Game`.
+
+## Tests
+
+| Command | Checks | Needs the game |
+| --- | --- | --- |
+| `dotnet test tests/DepositDigger.Core.Tests` | The rules in `src/Core` | No |
+| `dotnet test tests/DepositDigger.Game.Tests` | Patched methods, private fields and constants still exist in the installed game | Yes |
+
+Run the game tests after every game update. They do not start the game, so check these by hand before a release:
+
+1. Open the map and click an ore patch and a reservoir. The popup opens and all buttons work.
+2. Mark, then unmark, up to the surface and with a fixed height.
+3. Mark, reduce the blocks around the deposit, then unmark. No marks are left.
+   Mark again and reload the savegame: the popup no longer mentions a larger area.
+4. Click a map panel that covers a marker. The popup stays closed.
+5. The research appears after Construction Industry and unlocks the popup.
+6. Multiplayer: marks appear for all players.
+
 ## Game versions
 
 The game loads the subfolder with the newest `version.txt` that is not newer than the game itself.
@@ -42,7 +68,8 @@ Official guides: <https://modkit.foundry-game.com/>
 ## Do not change after release
 
 - `identifier` in `modInfo.json`: the game would treat it as a different mod.
-- The research identifier in `src/ExcavationResearch.cs`: players would lose the finished research.
+- The class and field names in `src/Game/PitSettings.cs`: players would lose their settings.
+- The research identifier in `src/Game/ExcavationResearch.cs`: players would lose the finished research.
 
 ## License
 

@@ -1,17 +1,18 @@
+using System;
 using System.Collections.Generic;
 using C3;
 using C3.ModKit;
+using DepositDigger.Core;
 using HarmonyLib;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
-namespace DepositDigger
+namespace DepositDigger.Game
 {
     /// <summary>Adds the "Excavation Planning" research, which unlocks marking from the map.</summary>
     [HarmonyPatch(typeof(TweakManager), nameof(TweakManager.loadTweaks))]
     internal static class ExcavationResearch
     {
-        public const string DisplayName = "Excavation Planning";
-
         // Stored in savegames, so it keeps the name from before the mod was renamed. Never change it.
         private const string Identifier = "excavationmarker_excavation_planning";
         private const string ParentIdentifier = "_base_construction_drone_ports"; // Construction Industry
@@ -27,6 +28,19 @@ namespace DepositDigger
         /// <summary>Runs once all assets are loaded, but before the game builds its research list.</summary>
         private static void Postfix()
         {
+            try
+            {
+                Register();
+            }
+            catch (Exception ex)
+            {
+                // An exception here would stop the game from loading.
+                Debug.LogWarning("[DepositDigger] Could not add the research, feature stays unlocked: " + ex);
+            }
+        }
+
+        private static void Register()
+        {
             if (!AssetManager.tryGetAsset(ParentIdentifier, out ResearchTemplate parent))
             {
                 // Not LogError: the game sends logged errors, including the savegame, to its developers.
@@ -37,8 +51,8 @@ namespace DepositDigger
             // Cloning keeps fields valid that we do not care about. Everything the parent unlocks is cleared.
             ResearchTemplate research = Object.Instantiate(parent);
             research.identifier = Identifier;
-            research.name = DisplayName;
-            research.originalName = DisplayName;
+            research.name = PitDialog.ResearchName;
+            research.originalName = PitDialog.ResearchName;
             research.description = "Plan excavations from the map: select an ore patch or reservoir to mark the surrounding terrain for your drones.";
             research.icon_identifier = "mining_controller_rt";
             research.flags = 0;

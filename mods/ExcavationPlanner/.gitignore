@@ -2,4 +2,5 @@ bin/
 obj/
 dist/
 .vs/
+.idea/
 Local.props

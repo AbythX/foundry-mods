@@ -1,12 +1,14 @@
 using System;
-using C3.ModKit;
+using System.Collections.Generic;
+using DepositDigger.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace DepositDigger
+namespace DepositDigger.Game
 {
-    /// <summary>Popup hosted inside the map frame, so it disappears together with the map.</summary>
+    /// <summary>View of the <see cref="PitDialog"/>, hosted inside the map frame, so it disappears together with the map.</summary>
     internal static class DepositPopup
     {
         // The map skips zooming and context menus while the cursor is over objects with this tag.
@@ -30,18 +32,20 @@ namespace DepositDigger
         private static TextMeshProUGUI summary;
         private static TMP_FontAsset font;
 
-        private static DepositInfo deposit;
-        private static PitPlan plan;
+        private static readonly IGame Game = new GameAdapter();
+        private static readonly IPitSettings Settings = new PitSettingsAdapter();
+        private static MarkMemory memory;
+        private static PitDialog dialog;
         private static int hiddenInFrame = -1;
 
-        public static void Show(DepositInfo info)
+        public static void Show(Deposit deposit)
         {
             if (root == null)
             {
                 Create(MapFrame.getInstance());
             }
-            deposit = info;
-            Refresh();
+            dialog = new PitDialog(Game, Settings, memory, deposit);
+            Render();
             root.transform.SetAsLastSibling();
             root.SetActive(true);
         }
@@ -55,7 +59,7 @@ namespace DepositDigger
             }
         }
 
-        /// <summary>True if a click at the cursor belongs to the popup, not to the map below it.</summary>
+        /// <summary>True if a click at the cursor belongs to the popup or other UI, not to the map below it.</summary>
         public static bool IsBlockingPointer()
         {
             // The click on "Close" hides the popup before the map handles the same click.
@@ -63,6 +67,11 @@ namespace DepositDigger
             {
                 return true;
             }
+            return IsOverPopup() || IsOverMapBlocker();
+        }
+
+        private static bool IsOverPopup()
+        {
             if (root == null || !root.activeInHierarchy)
             {
                 return false;
@@ -75,72 +84,40 @@ namespace DepositDigger
                 (RectTransform)root.transform, Input.mousePosition, camera);
         }
 
-        private static void Refresh(string status = null)
+        /// <summary>Same check as the map uses for zooming and its context menu.</summary>
+        private static bool IsOverMapBlocker()
         {
-            string hint = null;
-            if (!deposit.IsReachable)
+            EventSystem events = EventSystem.current;
+            if (events == null)
             {
-                hint = $"This deposit is out of reach.\nMining force required: {deposit.RequiredMiningLevel}";
+                return false;
             }
-            else if (!ExcavationResearch.IsUnlocked())
-            {
-                hint = $"Research <b>{ExcavationResearch.DisplayName}</b> to mark the terrain around ore patches and reservoirs for excavation.";
-            }
-
-            controls.SetActive(hint == null);
-            if (hint != null)
-            {
-                plan = null;
-                header.text = $"<b>{deposit.Name}</b>";
-                summary.text = hint;
-                return;
-            }
-
-            plan = PitPlan.Create(deposit);
-
-            header.text = $"<b>{deposit.Name}</b>\n<size=80%>Size: {deposit.Size.x} x {deposit.Size.z}, "
-                + $"height {deposit.Min.y} to {deposit.Max.y}"
-                + (deposit.Remaining != null ? $", {deposit.Remaining}" : "") + "</size>";
-
-            marginValue.text = PitSettings.Margin.ToString();
-            depthValue.text = PitSettings.ExtraDepth(deposit).ToString();
-            heightValue.text = PitSettings.HeightAboveOre.ToString();
-            topValue.text = PitSettings.digToSurface.value ? "Up to the surface" : "Fixed height";
-            heightRow.SetActive(!PitSettings.digToSurface.value);
-
-            Vector3Int size = plan.Size;
-            string text = $"Pit: {size.x} x {size.z}, height {plan.Min.y} to {plan.Max.y} ({size.y} layers)"
-                + $"\nBlocks to dig: {plan.Terrain.DiggableBlocks:N0}";
-            if (plan.Terrain.LoadedChunks < plan.Terrain.TotalChunks)
-            {
-                text += $"\n<color=#FFB347>Only {plan.Terrain.LoadedChunks} of {plan.Terrain.TotalChunks} chunks are loaded. "
-                    + "The rest will be skipped, so move closer first.</color>";
-            }
-            if (status != null)
-            {
-                text += $"\n<color=#7CDB8A>{status}</color>";
-            }
-            summary.text = text;
+            var hits = new List<RaycastResult>();
+            events.RaycastAll(new PointerEventData(events) { position = Input.mousePosition }, hits);
+            return hits.Exists(hit => hit.isValid && hit.gameObject.CompareTag(MapBlockerTag));
         }
 
-        private static void Send(bool mark)
+        private static void Render()
         {
-            if (plan == null)
+            PitDialog.ViewContent content = dialog.Content;
+            header.text = content.Header;
+            summary.text = content.Summary;
+            controls.SetActive(content.ShowControls);
+            if (content.ShowControls)
             {
-                return;
+                marginValue.text = content.Margin.ToString();
+                depthValue.text = content.ExtraDepth.ToString();
+                topValue.text = content.TopLabel;
+                heightValue.text = content.HeightAboveDeposit.ToString();
+                heightRow.SetActive(content.ShowHeight);
             }
-            plan.Send(mark);
-            Refresh(mark ? "Marked for excavation." : "Marks removed from this area.");
-        }
-
-        private static void Change(ModSetting<int> setting, int current, int delta, int min, int max)
-        {
-            setting.value = Mathf.Clamp(current + delta, min, max);
-            Refresh();
         }
 
         private static void Create(MapFrame map)
         {
+            // The game creates a new map for every loaded world. Marks of the previous one may not exist in it.
+            memory = new MarkMemory();
+
             TextMeshProUGUI mapText = map.GetComponentInChildren<TextMeshProUGUI>(true);
             font = mapText != null ? mapText.font : TMP_Settings.defaultFontAsset;
 
@@ -159,26 +136,18 @@ namespace DepositDigger
             AddVerticalLayout(settings, 0, 6f);
             controls = settings.gameObject;
 
-            marginValue = CreateStepper(settings, "Blocks around the deposit", delta =>
-                Change(PitSettings.margin, PitSettings.Margin, delta, 0, PitSettings.MaxMargin));
-            depthValue = CreateStepper(settings, "Extra depth", delta =>
-                Change(PitSettings.ExtraDepthSetting(deposit), PitSettings.ExtraDepth(deposit), delta,
-                    PitSettings.MinExtraDepth, PitSettings.MaxExtraDepth));
+            marginValue = CreateStepper(settings, "Blocks around the deposit", delta => dialog.ChangeMargin(delta));
+            depthValue = CreateStepper(settings, "Extra depth", delta => dialog.ChangeExtraDepth(delta));
 
             RectTransform topRow = CreateRow(settings, "Dig");
-            topValue = CreateButton(topRow, "", 216f, ButtonColor, () =>
-            {
-                PitSettings.digToSurface.value = !PitSettings.digToSurface.value;
-                Refresh();
-            });
+            topValue = CreateButton(topRow, "", 216f, ButtonColor, () => dialog.ToggleDigToSurface());
 
-            heightValue = CreateStepper(settings, "Height above the deposit", delta =>
-                Change(PitSettings.heightAboveOre, PitSettings.HeightAboveOre, delta, 0, PitSettings.MaxHeightAboveOre));
+            heightValue = CreateStepper(settings, "Height above the deposit", delta => dialog.ChangeHeightAboveDeposit(delta));
             heightRow = heightValue.transform.parent.gameObject;
 
             RectTransform actions = CreateRow(settings, null);
-            CreateButton(actions, "Mark", 150f, MarkColor, () => Send(true));
-            CreateButton(actions, "Unmark", 150f, ButtonColor, () => Send(false));
+            CreateButton(actions, "Mark", 150f, MarkColor, () => dialog.Mark());
+            CreateButton(actions, "Unmark", 150f, ButtonColor, () => dialog.Unmark());
 
             summary = CreateText("Summary", panel, 17f, TextAlignmentOptions.TopLeft);
 
@@ -239,6 +208,7 @@ namespace DepositDigger
                 try
                 {
                     onClick();
+                    Render();
                 }
                 catch (Exception ex)
                 {

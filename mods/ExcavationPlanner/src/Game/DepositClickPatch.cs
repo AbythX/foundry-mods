@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
-namespace DepositDigger
+namespace DepositDigger.Game
 {
     /// <summary>
     /// Attaches a click handler to ore patch and reservoir markers. Vanilla registers these markers without one,
@@ -12,25 +12,40 @@ namespace DepositDigger
     [HarmonyPatch(typeof(MapMarkerSystem), nameof(MapMarkerSystem.TryCreateOrUpdateScannableMarker))]
     internal static class DepositClickPatch
     {
-        private static readonly AccessTools.FieldRef<FastMapMarkers.MarkerEntry, int> BufferIndex =
-            AccessTools.FieldRefAccess<FastMapMarkers.MarkerEntry, int>("_bufferIndex");
-
-        private static readonly AccessTools.FieldRef<MapMarkerSystem, Dictionary<int, Scannable>> ScannablesByBufferIndex =
-            AccessTools.FieldRefAccess<MapMarkerSystem, Dictionary<int, Scannable>>("scannablesByMarkerBufferIndex");
+        private static bool hasFailed;
 
         private static void Postfix(
             Scannable scannable,
             bool __result,
             Dictionary<string, MapMarkerSystem.MarkerTypeRegistration> ___registeredTypes)
         {
-            if (!__result || !DepositInfo.IsSupported(scannable))
+            if (!__result || hasFailed)
+            {
+                return;
+            }
+            try
+            {
+                MakeClickable(scannable, ___registeredTypes);
+            }
+            catch (Exception ex)
+            {
+                // An exception here would break the game's markers. Give up after the first one: this runs per marker.
+                hasFailed = true;
+                Debug.LogWarning("[DepositDigger] Could not make markers clickable: " + ex);
+            }
+        }
+
+        private static void MakeClickable(
+            Scannable scannable, Dictionary<string, MapMarkerSystem.MarkerTypeRegistration> registeredTypes)
+        {
+            if (!DepositReader.IsSupported(scannable))
             {
                 return;
             }
 
             // Must match the type ID built in TryCreateOrUpdateScannableMarker.
             string typeId = $"{scannable.type}_{scannable.indicatorIcon.name}";
-            if (!___registeredTypes.TryGetValue(typeId, out MapMarkerSystem.MarkerTypeRegistration registration))
+            if (!registeredTypes.TryGetValue(typeId, out MapMarkerSystem.MarkerTypeRegistration registration))
             {
                 return;
             }
@@ -48,16 +63,16 @@ namespace DepositDigger
         {
             try
             {
-                // The marker renderer ignores UI on top of it, so filter clicks on the popup itself.
+                // The marker renderer ignores UI on top of it, so filter clicks on the popup and other panels.
                 if (marker == null || DepositPopup.IsBlockingPointer())
                 {
                     return;
                 }
 
                 MapMarkerSystem markers = GameRoot.World.Systems.Get<MapMarkerSystem>();
-                if (ScannablesByBufferIndex(markers).TryGetValue(BufferIndex(marker), out Scannable scannable))
+                if (PrivateFields.ScannablesByBufferIndex(markers).TryGetValue(PrivateFields.BufferIndex(marker), out Scannable scannable))
                 {
-                    DepositPopup.Show(DepositInfo.From(scannable));
+                    DepositPopup.Show(DepositReader.Read(scannable));
                 }
             }
             catch (Exception ex)
@@ -65,6 +80,16 @@ namespace DepositDigger
                 // Not LogError: the game sends logged errors, including the savegame, to its developers.
                 Debug.LogWarning("[DepositDigger] Could not open popup: " + ex);
             }
+        }
+
+        /// <summary>Separate class, so that a field renamed by a game update only breaks the click.</summary>
+        private static class PrivateFields
+        {
+            public static readonly AccessTools.FieldRef<FastMapMarkers.MarkerEntry, int> BufferIndex =
+                AccessTools.FieldRefAccess<FastMapMarkers.MarkerEntry, int>("_bufferIndex");
+
+            public static readonly AccessTools.FieldRef<MapMarkerSystem, Dictionary<int, Scannable>> ScannablesByBufferIndex =
+                AccessTools.FieldRefAccess<MapMarkerSystem, Dictionary<int, Scannable>>("scannablesByMarkerBufferIndex");
         }
     }
 

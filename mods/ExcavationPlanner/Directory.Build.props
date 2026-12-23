@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- Optional, not in Git: machine-specific settings such as GameDir. See README. -->
+  <Import Project="Local.props" Condition="Exists('$(MSBuildThisFileDirectory)Local.props')" />
+
+  <PropertyGroup>
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\FOUNDRY</GameDir>
+    <ManagedDir>$(GameDir)\foundry_Data\Managed</ManagedDir>
+  </PropertyGroup>
+
+</Project>

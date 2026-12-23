@@ -19,7 +19,7 @@ Click an ore patch or reservoir on the map and mark the terrain around it for ex
 [h2]Good to know[/h2]
 [list]
 [*]The mod only marks terrain. It never places or removes buildings, but it does mark natural ground under and around them.
-[*]Unmark removes all marks in the selected area, including marks you made by hand.
+[*]Unmark removes all marks in the selected area, including marks you made by hand. It also clears what you marked around the same deposit since you loaded the game, even if you changed the settings.
 [*]Only loaded terrain can be marked. The popup warns you if parts of the area are too far away.
 [*]Ore veins are not supported.
 [*]Multiplayer: the server and all players need the mod.
