@@ -1,0 +1,26 @@
+Click an ore patch or reservoir on the map and mark the terrain around it for excavation. Your drones and construction ships do the rest.
+
+[h2]Features[/h2]
+[list]
+[*]Works with ore patches and olumite reservoirs
+[*]Adjustable: blocks around the deposit, extra depth, and digging up to the surface or to a fixed height
+[*]Shows the pit size and the number of blocks to dig before you mark
+[*]Unmark an area with one click
+[*]Remembers your last settings
+[/list]
+
+[h2]How to use[/h2]
+[olist]
+[*]Research [b]Excavation Planning[/b]. It comes right after Construction Industry.
+[*]Open the map and click an ore patch or reservoir.
+[*]Set the size of the pit and press [b]Mark[/b].
+[/olist]
+
+[h2]Good to know[/h2]
+[list]
+[*]The mod only marks terrain. It never places or removes buildings, but it does mark natural ground under and around them.
+[*]Unmark removes all marks in the selected area, including marks you made by hand.
+[*]Only loaded terrain can be marked. The popup warns you if parts of the area are too far away.
+[*]Ore veins are not supported.
+[*]Multiplayer: the server and all players need the mod.
+[/list]

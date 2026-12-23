@@ -1,0 +1,12 @@
+{
+  "identifier": "DepositDigger",
+  "displayName": "Deposit Digger",
+  "description": "Click an ore patch or reservoir on the map and mark the terrain around it for excavation. Size and depth are adjustable. Requires the \"Excavation Planning\" research.",
+  "modType": "Both",
+  "thumbnail": "thumbnail.png",
+  "assetBundles": [],
+  "assemblies": [
+    "DepositDigger.dll"
+  ],
+  "dependsOn": []
+}
