@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace DepositDigger.Core
+namespace ExcavationPlanner.Core
 {
     /// <summary>State and behavior of the popup, without any UI. The view shows <see cref="Content"/>.</summary>
     internal sealed class PitDialog

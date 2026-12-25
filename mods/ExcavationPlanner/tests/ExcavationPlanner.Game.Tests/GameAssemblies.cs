@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 
-namespace DepositDigger.Game.Tests
+namespace ExcavationPlanner.Game.Tests
 {
     internal static class GameAssemblies
     {

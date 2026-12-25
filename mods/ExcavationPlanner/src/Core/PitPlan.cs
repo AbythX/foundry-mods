@@ -1,6 +1,6 @@
 using System;
 
-namespace DepositDigger.Core
+namespace ExcavationPlanner.Core
 {
     /// <summary>The box to excavate around a deposit.</summary>
     internal sealed class PitPlan

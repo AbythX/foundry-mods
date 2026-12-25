@@ -1,6 +1,6 @@
 using System;
 
-namespace DepositDigger.Core
+namespace ExcavationPlanner.Core
 {
     /// <summary>Counts blocks in loaded terrain.</summary>
     internal static class TerrainScan

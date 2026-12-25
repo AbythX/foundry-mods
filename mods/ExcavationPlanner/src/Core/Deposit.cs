@@ -1,4 +1,4 @@
-namespace DepositDigger.Core
+namespace ExcavationPlanner.Core
 {
     internal enum DepositKind
     {

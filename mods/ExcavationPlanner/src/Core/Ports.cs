@@ -1,6 +1,7 @@
 using System;
+using System.Collections.Generic;
 
-namespace DepositDigger.Core
+namespace ExcavationPlanner.Core
 {
     /// <summary>Read access to the terrain. Block 0 is air.</summary>
     internal interface ITerrain
@@ -54,6 +55,15 @@ namespace DepositDigger.Core
 
         /// <summary>Adds or removes excavation marks in the box.</summary>
         void SetMiningArea(BlockBox box, bool mark);
+
+        /// <summary>Same for many boxes. Spreads them over time, because the game checks every block of a box at once.</summary>
+        void SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark);
+
+        /// <summary>Height of the block the player stands on.</summary>
+        int PlayerGroundY { get; }
+
+        /// <summary>True if a building touches the box. Trees and rocks do not count.</summary>
+        bool HasBuildings(BlockBox box);
 
         /// <summary>Starts to delete everything diggable in the box, and trees and rocks on it. Gives no items.</summary>
         void DeleteTerrain(BlockBox box);

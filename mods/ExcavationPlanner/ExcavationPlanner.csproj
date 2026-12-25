@@ -7,8 +7,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Harmless: the game ships its own copies of these framework assemblies. -->
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
-    <AssemblyName>DepositDigger</AssemblyName>
-    <RootNamespace>DepositDigger</RootNamespace>
+    <AssemblyName>ExcavationPlanner</AssemblyName>
+    <RootNamespace>ExcavationPlanner</RootNamespace>
     <Version>0.3.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- The tests are separate projects. -->
@@ -17,8 +17,8 @@
     <!-- Oldest game version this build is loaded on. The game picks the newest matching version folder. -->
     <MinGameVersion>0.6.0.29665</MinGameVersion>
     <VersionFolder>Update5</VersionFolder>
-    <PackageDir>$(MSBuildProjectDirectory)\dist\DepositDigger</PackageDir>
-    <InstallDir>$(GameDir)\Mods\DepositDigger</InstallDir>
+    <PackageDir>$(MSBuildProjectDirectory)\dist\ExcavationPlanner</PackageDir>
+    <InstallDir>$(GameDir)\Mods\ExcavationPlanner</InstallDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -34,7 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="DepositDigger.Game.Tests" />
+    <InternalsVisibleTo Include="ExcavationPlanner.Game.Tests" />
   </ItemGroup>
 
   <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">

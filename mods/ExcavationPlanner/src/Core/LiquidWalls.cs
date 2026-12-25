@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace DepositDigger.Core
+namespace ExcavationPlanner.Core
 {
     /// <summary>
     /// Finds the blocks that keep liquids out of a pit: every block with liquid that touches its sides or its top.

@@ -1,12 +1,12 @@
 {
-  "identifier": "DepositDigger",
-  "displayName": "Deposit Digger",
-  "description": "Click an ore patch, reservoir or ore vein on the map and mark the terrain around it for excavation, or delete it right away. Size and depth are adjustable. Requires the \"Excavation Planning\" research.",
+  "identifier": "ExcavationPlanner",
+  "displayName": "Excavation Planner",
+  "description": "Click an ore patch, reservoir or ore vein on the map and mark the terrain around it for excavation, or delete it right away. Or select chunks and level them down to a baseline height. Size and depth are adjustable. Requires the \"Excavation Planning\" research.",
   "modType": "Both",
   "thumbnail": "thumbnail.png",
   "assetBundles": [],
   "assemblies": [
-    "DepositDigger.dll"
+    "ExcavationPlanner.dll"
   ],
   "dependsOn": []
 }

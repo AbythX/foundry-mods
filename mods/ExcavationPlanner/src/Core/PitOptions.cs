@@ -1,6 +1,6 @@
 using System;
 
-namespace DepositDigger.Core
+namespace ExcavationPlanner.Core
 {
     /// <summary>The settings that apply to one deposit, limited to their allowed ranges.</summary>
     internal readonly struct PitOptions

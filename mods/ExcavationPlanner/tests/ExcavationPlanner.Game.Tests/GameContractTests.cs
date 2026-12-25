@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using C3.ModKit;
-using DepositDigger.Core;
+using ExcavationPlanner.Core;
 using HarmonyLib;
 using Xunit;
 
-namespace DepositDigger.Game.Tests
+namespace ExcavationPlanner.Game.Tests
 {
     /// <summary>
     /// Checks what the compiler cannot: things the mod finds by name, and assumptions about the game's data.
@@ -23,7 +23,7 @@ namespace DepositDigger.Game.Tests
                 .Select(type => new object[] { type.Name });
 
         [Fact]
-        public void AllPatchesAreFound() => Assert.Equal(3, PatchClasses().Count());
+        public void AllPatchesAreFound() => Assert.Equal(4, PatchClasses().Count());
 
         [Theory]
         [MemberData(nameof(PatchClasses))]

@@ -1,8 +1,9 @@
 using System;
-using DepositDigger.Core;
+using System.Collections.Generic;
+using ExcavationPlanner.Core;
 using UnityEngine;
 
-namespace DepositDigger.Game
+namespace ExcavationPlanner.Game
 {
     internal sealed class GameAdapter : IGame
     {
@@ -16,19 +17,56 @@ namespace DepositDigger.Game
         public void SetMiningArea(BlockBox box, bool mark)
         {
             var area = new AABB3D(box.Min.X, box.Min.Y, box.Min.Z, box.SizeX, box.SizeY, box.SizeZ);
-            Debug.Log($"[DepositDigger] {(mark ? "Mark" : "Unmark")} {box}");
+            Debug.Log($"[ExcavationPlanner] {(mark ? "Mark" : "Unmark")} {box}");
             GameRoot.addLockstepEvent(new GameRoot.SetMiningAreaEvent(area, mark));
+        }
+
+        public void SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark) => MarkQueue.Get().Add(this, boxes, mark);
+
+        public int PlayerGroundY
+        {
+            get
+            {
+                RenderCharacter player = GameRoot.getClientRenderCharacter();
+                if (player == null)
+                {
+                    return 0;
+                }
+                // The position is at the feet. A bit higher, like the game does it, because they can sink in slightly.
+                Vector3 feet = WorldOriginRebasingSystem.UnityToNative(player.transform.position);
+                return Mathf.FloorToInt(feet.y + 0.25f) - 1;
+            }
+        }
+
+        public unsafe bool HasBuildings(BlockBox box)
+        {
+            var area = new AABB3D(box.Min.X, box.Min.Y, box.Min.Z, box.SizeX, box.SizeY, box.SizeZ);
+            ulong* entityIds = StreamingSystem.buildingManager_queryAABB3D(area, out int count);
+            for (int i = 0; i < count; i++)
+            {
+                BuildableEntity.BuildableEntityGeneralData data = default;
+                if (BuildingManager.buildingManager_getBuildableEntityGeneralData(entityIds[i], ref data) == IOBool.iofalse)
+                {
+                    continue;
+                }
+                BuildableObjectTemplate template = ItemTemplateManager.getBuildableObjectTemplate(data.buildableObjectTemplateId);
+                if (template != null && template.type != BuildableObjectTemplate.BuildableObjectType.WorldDecorMineAble)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         public void DeleteTerrain(BlockBox box)
         {
-            Debug.Log($"[DepositDigger] Delete {box}");
+            Debug.Log($"[ExcavationPlanner] Delete {box}");
             TerrainDeleter.Delete(box);
         }
 
         public void DeleteLiquids(BlockBox box, bool buildWalls)
         {
-            Debug.Log($"[DepositDigger] Delete liquids {box}{(buildWalls ? " with walls" : "")}");
+            Debug.Log($"[ExcavationPlanner] Delete liquids {box}{(buildWalls ? " with walls" : "")}");
             TerrainDeleter.DeleteLiquids(box, buildWalls);
         }
     }

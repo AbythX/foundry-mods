@@ -55,6 +55,6 @@ for total in range(2 * GRID - 1):
 image = image.resize((SIZE, SIZE), Image.LANCZOS)
 draw = ImageDraw.Draw(image)
 font = ImageFont.truetype("ariblk.ttf", 50)
-for text, y, color in (("DEPOSIT", 400, (255, 255, 255)), ("DIGGER", 454, ORE)):
+for text, y, color in (("EXCAVATION", 400, (255, 255, 255)), ("PLANNER", 454, ORE)):
     draw.text((SIZE // 2, y), text, font=font, fill=color, anchor="mm", stroke_width=5, stroke_fill=(16, 20, 28))
 image.save(Path(__file__).resolve().parent.parent / "thumbnail.png", optimize=True)

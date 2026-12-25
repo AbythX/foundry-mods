@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace DepositDigger.Core.Tests
+namespace ExcavationPlanner.Core.Tests
 {
     internal sealed class FakeTerrain : ITerrain
     {
@@ -99,6 +99,18 @@ namespace DepositDigger.Core.Tests
         public List<(BlockBox Box, bool Mark)> Sent { get; } = new();
 
         public void SetMiningArea(BlockBox box, bool mark) => Sent.Add((box, mark));
+
+        public List<(IReadOnlyList<BlockBox> Boxes, bool Mark)> SentAreas { get; } = new();
+
+        public void SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark) => SentAreas.Add((boxes, mark));
+
+        public int PlayerGroundY { get; set; } = 50;
+
+        /// <summary>Position of the only building.</summary>
+        public BlockPos? Building { get; set; }
+
+        public bool HasBuildings(BlockBox box) =>
+            Building is BlockPos pos && box.Contains(new BlockBox(pos, pos), tolerance: 0);
 
         public List<BlockBox> Deleted { get; } = new();
 

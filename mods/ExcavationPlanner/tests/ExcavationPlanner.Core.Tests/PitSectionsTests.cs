@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Xunit;
 
-namespace DepositDigger.Core.Tests
+namespace ExcavationPlanner.Core.Tests
 {
     public class PitSectionsTests
     {

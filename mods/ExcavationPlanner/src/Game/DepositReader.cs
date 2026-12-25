@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
-using DepositDigger.Core;
+using ExcavationPlanner.Core;
 using UnityEngine;
 
-namespace DepositDigger.Game
+namespace ExcavationPlanner.Game
 {
     /// <summary>Translates the game's ore patches, reservoirs and ore veins into a <see cref="Deposit"/>.</summary>
     internal static class DepositReader
@@ -118,7 +118,7 @@ namespace DepositDigger.Game
         {
             BlockBox marker = deposit.Box;
             bool isUsed = deposit.TryUseLiveBox(live);
-            Debug.Log($"[DepositDigger] {deposit.Name}: marker box {marker}, live box {live}, "
+            Debug.Log($"[ExcavationPlanner] {deposit.Name}: marker box {marker}, live box {live}, "
                 + (isUsed ? "using live box" : "using marker box"));
         }
 

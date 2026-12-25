@@ -5,6 +5,7 @@ Click an ore patch, reservoir or ore vein on the map and mark the terrain around
 [*]Works with ore patches, olumite reservoirs and ore veins
 [*]Adjustable: blocks around the deposit, extra depth, and digging up to the surface or to a fixed height
 [*]Shows the pit size and the number of blocks to dig before you mark
+[*]Select many chunks on the map and level them down to a baseline height
 [*]Unmark an area with one click
 [*]Optional: delete the terrain instead, with its own button and a confirmation
 [*]Remembers your last settings
@@ -15,6 +16,7 @@ Click an ore patch, reservoir or ore vein on the map and mark the terrain around
 [*]Research [b]Excavation Planning[/b]. It comes right after Construction Industry.
 [*]Open the map and click an ore patch, reservoir or ore vein.
 [*]Set the size of the pit and press [b]Mark[/b].
+[*]For larger areas, press [b]Select area[/b] at the bottom of the map. Drag to select chunks, Ctrl + drag to remove them, and drag with the right mouse button to move the map. Then set the baseline height and press [b]Mark[/b].
 [/olist]
 
 [h2]Good to know[/h2]
@@ -25,6 +27,7 @@ Click an ore patch, reservoir or ore vein on the map and mark the terrain around
 [*]A second box keeps liquids out: it builds walls of natural ground just outside the pit, only where liquid touches it. Buildings standing there leave a gap.
 [*]The pit of an ore vein reaches from the bottom of the world to the top. Use a negative extra depth to end it higher. The vein itself stays. The popup tells you if deep rock is too hard for your mining level.
 [*]Unmark removes all marks in the selected area, including marks you made by hand. It also clears what you marked around the same deposit since you loaded the game, even if you changed the settings.
+[*]Select area: the baseline is the highest layer that stays. Holes below it are not filled. You can select up to 256 chunks (32 x 32 blocks each) at once. Unmark removes all marks in the selected chunks, at any height.
 [*]Only loaded terrain can be marked or deleted. The popup warns you if parts of the area are too far away.
 [*]Multiplayer: the server and all players need the mod.
 [/list]

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
-namespace DepositDigger.Game
+namespace ExcavationPlanner.Game
 {
     /// <summary>
     /// Attaches a click handler to ore patch, reservoir and ore vein markers. Vanilla registers these markers without one,
@@ -31,7 +31,7 @@ namespace DepositDigger.Game
             {
                 // An exception here would break the game's markers. Give up after the first one: this runs per marker.
                 hasFailed = true;
-                Debug.LogWarning("[DepositDigger] Could not make markers clickable: " + ex);
+                Debug.LogWarning("[ExcavationPlanner] Could not make markers clickable: " + ex);
             }
         }
 
@@ -78,7 +78,7 @@ namespace DepositDigger.Game
             catch (Exception ex)
             {
                 // Not LogError: the game sends logged errors, including the savegame, to its developers.
-                Debug.LogWarning("[DepositDigger] Could not open popup: " + ex);
+                Debug.LogWarning("[ExcavationPlanner] Could not open popup: " + ex);
             }
         }
 
@@ -93,10 +93,14 @@ namespace DepositDigger.Game
         }
     }
 
-    /// <summary>Avoids showing an outdated popup when the map is opened again.</summary>
+    /// <summary>Adds the area button, and avoids showing outdated panels when the map is opened again.</summary>
     [HarmonyPatch(typeof(MapFrame), nameof(MapFrame.showFrame))]
     internal static class MapOpenPatch
     {
-        private static void Prefix() => DepositPopup.Hide();
+        private static void Prefix()
+        {
+            DepositPopup.Hide();
+            Safely.Run("Adding the area button", AreaPanel.OnMapOpening);
+        }
     }
 }

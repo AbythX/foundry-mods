@@ -1,4 +1,4 @@
-namespace DepositDigger.Core
+namespace ExcavationPlanner.Core
 {
     /// <summary>Block position in world coordinates. Y is up.</summary>
     internal readonly struct BlockPos

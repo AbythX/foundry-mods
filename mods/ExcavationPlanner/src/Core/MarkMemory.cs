@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace DepositDigger.Core
+namespace ExcavationPlanner.Core
 {
     /// <summary>
     /// Remembers which boxes were marked per deposit, so that they can be unmarked after the settings changed.

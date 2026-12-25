@@ -1,7 +1,7 @@
 using C3.ModKit;
-using DepositDigger.Core;
+using ExcavationPlanner.Core;
 
-namespace DepositDigger.Game
+namespace ExcavationPlanner.Game
 {
     /// <summary>
     /// Last used pit settings. Changed in the popup and stored per player by the game.

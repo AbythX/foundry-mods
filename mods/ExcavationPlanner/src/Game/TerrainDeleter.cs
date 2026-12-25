@@ -1,10 +1,10 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using DepositDigger.Core;
+using ExcavationPlanner.Core;
 using UnityEngine;
 
-namespace DepositDigger.Game
+namespace ExcavationPlanner.Game
 {
     /// <summary>
     /// Deletes terrain and liquids without giving items. The RPCs run in the simulation of every player at the same tick,
@@ -71,7 +71,7 @@ namespace DepositDigger.Game
             catch (Exception ex)
             {
                 // Not LogError: the game sends logged errors, including the savegame, to its developers.
-                Debug.LogWarning("[DepositDigger] Stopped deleting terrain: " + ex);
+                Debug.LogWarning("[ExcavationPlanner] Stopped deleting terrain: " + ex);
                 return false;
             }
         }
@@ -109,7 +109,7 @@ namespace DepositDigger.Game
             }
             catch (Exception ex)
             {
-                Debug.LogWarning("[DepositDigger] Could not delete terrain: " + ex);
+                Debug.LogWarning("[ExcavationPlanner] Could not delete terrain: " + ex);
             }
         }
 
@@ -136,7 +136,7 @@ namespace DepositDigger.Game
             }
             catch (Exception ex)
             {
-                Debug.LogWarning("[DepositDigger] Could not delete liquids: " + ex);
+                Debug.LogWarning("[ExcavationPlanner] Could not delete liquids: " + ex);
             }
         }
 
@@ -231,7 +231,7 @@ namespace DepositDigger.Game
             }
             catch (Exception ex)
             {
-                Debug.LogWarning("[DepositDigger] Could not delete tree or rock: " + ex);
+                Debug.LogWarning("[ExcavationPlanner] Could not delete tree or rock: " + ex);
             }
         }
     }

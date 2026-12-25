@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using C3;
 using C3.ModKit;
-using DepositDigger.Core;
+using ExcavationPlanner.Core;
 using HarmonyLib;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace DepositDigger.Game
+namespace ExcavationPlanner.Game
 {
     /// <summary>Adds the "Excavation Planning" research, which unlocks marking from the map.</summary>
     [HarmonyPatch(typeof(TweakManager), nameof(TweakManager.loadTweaks))]
@@ -35,7 +35,7 @@ namespace DepositDigger.Game
             catch (Exception ex)
             {
                 // An exception here would stop the game from loading.
-                Debug.LogWarning("[DepositDigger] Could not add the research, feature stays unlocked: " + ex);
+                Debug.LogWarning("[ExcavationPlanner] Could not add the research, feature stays unlocked: " + ex);
             }
         }
 
@@ -44,7 +44,7 @@ namespace DepositDigger.Game
             if (!AssetManager.tryGetAsset(ParentIdentifier, out ResearchTemplate parent))
             {
                 // Not LogError: the game sends logged errors, including the savegame, to its developers.
-                Debug.LogWarning("[DepositDigger] Research '" + ParentIdentifier + "' not found, feature stays unlocked.");
+                Debug.LogWarning("[ExcavationPlanner] Research '" + ParentIdentifier + "' not found, feature stays unlocked.");
                 return;
             }
 
@@ -75,7 +75,7 @@ namespace DepositDigger.Game
             research.input_data = inputs;
 
             AssetManager.registerAsset(research, enableAssetOverwriting: false);
-            Debug.Log("[DepositDigger] Registered research '" + Identifier + "'");
+            Debug.Log("[ExcavationPlanner] Registered research '" + Identifier + "'");
         }
     }
 }
