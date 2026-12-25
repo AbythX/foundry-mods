@@ -137,6 +137,14 @@ public class PitDialogTests
     }
 
     [Fact]
+    public void ExplainsTheDepthForEveryKindOfDeposit()
+    {
+        Assert.Contains("lowest ore layer", Open().Content.ExtraDepthHelp);
+        Assert.Contains("top of the reservoir", Open(Make.Deposit(DepositKind.Reservoir)).Content.ExtraDepthHelp);
+        Assert.Contains("bottom of the world", Open(Make.Vein()).Content.ExtraDepthHelp);
+    }
+
+    [Fact]
     public void VeinIsMarkedFromTheBottomToTheTop()
     {
         PitDialog dialog = Open(Make.Vein());
@@ -173,10 +181,10 @@ public class PitDialogTests
     [Fact]
     public void WarnsAboutBlocksAboveTheMiningLevel()
     {
-        Assert.DoesNotContain("too hard", Open().Content.Summary);
+        Assert.DoesNotContain("Mining Force", Open().Content.Summary);
         _game.Terrain.Set(1, 30, 1, FakeTerrain.HardRock);
 
-        Assert.Contains("1 blocks are too hard", Open().Content.Summary);
+        Assert.Contains("1 block needs a higher Mining Force", Open().Content.Summary);
     }
 
     [Fact]
@@ -238,9 +246,9 @@ public class PitDialogTests
 
         dialog.ToggleDeleteLiquids();
         Assert.True(dialog.Content.DeleteLiquids);
-        Assert.Contains("Liquid to delete: 1 blocks", dialog.Content.Summary);
+        Assert.Contains("Liquid to delete: 1 block.", dialog.Content.Summary);
         dialog.Delete();
-        Assert.Contains("1 blocks of liquid", dialog.Content.Summary);
+        Assert.Contains("1 block of liquid", dialog.Content.Summary);
         Assert.Empty(_game.DeletedLiquids);
         dialog.Delete();
 
@@ -285,9 +293,9 @@ public class PitDialogTests
 
         dialog.ToggleLiquidWalls();
         Assert.True(dialog.Content.BuildLiquidWalls);
-        Assert.Contains("Walls to keep liquids out: 1 blocks", dialog.Content.Summary);
+        Assert.Contains("Walls to keep liquids out: 1 block.", dialog.Content.Summary);
         dialog.Delete();
-        Assert.Contains("places 1 wall blocks", dialog.Content.Summary);
+        Assert.Contains("builds walls of 1 block", dialog.Content.Summary);
         dialog.Delete();
 
         Assert.Equal((Make.Box(-5, 20, -5, 14, 255, 14), true), Assert.Single(_game.DeletedLiquids));

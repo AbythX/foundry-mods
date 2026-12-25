@@ -24,6 +24,9 @@ internal sealed class PitDialog
         public bool ShowControls;
         public int Margin;
         public int ExtraDepth;
+
+        /// <summary>What the extra depth means for this kind of deposit.</summary>
+        public string ExtraDepthHelp;
         public string TopLabel;
         public bool ShowHeight;
 
@@ -193,6 +196,7 @@ internal sealed class PitDialog
             ShowControls = true,
             Margin = options.Margin,
             ExtraDepth = options.ExtraDepth,
+            ExtraDepthHelp = HelpText.GetExtraDepth(_deposit.Kind),
             TopLabel = options.DigToSurface ? "Dig: up to the surface" : "Dig: fixed height",
             ShowHeight = !options.DigToSurface,
             TopY = options.TopY,
@@ -209,7 +213,7 @@ internal sealed class PitDialog
         PlanPit.Blocker.OutOfReach =>
             $"This deposit is out of reach.\nMining force required: {_deposit.RequiredMiningLevel}",
         PlanPit.Blocker.ResearchMissing =>
-            $"Research <b>{ResearchName}</b> to mark the terrain around ore patches, reservoirs and ore veins for excavation.",
+            $"Research <b>{ResearchName}</b> to plan excavations around ore patches, reservoirs and ore veins, and to level whole areas.",
         _ => null,
     };
 

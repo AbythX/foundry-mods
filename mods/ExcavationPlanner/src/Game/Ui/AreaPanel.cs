@@ -135,19 +135,20 @@ internal sealed class AreaPanel
     private void Create(MapFrame map)
     {
         var ui = new UiBuilder(Render);
-        _openButton = ui.CreateMapButton(map, "Select area", OpenOrClose);
+        _openButton = ui.CreateMapButton(map, "Select area", HelpText.SelectArea, OpenOrClose);
 
         _sidebar = MapSidebar.Create("ExcavationPlannerArea", map, "Select Area", Close);
         Transform root = _sidebar.transform;
-        _baselineValue = ui.CreateStepper(root, "Baseline height", delta => _dialog.ChangeBaseline(delta),
-            "This layer stays. Everything above it is dug.");
-        _liquidsCheckbox = ui.CreateCheckbox(root, "Delete also removes liquids", () => _dialog.ToggleDeleteLiquids());
-        _wallsCheckbox = ui.CreateCheckbox(root, "Keep liquids out with walls", () => _dialog.ToggleLiquidWalls());
-        RectTransform actions = ui.CreateRow(root, null);
-        ui.CreateButton(actions, "Mark", () => _dialog.Mark());
-        ui.CreateButton(actions, "Unmark", () => _dialog.Unmark());
-        _deleteButton = ui.CreateDeleteButton(actions, () => _dialog.Delete());
-        ui.CreateButton(actions, "Clear", () => _dialog.Clear());
+        _baselineValue = ui.CreateStepper(root, "Baseline height", HelpText.Baseline, delta => _dialog.ChangeBaseline(delta));
+        _liquidsCheckbox = ui.CreateCheckbox(
+            root, "Delete also removes liquids", HelpText.DeleteLiquids, () => _dialog.ToggleDeleteLiquids());
+        _wallsCheckbox = ui.CreateCheckbox(
+            root, "Keep liquids out with walls", HelpText.LiquidWalls, () => _dialog.ToggleLiquidWalls());
+        RectTransform actions = ui.CreateRow(root);
+        ui.CreateButton(actions, "Mark", HelpText.Mark, () => _dialog.Mark());
+        ui.CreateButton(actions, "Unmark", HelpText.UnmarkArea, () => _dialog.Unmark());
+        _deleteButton = ui.CreateDeleteButton(actions, HelpText.Delete, () => _dialog.Delete());
+        ui.CreateButton(actions, "Clear", HelpText.Clear, () => _dialog.Clear());
         _summary = UiBuilder.CreateSummary(root);
 
         _highlight = ChunkHighlight.Create(map);

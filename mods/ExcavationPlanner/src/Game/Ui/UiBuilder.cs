@@ -78,7 +78,7 @@ internal sealed class UiBuilder
     /// <summary>
     /// Adds a button below "Resource Information" and "Train Overview" at the top right of the map, by copying one.
     /// </summary>
-    public UIButton CreateMapButton(MapFrame map, string label, Action onClick)
+    public UIButton CreateMapButton(MapFrame map, string label, string tooltip, Action onClick)
     {
         GameObject original = map.button_whereOre;
         UIButton button = Object.Instantiate(original, original.transform.parent, false).GetComponent<UIButton>();
@@ -86,11 +86,12 @@ internal sealed class UiBuilder
         button.useStaticPOT = false;
         button.transform.SetAsLastSibling();
         SetUpButton(button, label, onClick);
+        AddTooltip(button.gameObject, tooltip);
         return button;
     }
 
     /// <summary>Creates a "label [-5] [-1] value [+1] [+5]" row and returns the value text.</summary>
-    public UIText CreateStepper(Transform parent, string label, Action<int> onStep, string tooltip = null)
+    public UIText CreateStepper(Transform parent, string label, string tooltip, Action<int> onStep)
     {
         RectTransform row = CreateRow(parent, label, tooltip);
         CreateStepButtons(row, onStep, -5, -1);
@@ -102,7 +103,7 @@ internal sealed class UiBuilder
 
     /// <summary>Same as <see cref="CreateStepper"/>, but the player can also type the value.</summary>
     public TMP_InputField CreateInputStepper(
-        Transform parent, string label, Action<int> onStep, Action<int> onEntered, string tooltip = null)
+        Transform parent, string label, string tooltip, Action<int> onStep, Action<int> onEntered)
     {
         RectTransform row = CreateRow(parent, label, tooltip);
         CreateStepButtons(row, onStep, -5, -1);
@@ -112,9 +113,9 @@ internal sealed class UiBuilder
     }
 
     /// <summary>Creates a "[x] label" row.</summary>
-    public Toggle CreateCheckbox(Transform parent, string label, Action onClick)
+    public Toggle CreateCheckbox(Transform parent, string label, string tooltip, Action onClick)
     {
-        RectTransform row = CreateRow(parent, null);
+        RectTransform row = CreateRow(parent, null, tooltip);
         UIToggle checkbox = Create<UIToggle>(CheckboxPrefab, row);
         checkbox.style = UIToggle.UIToggleStyles.TextSize;
         checkbox.applyStyle();
@@ -123,8 +124,10 @@ internal sealed class UiBuilder
         return checkbox.toggle;
     }
 
-    /// <summary>Creates a row for controls, with an optional label at the left.</summary>
-    public RectTransform CreateRow(Transform parent, string label, string tooltip = null)
+    /// <summary>
+    /// Creates a row for controls, with an optional label at the left. The tooltip shows for everything in the row.
+    /// </summary>
+    public RectTransform CreateRow(Transform parent, string label = null, string tooltip = null)
     {
         RectTransform row = CreateRect("Row", parent);
         var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -134,22 +137,22 @@ internal sealed class UiBuilder
         layout.childForceExpandWidth = layout.childForceExpandHeight = false;
         if (label != null)
         {
-            UIText text = CreateLabel(row, label);
-            if (tooltip != null)
-            {
-                text.setRaycastTarget(true);
-                text.gameObject.AddComponent<TooltipTrigger>().tooltipText = tooltip;
-            }
+            CreateLabel(row, label);
+        }
+
+        if (tooltip != null)
+        {
+            AddTooltip(row.gameObject, tooltip);
         }
 
         return row;
     }
 
     /// <summary>Creates a button that ignores double clicks.</summary>
-    public UIButton CreateDeleteButton(Transform parent, Action onClick)
+    public UIButton CreateDeleteButton(Transform parent, string tooltip, Action onClick)
     {
         float lastClick = float.MinValue;
-        return CreateButton(parent, "", () =>
+        return CreateButton(parent, "", tooltip, () =>
         {
             bool isDoubleClick = Time.unscaledTime - lastClick < MinSecondsToConfirm;
             lastClick = Time.unscaledTime;
@@ -160,8 +163,15 @@ internal sealed class UiBuilder
         });
     }
 
-    /// <summary>Creates a button. Without a width, all buttons of a row share the space equally.</summary>
-    public UIButton CreateButton(Transform parent, string label, Action onClick, float? width = null)
+    /// <summary>Creates a button. All buttons of a row share the space equally.</summary>
+    public UIButton CreateButton(Transform parent, string label, string tooltip, Action onClick)
+    {
+        UIButton button = CreateButton(parent, label, onClick, width: null);
+        AddTooltip(button.gameObject, tooltip);
+        return button;
+    }
+
+    private UIButton CreateButton(Transform parent, string label, Action onClick, float? width)
     {
         UIButton button = Create<UIButton>(ButtonPrefab, parent);
         button.layoutElement.minWidth = button.layoutElement.preferredWidth = width ?? 0f;
@@ -227,10 +237,20 @@ internal sealed class UiBuilder
         return Object.Instantiate(prefab, parent, false).GetComponent<T>();
     }
 
+    /// <summary>Changes the tooltip of the row that contains the control.</summary>
+    public static void SetRowTooltip(Component control, string tooltip) =>
+        control.transform.parent.GetComponent<TooltipTrigger>().modifyTooltipText(tooltip);
+
+    private static void AddTooltip(GameObject target, string tooltip) =>
+        target.AddComponent<TooltipTrigger>().tooltipText = tooltip;
+
     private static UIText CreateLabel(Transform row, string label)
     {
         UIText text = CreateText("Label", row, LabelSize, TextAlignmentOptions.Left);
         text.setText(label);
+
+        // So that the tooltip of the row also shows here.
+        text.setRaycastTarget(true);
 
         // Takes the space that the controls leave, also if the text would need more.
         var element = text.gameObject.AddComponent<LayoutElement>();

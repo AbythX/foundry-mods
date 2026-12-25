@@ -130,6 +130,15 @@ public class GameContractTests
                 .Select(field => field.GetCustomAttribute<ModSettingIdentifierAttribute>().identifier).OrderBy(name => name, StringComparer.Ordinal));
     }
 
+    /// <summary>The game shows the description as a tooltip.</summary>
+    [Fact]
+    public void SettingsAreExplained() =>
+        Assert.All(typeof(PitSettings).GetFields(), field =>
+        {
+            Assert.False(string.IsNullOrEmpty(field.GetCustomAttribute<ModSettingTitleAttribute>()?.title));
+            Assert.False(string.IsNullOrEmpty(field.GetCustomAttribute<ModSettingDescriptionAttribute>()?.description));
+        });
+
     [Fact]
     public void NumberSettingsHaveARange() =>
         Assert.All(

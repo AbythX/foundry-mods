@@ -195,7 +195,8 @@ internal sealed class AreaDialog
         if (totals.UnloadedChunks > 0)
         {
             text += "\n" + DialogText.Warning(
-                $"{FormatChunks(totals.UnloadedChunks)} not loaded and will be skipped. Move closer first.");
+                FormatChunks(totals.UnloadedChunks) + (totals.UnloadedChunks == 1 ? " is" : " are")
+                + " not loaded and will be skipped. Move closer first.");
         }
 
         return text;

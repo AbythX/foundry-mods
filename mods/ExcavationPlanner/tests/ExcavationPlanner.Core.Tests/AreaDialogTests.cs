@@ -209,7 +209,7 @@ public class AreaDialogTests
     {
         AreaDialog dialog = Open();
         dialog.Add(At(4, 0), At(5, 0));
-        Assert.Contains("1 chunk not loaded", dialog.Content.Summary);
+        Assert.Contains("1 chunk is not loaded", dialog.Content.Summary);
 
         dialog.Mark();
 
@@ -258,7 +258,7 @@ public class AreaDialogTests
 
         dialog.Add(At(0, 0), At(0, 0));
 
-        Assert.Contains("1 blocks are too hard", dialog.Content.Summary);
+        Assert.Contains("1 block needs a higher Mining Force", dialog.Content.Summary);
         Assert.Contains($"Blocks to dig: {50 * Layer - 1:N0}", dialog.Content.Summary);
     }
 
@@ -374,7 +374,7 @@ public class AreaDialogTests
         dialog.Add(At(-1, 0), At(-1, 0));
 
         dialog.ToggleLiquidWalls();
-        Assert.Contains("Walls to keep liquids out: 1 blocks", dialog.Content.Summary);
+        Assert.Contains("Walls to keep liquids out: 1 block.", dialog.Content.Summary);
         dialog.Delete();
         dialog.Delete();
 

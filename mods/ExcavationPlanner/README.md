@@ -35,7 +35,7 @@ only require changes in `src/Game`.
 | --- | --- |
 | `src/Core` | All rules and texts. Uses no game, Unity or Harmony types. |
 | `src/Core/UseCases` | What the player can do with the mod, one class per use case. Start reading here. |
-| `src/Core/Dialogs` | State and texts of the popup and the area panel. They call the use cases. |
+| `src/Core/Dialogs` | State and texts of the popup and the area panel. They call the use cases. `HelpText` explains every option, in the panels and in the mod settings. |
 | `src/Core/Terrain` | Blocks, chunks and fast scans of the terrain |
 | `src/Core/Liquids` | Where walls are needed, and where liquid can flow in |
 | `src/Core/Deposits` | Ore patches, reservoirs and ore veins: pit size and remembered marks |
@@ -78,7 +78,7 @@ only require changes in `src/Game`.
 Run the game tests after every game update. They do not start the game, so check these by hand before a release:
 
 1. Open the map and click an ore patch, a reservoir, an ore vein and one of its drill points. The popup opens and all buttons work.
-2. Mark, then unmark, up to the surface and with a fixed height. "My position" sets the height the compass shows, and
+2. Mark, then unmark, up to the surface and with a fixed height. "Use my height" sets the height the compass shows, and
    switching between both keeps it. Type a height: no keyboard shortcuts react, Enter does not open the chat, and Mark uses it right away.
 3. Mark, reduce the blocks around the deposit, then unmark. No marks are left.
    Mark again and reload the savegame: the popup no longer mentions a larger area.
@@ -87,7 +87,7 @@ Run the game tests after every game update. They do not start the game, so check
    also with several warnings and with the waypoint list open.
 5. The research appears after Construction Industry and unlocks the popup.
 6. Delete (use a copy of the savegame): with "Allow deleting" off in the mod settings, the button and its checkboxes are hidden. With it on, nothing happens before the second click. Ore, veins and buildings stay, trees do not float.
-7. Ore vein: the pit reaches the bottom of the world. Without the mining level for deep rock, the popup warns about it.
+7. Ore vein: the pit reaches the bottom of the world. Without the Mining Force for deep rock, the popup warns about it.
 8. Delete with liquids: a pond inside the pit disappears, also above the ground. Without the checkbox it stays.
 9. Walls: a pit at the edge of a lake stays dry, also with a fixed height below the lake. A machine in the way stays intact.
 10. Select area: the button only appears after the research, below the other buttons at the top right of the map, and also closes the panel. Drag, Ctrl + drag and click select the chunks under

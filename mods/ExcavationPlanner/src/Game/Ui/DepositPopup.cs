@@ -90,6 +90,7 @@ internal sealed class DepositPopup
         {
             _marginValue.setText(content.Margin.ToString());
             _depthValue.setText(content.ExtraDepth.ToString());
+            UiBuilder.SetRowTooltip(_depthValue, content.ExtraDepthHelp);
             _topButton.tmp_text.text = content.TopLabel;
             _playerHeightButton.gameObject.SetActive(content.ShowHeight);
             _heightInput.transform.parent.gameObject.SetActive(content.ShowHeight);
@@ -121,24 +122,24 @@ internal sealed class DepositPopup
         UiBuilder.AddVerticalLayout(settings, 5f);
         _controls = settings.gameObject;
 
-        _marginValue = ui.CreateStepper(settings, "Blocks around it", delta => _dialog.ChangeMargin(delta),
-            "How many blocks to dig on each side of the deposit.");
-        _depthValue = ui.CreateStepper(settings, "Extra depth", delta => _dialog.ChangeExtraDepth(delta));
+        _marginValue = ui.CreateStepper(settings, "Blocks around it", HelpText.Margin, delta => _dialog.ChangeMargin(delta));
+        _depthValue = ui.CreateStepper(settings, "Extra depth", "", delta => _dialog.ChangeExtraDepth(delta));
 
-        RectTransform topRow = ui.CreateRow(settings, null);
-        _topButton = ui.CreateButton(topRow, "", () => _dialog.ToggleDigToSurface());
-        _playerHeightButton = ui.CreateButton(topRow, "Use my height", () => _dialog.SetTopToPlayer());
+        RectTransform topRow = ui.CreateRow(settings);
+        _topButton = ui.CreateButton(topRow, "", HelpText.DigToSurface, () => _dialog.ToggleDigToSurface());
+        _playerHeightButton = ui.CreateButton(topRow, "Use my height", HelpText.PlayerHeight, () => _dialog.SetTopToPlayer());
         _heightInput = ui.CreateInputStepper(
-            settings, "Dig up to height", delta => _dialog.ChangeTop(delta), y => _dialog.SetTop(y),
-            "The highest layer to dig, as shown by the compass.");
+            settings, "Dig up to height", HelpText.TopHeight, delta => _dialog.ChangeTop(delta), y => _dialog.SetTop(y));
 
-        _liquidsCheckbox = ui.CreateCheckbox(settings, "Delete also removes liquids", () => _dialog.ToggleDeleteLiquids());
-        _wallsCheckbox = ui.CreateCheckbox(settings, "Keep liquids out with walls", () => _dialog.ToggleLiquidWalls());
+        _liquidsCheckbox = ui.CreateCheckbox(
+            settings, "Delete also removes liquids", HelpText.DeleteLiquids, () => _dialog.ToggleDeleteLiquids());
+        _wallsCheckbox = ui.CreateCheckbox(
+            settings, "Keep liquids out with walls", HelpText.LiquidWalls, () => _dialog.ToggleLiquidWalls());
 
-        RectTransform actions = ui.CreateRow(settings, null);
-        ui.CreateButton(actions, "Mark", () => _dialog.Mark());
-        ui.CreateButton(actions, "Unmark", () => _dialog.Unmark());
-        _deleteButton = ui.CreateDeleteButton(actions, () => _dialog.Delete());
+        RectTransform actions = ui.CreateRow(settings);
+        ui.CreateButton(actions, "Mark", HelpText.Mark, () => _dialog.Mark());
+        ui.CreateButton(actions, "Unmark", HelpText.UnmarkPit, () => _dialog.Unmark());
+        _deleteButton = ui.CreateDeleteButton(actions, HelpText.Delete, () => _dialog.Delete());
 
         _summary = UiBuilder.CreateSummary(_sidebar.transform);
     }

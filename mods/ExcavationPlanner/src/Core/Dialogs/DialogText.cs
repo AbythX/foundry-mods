@@ -14,9 +14,9 @@ internal static class DialogText
     /// <param name="place">What is dug, for example "pit".</param>
     public static string ConfirmDelete(int blocks, int liquidBlocks, int wallBlocks, string place)
     {
-        string liquids = liquidBlocks > 0 ? $", and {liquidBlocks:N0} blocks of liquid" : "";
-        string walls = wallBlocks > 0 ? $" It also places {wallBlocks:N0} wall blocks around the {place}." : "";
-        return Danger($"This deletes {blocks:N0} blocks, with trees and rocks on them{liquids}, for good. "
+        string liquids = liquidBlocks > 0 ? $", and {FormatBlocks(liquidBlocks)} of liquid" : "";
+        string walls = wallBlocks > 0 ? $" It also builds walls of {FormatBlocks(wallBlocks)} around the {place}." : "";
+        return Danger($"This deletes {FormatBlocks(blocks)}, with trees and rocks on them{liquids}, for good. "
             + $"You get no items.{walls} Click again to delete.");
     }
 
@@ -27,22 +27,25 @@ internal static class DialogText
         string text = "";
         if (tooHardBlocks > 0)
         {
-            text += "\n" + Warning($"{tooHardBlocks:N0} blocks are too hard for your mining level and will stay.");
+            text += "\n" + Warning(FormatBlocks(tooHardBlocks)
+                + (tooHardBlocks == 1 ? " needs" : " need") + " a higher Mining Force and will stay.");
         }
 
         if (liquidBlocks > 0)
         {
-            text += $"\nLiquid to delete: {liquidBlocks:N0} blocks."
+            text += $"\nLiquid to delete: {FormatBlocks(liquidBlocks)}."
                 + (buildsWalls ? "" : $" Liquid outside the {place} can flow back in.");
         }
 
         if (wallBlocks > 0)
         {
-            text += $"\nWalls to keep liquids out: {wallBlocks:N0} blocks.";
+            text += $"\nWalls to keep liquids out: {FormatBlocks(wallBlocks)}.";
         }
 
         return text;
     }
+
+    private static string FormatBlocks(int count) => count == 1 ? "1 block" : $"{count:N0} blocks";
 
     private static string Colorize(string text, string color) => $"<color={color}>{text}</color>";
 }
