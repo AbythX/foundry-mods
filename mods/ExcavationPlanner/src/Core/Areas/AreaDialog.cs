@@ -14,7 +14,7 @@ internal sealed class AreaDialog
     private const string DangerColor = "#FF7B6B";
 
     private readonly IGame _game;
-    private readonly IPitSettings _settings;
+    private readonly ISettings _settings;
     private readonly ChunkSelection _selection = new ChunkSelection();
 
     /// <summary>The value is null for chunks that are not loaded.</summary>
@@ -26,7 +26,7 @@ internal sealed class AreaDialog
     /// <summary>True after the first click on "Delete". Everything except a second one resets it.</summary>
     private bool _isDeletePending;
 
-    public AreaDialog(IGame game, IPitSettings settings)
+    public AreaDialog(IGame game, ISettings settings)
     {
         _game = game;
         _settings = settings;

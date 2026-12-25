@@ -35,12 +35,12 @@ internal static class TerrainScan
         int size = terrain.ChunkSize;
         int minY = Math.Max(box.Min.Y, 0);
         int maxY = Math.Min(box.Max.Y, terrain.Height - 1);
-        int toChunkX = FloorDivide(box.Max.X, size);
-        int toChunkZ = FloorDivide(box.Max.Z, size);
+        int toChunkX = ChunkGrid.FloorDivide(box.Max.X, size);
+        int toChunkZ = ChunkGrid.FloorDivide(box.Max.Z, size);
 
-        for (int chunkZ = FloorDivide(box.Min.Z, size); chunkZ <= toChunkZ; chunkZ++)
+        for (int chunkZ = ChunkGrid.FloorDivide(box.Min.Z, size); chunkZ <= toChunkZ; chunkZ++)
         {
-            for (int chunkX = FloorDivide(box.Min.X, size); chunkX <= toChunkX; chunkX++)
+            for (int chunkX = ChunkGrid.FloorDivide(box.Min.X, size); chunkX <= toChunkX; chunkX++)
             {
                 result.TotalChunks++;
                 ReadOnlySpan<byte> blocks = terrain.GetChunk(chunkX, chunkZ);
@@ -106,8 +106,4 @@ internal static class TerrainScan
 
         return result;
     }
-
-    /// <summary>Rounds down, also for negative coordinates.</summary>
-    internal static int FloorDivide(int value, int divisor) =>
-        value >= 0 ? value / divisor : (value + 1) / divisor - 1;
 }

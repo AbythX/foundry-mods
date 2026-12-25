@@ -35,7 +35,7 @@ internal sealed class PitDialog
     }
 
     private readonly IGame _game;
-    private readonly IPitSettings _settings;
+    private readonly ISettings _settings;
     private readonly MarkMemory _memory;
     private readonly Deposit _deposit;
     private PitPlan _plan;
@@ -45,7 +45,7 @@ internal sealed class PitDialog
 
     public ViewContent Content { get; private set; }
 
-    public PitDialog(IGame game, IPitSettings settings, MarkMemory memory, Deposit deposit)
+    public PitDialog(IGame game, ISettings settings, MarkMemory memory, Deposit deposit)
     {
         _game = game;
         _settings = settings;

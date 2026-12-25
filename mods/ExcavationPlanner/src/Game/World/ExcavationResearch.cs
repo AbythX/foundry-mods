@@ -1,12 +1,9 @@
-using System;
 using System.Collections.Generic;
 
 using C3;
 using C3.ModKit;
 
 using ExcavationPlanner.Core;
-
-using HarmonyLib;
 
 using UnityEngine;
 
@@ -15,7 +12,6 @@ using Object = UnityEngine.Object;
 namespace ExcavationPlanner.Game;
 
 /// <summary>Adds the "Excavation Planning" research, which unlocks marking from the map.</summary>
-[HarmonyPatch(typeof(TweakManager), nameof(TweakManager.loadTweaks))]
 internal static class ExcavationResearch
 {
     // Stored in savegames, so it keeps the name from before the mod was renamed. Never change it.
@@ -30,21 +26,7 @@ internal static class ExcavationResearch
         return research == null || research.isResearched(1);
     }
 
-    /// <summary>Runs once all assets are loaded, but before the game builds its research list.</summary>
-    private static void Postfix()
-    {
-        try
-        {
-            Register();
-        }
-        catch (Exception ex)
-        {
-            // An exception here would stop the game from loading.
-            Debug.LogWarning("[ExcavationPlanner] Could not add the research, feature stays unlocked: " + ex);
-        }
-    }
-
-    private static void Register()
+    public static void Register()
     {
         if (!AssetManager.tryGetAsset(ParentIdentifier, out ResearchTemplate parent))
         {

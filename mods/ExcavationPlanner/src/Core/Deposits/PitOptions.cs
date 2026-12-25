@@ -39,7 +39,7 @@ internal readonly struct PitOptions
         ? Math.Clamp(depth, MinVeinExtraDepth, MaxVeinExtraDepth)
         : Math.Clamp(depth, MinExtraDepth, MaxExtraDepth);
 
-    public static PitOptions From(IPitSettings settings, DepositKind kind) => new PitOptions(
+    public static PitOptions From(ISettings settings, DepositKind kind) => new PitOptions(
         settings.Margin,
         kind switch
         {

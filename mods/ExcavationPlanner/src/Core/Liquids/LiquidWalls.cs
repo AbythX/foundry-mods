@@ -102,9 +102,9 @@ internal static class LiquidWalls
         int minX = box.Min.X - 1, maxX = box.Max.X + 1;
         int minZ = box.Min.Z - 1, maxZ = box.Max.Z + 1;
 
-        for (int chunkZ = TerrainScan.FloorDivide(minZ, size); chunkZ <= TerrainScan.FloorDivide(maxZ, size); chunkZ++)
+        for (int chunkZ = ChunkGrid.FloorDivide(minZ, size); chunkZ <= ChunkGrid.FloorDivide(maxZ, size); chunkZ++)
         {
-            for (int chunkX = TerrainScan.FloorDivide(minX, size); chunkX <= TerrainScan.FloorDivide(maxX, size); chunkX++)
+            for (int chunkX = ChunkGrid.FloorDivide(minX, size); chunkX <= ChunkGrid.FloorDivide(maxX, size); chunkX++)
             {
                 ReadOnlySpan<byte> blocks = terrain.GetChunk(chunkX, chunkZ);
                 ReadOnlySpan<byte> liquids = terrain.GetLiquids(chunkX, chunkZ);

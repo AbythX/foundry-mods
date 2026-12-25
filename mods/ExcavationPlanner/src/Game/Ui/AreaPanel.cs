@@ -1,7 +1,5 @@
 using ExcavationPlanner.Core;
 
-using HarmonyLib;
-
 using TMPro;
 
 using UnityEngine;
@@ -20,7 +18,7 @@ internal static class AreaPanel
     private const float ButtonWidth = 92f;
 
     private static readonly IGame Game = new GameAdapter();
-    private static readonly IPitSettings Settings = new PitSettingsAdapter();
+    private static readonly ISettings Settings = new SettingsAdapter();
 
     private static GameObject s_openButton;
     private static GameObject s_panel;
@@ -182,16 +180,5 @@ internal static class AreaPanel
 
         s_highlight = ChunkHighlight.Create(map);
         s_input = AreaInput.Create(map.mapScrollManager, s_highlight);
-    }
-}
-
-/// <summary>Otherwise, moving the map with the right mouse button opens the waypoint menu every time.</summary>
-[HarmonyPatch(typeof(RightClickContextMenu), nameof(RightClickContextMenu.PresentContextMenu))]
-internal static class MapContextMenuPatch
-{
-    private static bool Prefix(GameObject relatedGameobject)
-    {
-        MapFrame map = MapFrame.getInstance();
-        return !AreaPanel.IsOpen || map == null || relatedGameobject != map.gameObject;
     }
 }

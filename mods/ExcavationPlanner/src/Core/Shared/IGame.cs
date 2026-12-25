@@ -1,0 +1,35 @@
+using System.Collections.Generic;
+
+namespace ExcavationPlanner.Core;
+
+/// <summary>Everything else the core needs from the game.</summary>
+internal interface IGame
+{
+    ITerrain Terrain { get; }
+    bool IsResearchUnlocked { get; }
+
+    /// <summary>
+    /// Adds or removes excavation marks in the boxes, in the order of all calls. Spreads them over time, because the game
+    /// checks every block of a box at once.
+    /// </summary>
+    void SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark);
+
+    /// <summary>Height of the block the player stands on.</summary>
+    int PlayerGroundY { get; }
+
+    /// <summary>True if a building touches the box. Trees and rocks do not count.</summary>
+    bool HasBuildings(BlockBox box);
+
+    /// <summary>
+    /// Starts to delete everything diggable in the boxes, one after another, and trees and rocks on it. Gives no items.
+    /// </summary>
+    void DeleteTerrain(IReadOnlyList<BlockBox> boxes);
+
+    /// <summary>
+    /// Deletes all liquids in the box at once. The walls of <see cref="Core.LiquidWalls"/> keep the others out.
+    /// </summary>
+    void DeleteLiquids(BlockBox box, bool buildWalls);
+
+    /// <summary>Same for whole chunks, from the given height up to the top of the world.</summary>
+    void DeleteLiquids(IReadOnlyList<ChunkPos> chunks, int minY, bool buildWalls);
+}

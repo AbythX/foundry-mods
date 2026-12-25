@@ -15,9 +15,9 @@ internal static class PitSections
     public static IEnumerable<BlockBox> Split(ITerrain terrain, BlockBox box)
     {
         int size = terrain.ChunkSize;
-        for (int chunkZ = TerrainScan.FloorDivide(box.Min.Z, size); chunkZ <= TerrainScan.FloorDivide(box.Max.Z, size); chunkZ++)
+        for (int chunkZ = ChunkGrid.FloorDivide(box.Min.Z, size); chunkZ <= ChunkGrid.FloorDivide(box.Max.Z, size); chunkZ++)
         {
-            for (int chunkX = TerrainScan.FloorDivide(box.Min.X, size); chunkX <= TerrainScan.FloorDivide(box.Max.X, size); chunkX++)
+            for (int chunkX = ChunkGrid.FloorDivide(box.Min.X, size); chunkX <= ChunkGrid.FloorDivide(box.Max.X, size); chunkX++)
             {
                 for (int topY = box.Max.Y; topY >= box.Min.Y; topY -= Height)
                 {

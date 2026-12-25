@@ -31,7 +31,7 @@ internal static class DepositPopup
     private static TextMeshProUGUI s_summary;
 
     private static readonly IGame Game = new GameAdapter();
-    private static readonly IPitSettings Settings = new PitSettingsAdapter();
+    private static readonly ISettings Settings = new SettingsAdapter();
     private static MarkMemory s_memory;
     private static PitDialog s_dialog;
     private static int s_hiddenInFrame = -1;

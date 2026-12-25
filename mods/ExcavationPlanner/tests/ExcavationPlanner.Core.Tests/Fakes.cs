@@ -81,7 +81,7 @@ internal sealed class FakeTerrain : ITerrain
     }
 }
 
-internal sealed class FakeSettings : IPitSettings
+internal sealed class FakeSettings : ISettings
 {
     public int Margin { get; set; } = 5;
     public int OrePatchExtraDepth { get; set; }

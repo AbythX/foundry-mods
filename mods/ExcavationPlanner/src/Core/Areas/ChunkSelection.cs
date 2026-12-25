@@ -4,31 +4,6 @@ using System.Linq;
 
 namespace ExcavationPlanner.Core;
 
-/// <summary>Chunk coordinates. One chunk covers the full height of the world.</summary>
-internal readonly struct ChunkPos : IEquatable<ChunkPos>
-{
-    public readonly int X;
-    public readonly int Z;
-
-    public ChunkPos(int x, int z)
-    {
-        X = x;
-        Z = z;
-    }
-
-    /// <summary>The part of the chunk between two heights, both inclusive.</summary>
-    public BlockBox GetBox(ITerrain terrain, int minY, int maxY)
-    {
-        int size = terrain.ChunkSize;
-        return BlockBox.FromSize(new BlockPos(X * size, minY, Z * size), size, maxY - minY + 1, size);
-    }
-
-    public bool Equals(ChunkPos other) => X == other.X && Z == other.Z;
-    public override bool Equals(object obj) => obj is ChunkPos other && Equals(other);
-    public override int GetHashCode() => HashCode.Combine(X, Z);
-    public override string ToString() => $"({X}, {Z})";
-}
-
 /// <summary>The selected chunks. They do not have to be connected.</summary>
 internal sealed class ChunkSelection
 {
