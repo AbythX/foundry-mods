@@ -1,10 +1,12 @@
 using System;
 
+using ModularBuildingBlueprints.Game.World;
+
 using HarmonyLib;
 
 using UnityEngine;
 
-namespace BlueprintModularBases;
+namespace ModularBuildingBlueprints.Game.Patches;
 
 /// <summary>
 /// Lets the blueprint tool select the base of a modular building. The game rejects all modular buildings.
@@ -24,29 +26,14 @@ internal static class SelectModularBasesPatch
 
         try
         {
-            __result = IsCopyableModularBase(entityId);
+            __result = ModularBases.IsCopyable(entityId);
         }
         catch (Exception exception)
         {
             // Runs for every building in the selected area, so stop after the first failure instead of filling the log.
             // Not an error: the game sends logged errors to its developers.
             s_hasFailed = true;
-            Debug.LogWarning($"[BlueprintModularBases] Disabled until the game is restarted: {exception}");
+            Debug.LogWarning($"[ModularBuildingBlueprints] Disabled until the game is restarted: {exception}");
         }
-    }
-
-    private static bool IsCopyableModularBase(ulong entityId)
-    {
-        BuildableEntity.BuildableEntityGeneralData data = default;
-        if (BuildingManager.buildingManager_getBuildableEntityGeneralData(entityId, ref data) == IOBool.iofalse)
-        {
-            return false;
-        }
-
-        BuildableObjectTemplate template = ItemTemplateManager.getBuildableObjectTemplate(data.buildableObjectTemplateId);
-        return template != null
-            && template.isModularBuilding
-            && template.modularBuildingType == BuildableObjectTemplate.ModularBuildingType.Base
-            && template.canBeCopiedByBlueprintController;
     }
 }

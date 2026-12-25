@@ -39,19 +39,23 @@ def base(origin, ghost):
                 block(origin, x, y, 0, GHOST if ghost else STEEL, ghost)
 
 
-# The finished building: a base with a tower of modules. Its copy is only the base.
-base((140, 235), ghost=False)
-for z in range(1, 6):
-    for x, y in ((1, 1), (2, 1), (1, 2), (3, 1), (2, 2), (1, 3), (3, 2), (2, 3), (3, 3)):
-        if z < 4 or (x, y) == (2, 2):
-            block((140, 235), x, y, z, ORANGE)
-base((372, 235), ghost=True)
+def building(origin, ghost):
+    base(origin, ghost)
+    for z in range(1, 6):
+        for x, y in ((1, 1), (2, 1), (1, 2), (3, 1), (2, 2), (1, 3), (3, 2), (2, 3), (3, 3)):
+            if z < 4 or (x, y) == (2, 2):
+                block(origin, x, y, z, GHOST if ghost else ORANGE, ghost)
+
+
+# The finished building, a base with a tower of modules, and its copy.
+building((140, 235), ghost=False)
+building((372, 235), ghost=True)
 draw.line([(236 * SCALE, 205 * SCALE), (268 * SCALE, 205 * SCALE)], fill=(255, 255, 255), width=7 * SCALE)
 draw.polygon([(264 * SCALE, 190 * SCALE), (288 * SCALE, 205 * SCALE), (264 * SCALE, 220 * SCALE)], fill=(255, 255, 255))
 
 image = image.resize((SIZE, SIZE), Image.LANCZOS)
 draw = ImageDraw.Draw(image)
-font = ImageFont.truetype("ariblk.ttf", 46)
-for text, y, color in (("BLUEPRINT", 402, (255, 255, 255)), ("MODULAR BASES", 456, ORANGE)):
+font = ImageFont.truetype("ariblk.ttf", 40)
+for text, y, color in (("MODULAR BUILDING", 402, ORANGE), ("BLUEPRINTS", 456, (255, 255, 255))):
     draw.text((SIZE // 2, y), text, font=font, fill=color, anchor="mm", stroke_width=5, stroke_fill=(10, 22, 44))
 image.save(Path(__file__).resolve().parent.parent / "thumbnail.png", optimize=True)

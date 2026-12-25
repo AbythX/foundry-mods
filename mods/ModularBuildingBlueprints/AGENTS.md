@@ -100,11 +100,13 @@ Do not add an interface, a layer or an option for something that might be needed
 
 ## This project
 
-Blueprint Modular Bases is a prototype with a single patch, `src/SelectModularBasesPatch.cs`. That is enough for now:
-there is no `Core` and no `Safely`, and the patch catches exceptions itself. The game tests check the patched method. For
-an example of the full structure, see [Excavation Planner](https://github.com/AbythX/foundry-excavation-planner).
+Modular Building Blueprints uses the full structure, but has no use cases, dialogs or `ModServices`: there is no panel, and
+`src/Game/World/BlueprintLayouts.cs` connects the patches with the rules.
 
-- When a second game class is added, move the patch to `src/Game/Patches`.
-- Blueprints only include the base of a modular building. The player configures the modules by hand.
-- `modType` is `Client`: the mod only changes what the blueprint tool can select. Check this again before adding anything
-  that changes the world.
+- Blueprints of the players contain the label in `BlueprintLayouts` and the bytes of `ModuleLayout`. Never change either in a
+  way that breaks existing blueprints.
+- `BlueprintEditor` depends on the native blueprint format. It must reject everything it does not know exactly.
+- Layouts can come from other players through shared blueprints, and the game does not check them. Always use
+  `ModuleLayout.CheckFor` before sending one.
+- `modType` is `Client`: the mod changes the world only by sending an event of the game, once, from the player whose drone
+  built the base. Check this again before adding anything else that changes the world.

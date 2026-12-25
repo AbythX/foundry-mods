@@ -11,7 +11,7 @@
   <!-- Game assemblies are loaded from the game folder, see GameAssemblies.cs. -->
   <ItemGroup>
     <AssemblyMetadata Include="ManagedDir" Value="$(ManagedDir)" />
-    <ProjectReference Include="..\..\BlueprintModularBases.csproj" />
+    <ProjectReference Include="..\..\ModularBuildingBlueprints.csproj" />
     <Reference Include="Main" HintPath="$(ManagedDir)\Main.dll" Private="false" />
     <Reference Include="Channel3" HintPath="$(ManagedDir)\Channel3.dll" Private="false" />
     <Reference Include="0Harmony" HintPath="$(ManagedDir)\0Harmony.dll" Private="false" />

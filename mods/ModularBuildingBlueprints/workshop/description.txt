@@ -1,6 +1,6 @@
 Copy blast furnaces, hot air stoves, fluid tanks and other modular buildings with the blueprint tool of the game. Without this mod, the tool skips them.
 
-[b]Only the base is copied.[/b] After it is built, configure the modules by hand and start the construction as usual.
+[b]The modules are copied too.[/b] When your drones have built the base, the construction of the modules starts on its own.
 
 [h2]Tested game versions[/h2]
 [list]
@@ -12,13 +12,15 @@ Older game versions may not load the mod. Newer ones should, but are not tested 
 [olist]
 [*]Select the building with the blueprint tool, alone or together with everything around it.
 [*]Copy and paste as usual. Rotating and saving to the library work too.
-[*]When the base is built, open it, configure the modules and start the construction.
+[*]When the base is built, the modules follow. Deliver the materials as usual.
 [/olist]
 
 [h2]Good to know[/h2]
 [list]
-[*]The preview only shows and reserves the space of the base. Leave room for the modules, otherwise you cannot build them.
+[*]The preview only shows and reserves the space of the base. Leave room for the modules, otherwise their construction does not start.
+[*]Modules that are not researched yet are not built. Configure the building by hand in this case.
+[*]The operating mode of a blast furnace is not copied.
 [*]Tested with blast furnaces, hot air stoves and fluid tanks. The other modular buildings use the same rule, but are not tested one by one.
-[*]Multiplayer is not tested. The mod only changes what you can select, so other players should not need it.
+[*]Multiplayer is not tested. Other players should not need the mod, but only your own drones start the modules.
 [*]There are no settings and no research.
 [/list]

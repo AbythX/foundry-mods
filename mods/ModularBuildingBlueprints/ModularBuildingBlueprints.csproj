@@ -4,20 +4,21 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Harmless: the game ships its own copies of these framework assemblies. -->
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
-    <AssemblyName>BlueprintModularBases</AssemblyName>
-    <RootNamespace>BlueprintModularBases</RootNamespace>
-    <Version>0.1.0</Version>
+    <AssemblyName>ModularBuildingBlueprints</AssemblyName>
+    <RootNamespace>ModularBuildingBlueprints</RootNamespace>
+    <Version>0.2.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <!-- The tests are a separate project. -->
+    <!-- The tests are separate projects. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
 
     <!-- Oldest game version this build is loaded on. The game picks the newest matching version folder. -->
     <MinGameVersion>0.6.0.29665</MinGameVersion>
     <VersionFolder>Update5</VersionFolder>
-    <PackageDir>$(MSBuildProjectDirectory)\dist\BlueprintModularBases</PackageDir>
-    <InstallDir>$(GameDir)\Mods\BlueprintModularBases</InstallDir>
+    <PackageDir>$(MSBuildProjectDirectory)\dist\ModularBuildingBlueprints</PackageDir>
+    <InstallDir>$(GameDir)\Mods\ModularBuildingBlueprints</InstallDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,7 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="BlueprintModularBases.Game.Tests" />
+    <InternalsVisibleTo Include="ModularBuildingBlueprints.Game.Tests" />
   </ItemGroup>
 
   <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
