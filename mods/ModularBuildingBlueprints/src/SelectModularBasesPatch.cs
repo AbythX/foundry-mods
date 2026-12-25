@@ -1,4 +1,8 @@
+using System;
+
 using HarmonyLib;
+
+using UnityEngine;
 
 namespace BlueprintModularBases;
 
@@ -9,11 +13,25 @@ namespace BlueprintModularBases;
 [HarmonyPatch(typeof(BlueprintSystem), "IsBuildingSelectable")]
 internal static class SelectModularBasesPatch
 {
+    private static bool s_hasFailed;
+
     private static void Postfix(ulong entityId, ref bool __result)
     {
-        if (!__result)
+        if (__result || s_hasFailed)
+        {
+            return;
+        }
+
+        try
         {
             __result = IsCopyableModularBase(entityId);
+        }
+        catch (Exception exception)
+        {
+            // Runs for every building in the selected area, so stop after the first failure instead of filling the log.
+            // Not an error: the game sends logged errors to its developers.
+            s_hasFailed = true;
+            Debug.LogWarning($"[BlueprintModularBases] Disabled until the game is restarted: {exception}");
         }
     }
 

@@ -5,7 +5,7 @@ such as blast furnaces, hot air stoves and fluid tanks.
 
 Only the base is copied. Configure the modules by hand after the base is built.
 
-**Status: prototype, not tested in the game yet.**
+**Status: prototype. All steps under "Test in the game" passed by hand on December 25, 2026.**
 
 ## Build
 
