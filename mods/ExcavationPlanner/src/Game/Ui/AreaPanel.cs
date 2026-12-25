@@ -1,6 +1,6 @@
 using System;
 
-using ExcavationPlanner.Core.Areas;
+using ExcavationPlanner.Core.Dialogs;
 using ExcavationPlanner.Core.Terrain;
 
 using UnityEngine;

@@ -1,11 +1,11 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
 
+using ExcavationPlanner.Core.Areas;
 using ExcavationPlanner.Core.Shared;
 using ExcavationPlanner.Core.Terrain;
+using ExcavationPlanner.Core.UseCases;
 
-namespace ExcavationPlanner.Core.Areas;
+namespace ExcavationPlanner.Core.Dialogs;
 
 /// <summary>
 /// State and behavior of the area selection, without any UI: levels the selected chunks down to a baseline height.
@@ -30,27 +30,29 @@ internal sealed class AreaDialog
         public string DeleteLabel;
     }
 
-    private readonly IGame _game;
     private readonly ISettings _settings;
     private readonly ChunkSelection _selection = new ChunkSelection();
-    private readonly AreaScan _scan;
+    private readonly SelectArea _selectArea;
+    private readonly PlanArea _planArea;
+    private readonly MarkArea _markArea;
+    private readonly UnmarkArea _unmarkArea;
+    private readonly DeleteArea _deleteArea;
 
     /// <summary>True after the first click on "Delete". Everything except a second one resets it.</summary>
     private bool _isDeletePending;
 
     public AreaDialog(IGame game, ISettings settings)
     {
-        _game = game;
         _settings = settings;
-        _scan = new AreaScan(game);
+        _selectArea = new SelectArea(settings);
+        _planArea = new PlanArea(game, settings);
+        _markArea = new MarkArea(game, _planArea);
+        _unmarkArea = new UnmarkArea(game);
+        _deleteArea = new DeleteArea(game, settings, _planArea);
         Open();
     }
 
     public ViewContent Content { get; private set; }
-
-    private bool DeletesLiquids => _settings.AllowDelete && _settings.DeleteLiquids;
-
-    private bool BuildsWalls => DeletesLiquids && _settings.BuildLiquidWalls;
 
     /// <summary>
     /// Reads the terrain again, because it may have changed or been loaded since. Without a selection, the baseline
@@ -60,17 +62,15 @@ internal sealed class AreaDialog
     {
         if (_selection.Count == 0)
         {
-            _scan.SetBaseline(_game.PlayerGroundY);
+            _planArea.SetBaselineToPlayer();
         }
 
-        Rescan();
-        UpdateContent(null);
+        UpdateContent(null, _planArea.ExecuteAgain(_selection));
     }
 
     public void Add(ChunkPos from, ChunkPos to)
     {
-        int limit = Math.Clamp(_settings.MaxAreaChunks, ChunkSelection.LowestLimit, ChunkSelection.HighestLimit);
-        if (_selection.TryAdd(from, to, limit))
+        if (_selectArea.Execute(_selection, from, to, out int limit))
         {
             UpdateContent(null);
             return;
@@ -102,13 +102,12 @@ internal sealed class AreaDialog
     public void Clear()
     {
         _selection.Clear();
-        Rescan();
-        UpdateContent(null);
+        UpdateContent(null, _planArea.ExecuteAgain(_selection));
     }
 
     public void ChangeBaseline(int delta)
     {
-        _scan.SetBaseline(_scan.BaselineY + delta);
+        _planArea.ChangeBaseline(delta);
         UpdateContent(null);
     }
 
@@ -117,8 +116,7 @@ internal sealed class AreaDialog
         _settings.DeleteLiquids = !_settings.DeleteLiquids;
 
         // Liquids are only counted if they are deleted.
-        Rescan();
-        UpdateContent(null);
+        UpdateContent(null, _planArea.ExecuteAgain(_selection));
     }
 
     public void ToggleLiquidWalls()
@@ -129,34 +127,16 @@ internal sealed class AreaDialog
 
     public void Mark()
     {
-        // The terrain may have changed since the last scan.
-        Rescan();
-        AreaScan.Totals totals = GetTotals();
-        if (totals.BoxesToDig.Count == 0)
-        {
-            UpdateContent(DialogText.Warning("Nothing to mark here."), totals);
-            return;
-        }
-
-        _game.SetMiningAreas(totals.BoxesToDig, true);
-        string chunks = FormatChunks(totals.BoxesToDig.Count);
-        UpdateContent(DialogText.Success($"Marking {chunks}, one after another."), totals);
+        bool isMarked = _markArea.Execute(_selection, out AreaScan.Totals totals);
+        string status = isMarked
+            ? DialogText.Success($"Marking {FormatChunks(totals.BoxesToDig.Count)}, one after another.")
+            : DialogText.Warning("Nothing to mark here.");
+        UpdateContent(status, totals);
     }
 
-    /// <summary>At any height, because the baseline may have been lower when the marks were made.</summary>
-    public void Unmark()
-    {
-        if (_selection.Count == 0)
-        {
-            UpdateContent(DialogText.Warning("Nothing is selected."));
-            return;
-        }
-
-        ITerrain terrain = _game.Terrain;
-        _game.SetMiningAreas(
-            _selection.Chunks.Select(chunk => chunk.GetBox(terrain, 0, terrain.Height - 1)).ToList(), false);
-        UpdateContent(DialogText.Success($"Removing all marks from {FormatChunks(_selection.Count)}."));
-    }
+    public void Unmark() => UpdateContent(_unmarkArea.Execute(_selection)
+        ? DialogText.Success($"Removing all marks from {FormatChunks(_selection.Count)}.")
+        : DialogText.Warning("Nothing is selected."));
 
     /// <summary>The first call asks for confirmation, the second one deletes.</summary>
     public void Delete()
@@ -165,51 +145,20 @@ internal sealed class AreaDialog
 
         // Right away, so that an error below cannot leave the next click confirmed.
         _isDeletePending = false;
-
-        // The terrain and the setting may have changed since the last scan.
-        Rescan();
-        AreaScan.Totals totals = GetTotals();
-        if (!_settings.AllowDelete)
+        DeleteOutcome outcome = _deleteArea.Execute(_selection, isConfirmed, out AreaScan.Totals totals);
+        string status = outcome switch
         {
-            UpdateContent(null, totals);
-            return;
-        }
-
-        if (totals.BoxesToDig.Count == 0 && totals.LiquidBlocks == 0)
-        {
-            UpdateContent(DialogText.Warning("Nothing to delete here."), totals);
-            return;
-        }
-
-        if (!isConfirmed)
-        {
-            string question = DialogText.ConfirmDelete(
-                totals.DiggableBlocks, totals.LiquidBlocks, totals.WallBlocks, "area");
-            UpdateContent(question, totals, isDeletePending: true);
-            return;
-        }
-
-        // First, so that they do not flow into the new pit.
-        if (totals.LiquidBlocks > 0 || totals.WallBlocks > 0)
-        {
-            _game.DeleteLiquids(totals.LoadedChunks, _scan.BaselineY + 1, buildWalls: totals.WallBlocks > 0);
-        }
-
-        if (totals.BoxesToDig.Count > 0)
-        {
-            _game.DeleteTerrain(totals.BoxesToDig);
-        }
-
-        UpdateContent(
-            DialogText.Success("Deleting, chunk by chunk. This can take several minutes and stops if you leave the world."),
-            totals);
+            DeleteOutcome.NothingToDelete => DialogText.Warning("Nothing to delete here."),
+            DeleteOutcome.NeedsConfirmation => DialogText.ConfirmDelete(
+                totals.DiggableBlocks, totals.LiquidBlocks, totals.WallBlocks, "area"),
+            DeleteOutcome.Started => DialogText.Success(
+                "Deleting, chunk by chunk. This can take several minutes and stops if you leave the world."),
+            _ => null,
+        };
+        UpdateContent(status, totals, isDeletePending: outcome == DeleteOutcome.NeedsConfirmation);
     }
 
-    private void Rescan() => _scan.Reset(countLiquids: DeletesLiquids);
-
-    private AreaScan.Totals GetTotals() => _scan.GetTotals(_selection.Chunks, BuildsWalls);
-
-    private void UpdateContent(string status) => UpdateContent(status, GetTotals());
+    private void UpdateContent(string status) => UpdateContent(status, _planArea.Execute(_selection));
 
     private void UpdateContent(string status, AreaScan.Totals totals, bool isDeletePending = false)
     {
@@ -221,12 +170,12 @@ internal sealed class AreaDialog
 
         Content = new ViewContent
         {
-            BaselineY = _scan.BaselineY,
+            BaselineY = _planArea.BaselineY,
             Summary = status == null ? summary : summary + "\n" + status,
             SelectedChunks = _selection.Chunks,
             ShowDelete = _settings.AllowDelete,
-            DeleteLiquids = DeletesLiquids,
-            BuildLiquidWalls = BuildsWalls,
+            DeleteLiquids = _planArea.DeletesLiquids,
+            BuildLiquidWalls = _planArea.BuildsWalls,
             DeleteLabel = DialogText.GetDeleteLabel(isDeletePending),
         };
     }
@@ -235,7 +184,7 @@ internal sealed class AreaDialog
     {
         string text = $"Selected: {FormatChunks(_selection.Count)}\nBlocks to dig: {totals.DiggableBlocks:N0}"
             + DialogText.DescribeObstacles(
-                totals.TooHardBlocks, totals.LiquidBlocks, totals.WallBlocks, BuildsWalls, "area");
+                totals.TooHardBlocks, totals.LiquidBlocks, totals.WallBlocks, _planArea.BuildsWalls, "area");
 
         if (totals.ChunksWithBuildings > 0)
         {

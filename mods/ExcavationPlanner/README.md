@@ -34,19 +34,33 @@ only require changes in `src/Game`.
 | Folder | Content |
 | --- | --- |
 | `src/Core` | All rules and texts. Uses no game, Unity or Harmony types. |
+| `src/Core/UseCases` | What the player can do with the mod, one class per use case. Start reading here. |
+| `src/Core/Dialogs` | State and texts of the popup and the area panel. They call the use cases. |
 | `src/Core/Terrain` | Blocks, chunks and fast scans of the terrain |
 | `src/Core/Liquids` | Where walls are needed, and where liquid can flow in |
-| `src/Core/Deposits` | Ore patches, reservoirs and ore veins: pit size and the state of the popup |
-| `src/Core/Areas` | Selected chunks and the state of the area panel |
-| `src/Core/Shared` | What the core needs from the game (`IGame`, `ISettings`), and texts for both dialogs |
+| `src/Core/Deposits` | Ore patches, reservoirs and ore veins: pit size and remembered marks |
+| `src/Core/Areas` | Selected chunks and what is above the baseline |
+| `src/Core/Shared` | What the core needs from the game (`IGame`, `ISettings`) |
 | `src/Game` | Adapters for the game. `ModServices` creates the implementations of the interfaces. |
 | `src/Game/Patches` | Harmony patches. They only pass calls on. |
 | `src/Game/Ui` | Panels and mouse input on the map, connected by `MapUi`. `UiBuilder` uses the UI prefabs of the game. |
 | `src/Game/World` | Reads the world, places marks, stores settings and adds the research |
 | `src/Game/Deletion` | Deletes terrain and liquids for all players |
 
+### Use cases
+
+| Use case | Deposit | Selected chunks |
+| --- | --- | --- |
+| Select the chunks to work on | | `SelectArea` |
+| See what would be dug, before anything changes | `PlanPit` | `PlanArea` |
+| Mark it for drones and ships | `MarkPit` | `MarkArea` |
+| Remove the marks | `UnmarkPit` | `UnmarkArea` |
+| Delete the terrain right away | `DeletePit` | `DeleteArea` |
+
 ### Rules for changes
 
+- A new action of the player gets its own class in `src/Core/UseCases` and a row in the table above. Rules about when
+  it is allowed belong there, texts and clicks belong in the dialogs. Use cases do not know the dialogs.
 - Code style is in `.editorconfig` (the .NET defaults). Violations such as missing curly brackets fail the build.
   `dotnet format ExcavationPlanner.csproj --severity error` fixes most of them.
 - Code that Unity or Harmony calls must not throw: use `Safely.Run`. Never use `Debug.LogError`, because the game sends

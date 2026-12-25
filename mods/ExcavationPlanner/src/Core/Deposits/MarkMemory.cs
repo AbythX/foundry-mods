@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using ExcavationPlanner.Core.Terrain;
 
@@ -16,6 +17,10 @@ internal sealed class MarkMemory
     /// <summary>The boxes marked since the deposit was last unmarked.</summary>
     public IReadOnlyList<BlockBox> Get(ulong deposit) =>
         _boxes.TryGetValue(deposit, out List<BlockBox> found) ? found : (IReadOnlyList<BlockBox>)Array.Empty<BlockBox>();
+
+    /// <summary>Marked boxes that the given one does not fully cover, for example after reducing the margin.</summary>
+    public IReadOnlyList<BlockBox> GetOutside(ulong deposit, BlockBox box) =>
+        Get(deposit).Where(marked => !box.Contains(marked, tolerance: 0)).ToList();
 
     /// <summary>Keeps only boxes that are not inside another one.</summary>
     public void Remember(ulong deposit, BlockBox box)

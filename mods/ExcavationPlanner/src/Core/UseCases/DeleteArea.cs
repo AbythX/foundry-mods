@@ -1,0 +1,57 @@
+using ExcavationPlanner.Core.Areas;
+using ExcavationPlanner.Core.Shared;
+
+namespace ExcavationPlanner.Core.UseCases;
+
+/// <summary>
+/// The player deletes everything above the baseline in the selected chunks right away, optionally with liquids and with
+/// walls against new ones. Only if the mod settings allow it, and only after a confirmation.
+/// </summary>
+internal sealed class DeleteArea
+{
+    private readonly IGame _game;
+    private readonly ISettings _settings;
+    private readonly PlanArea _planArea;
+
+    public DeleteArea(IGame game, ISettings settings, PlanArea planArea)
+    {
+        _game = game;
+        _settings = settings;
+        _planArea = planArea;
+    }
+
+    /// <param name="isConfirmed">False only asks for confirmation.</param>
+    /// <param name="totals">What is in the selected chunks now.</param>
+    public DeleteOutcome Execute(ChunkSelection selection, bool isConfirmed, out AreaScan.Totals totals)
+    {
+        // The terrain and the setting may have changed since the player saw the plan.
+        totals = _planArea.ExecuteAgain(selection);
+        if (!_settings.AllowDelete)
+        {
+            return DeleteOutcome.NotAllowed;
+        }
+
+        if (totals.BoxesToDig.Count == 0 && totals.LiquidBlocks == 0)
+        {
+            return DeleteOutcome.NothingToDelete;
+        }
+
+        if (!isConfirmed)
+        {
+            return DeleteOutcome.NeedsConfirmation;
+        }
+
+        // First, so that they do not flow into the new pit.
+        if (totals.LiquidBlocks > 0 || totals.WallBlocks > 0)
+        {
+            _game.DeleteLiquids(totals.LoadedChunks, _planArea.BaselineY + 1, buildWalls: totals.WallBlocks > 0);
+        }
+
+        if (totals.BoxesToDig.Count > 0)
+        {
+            _game.DeleteTerrain(totals.BoxesToDig);
+        }
+
+        return DeleteOutcome.Started;
+    }
+}

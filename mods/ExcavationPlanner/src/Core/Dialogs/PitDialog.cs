@@ -1,11 +1,11 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 
+using ExcavationPlanner.Core.Deposits;
 using ExcavationPlanner.Core.Shared;
 using ExcavationPlanner.Core.Terrain;
+using ExcavationPlanner.Core.UseCases;
 
-namespace ExcavationPlanner.Core.Deposits;
+namespace ExcavationPlanner.Core.Dialogs;
 
 /// <summary>State and behavior of the popup, without any UI. The view shows <see cref="Content"/>.</summary>
 internal sealed class PitDialog
@@ -43,6 +43,10 @@ internal sealed class PitDialog
     private readonly ISettings _settings;
     private readonly MarkMemory _memory;
     private readonly Deposit _deposit;
+    private readonly PlanPit _planPit;
+    private readonly MarkPit _markPit;
+    private readonly UnmarkPit _unmarkPit;
+    private readonly DeletePit _deletePit;
     private PitPlan _plan;
 
     /// <summary>True after the first click on "Delete". Everything except a second one resets it.</summary>
@@ -56,6 +60,10 @@ internal sealed class PitDialog
         _settings = settings;
         _memory = memory;
         _deposit = deposit;
+        _planPit = new PlanPit(game, settings);
+        _markPit = new MarkPit(game, memory, _planPit);
+        _unmarkPit = new UnmarkPit(game, memory, _planPit);
+        _deletePit = new DeletePit(game, settings, _planPit);
         InitializeTop();
         Refresh();
     }
@@ -118,28 +126,15 @@ internal sealed class PitDialog
 
     public void Mark()
     {
-        // The terrain may have changed since the last refresh.
-        UpdatePlan();
-        if (_plan == null || _plan.Terrain.DiggableBlocks == 0)
-        {
-            UpdateContent(DialogText.Warning("Nothing to mark here."));
-            return;
-        }
-
-        _game.SetMiningAreas(new[] { _plan.Box }, true);
-        _memory.Remember(_deposit.Id, _plan.Box);
-        UpdateContent(DialogText.Success("Marked for excavation."));
+        bool isMarked = _markPit.Execute(_deposit, out _plan);
+        UpdateContent(isMarked
+            ? DialogText.Success("Marked for excavation.")
+            : DialogText.Warning("Nothing to mark here."));
     }
 
     public void Unmark()
     {
-        UpdatePlan();
-        if (_plan != null)
-        {
-            _game.SetMiningAreas(GetEarlierMarks().Prepend(_plan.FullBox).ToList(), false);
-            _memory.Forget(_deposit.Id);
-        }
-
+        _unmarkPit.Execute(_deposit, out _plan);
         UpdateContent(DialogText.Success("Marks removed from this area."));
     }
 
@@ -150,41 +145,16 @@ internal sealed class PitDialog
 
         // Right away, so that an error below cannot leave the next click confirmed.
         _isDeletePending = false;
-        UpdatePlan();
-
-        // The setting may have changed while the popup was open.
-        if (!_settings.AllowDelete)
+        DeleteOutcome outcome = _deletePit.Execute(_deposit, isConfirmed, out _plan);
+        string status = outcome switch
         {
-            UpdateContent(null);
-            return;
-        }
-
-        if (_plan == null || (_plan.Terrain.DiggableBlocks == 0 && _plan.Terrain.LiquidBlocks == 0))
-        {
-            UpdateContent(DialogText.Warning("Nothing to delete here."));
-            return;
-        }
-
-        if (!isConfirmed)
-        {
-            string question = DialogText.ConfirmDelete(
-                _plan.Terrain.DiggableBlocks, _plan.Terrain.LiquidBlocks, _plan.WallBlocks, "pit");
-            UpdateContent(question, isDeletePending: true);
-            return;
-        }
-
-        // First, so that they do not flow into the new pit.
-        if (_plan.Terrain.LiquidBlocks > 0 || _plan.WallBlocks > 0)
-        {
-            _game.DeleteLiquids(_plan.FullBox, buildWalls: _plan.WallBlocks > 0);
-        }
-
-        if (_plan.Terrain.DiggableBlocks > 0)
-        {
-            _game.DeleteTerrain(new[] { _plan.Box });
-        }
-
-        UpdateContent(DialogText.Success("Deleting. This can take a while."));
+            DeleteOutcome.NothingToDelete => DialogText.Warning("Nothing to delete here."),
+            DeleteOutcome.NeedsConfirmation => DialogText.ConfirmDelete(
+                _plan.Terrain.DiggableBlocks, _plan.Terrain.LiquidBlocks, _plan.WallBlocks, "pit"),
+            DeleteOutcome.Started => DialogText.Success("Deleting. This can take a while."),
+            _ => null,
+        };
+        UpdateContent(status, isDeletePending: outcome == DeleteOutcome.NeedsConfirmation);
     }
 
     /// <summary>The first fixed height is the one of the player. After that, only the player changes it.</summary>
@@ -198,19 +168,10 @@ internal sealed class PitDialog
 
     private void StoreTop(int y) => _settings.TopY = Math.Clamp(y, PitOptions.MinTopY, _game.Terrain.Height - 1);
 
-    /// <summary>Remembered boxes that the current settings do not fully cover, for example after reducing the margin.</summary>
-    private List<BlockBox> GetEarlierMarks() => _memory.Get(_deposit.Id)
-        .Where(box => !_plan.FullBox.Contains(box, tolerance: 0)).ToList();
-
     private void Refresh()
     {
-        UpdatePlan();
+        _plan = _planPit.Execute(_deposit);
         UpdateContent(null);
-    }
-
-    private void UpdatePlan()
-    {
-        _plan = GetHint() == null ? PitPlan.Create(_deposit, Options, _game.Terrain) : null;
     }
 
     /// <summary>The status is only shown if the deposit can be excavated.</summary>
@@ -243,20 +204,14 @@ internal sealed class PitDialog
     }
 
     /// <summary>Explains why the deposit cannot be excavated, or returns null if it can.</summary>
-    private string GetHint()
+    private string GetHint() => _planPit.GetBlocker(_deposit) switch
     {
-        if (!_deposit.IsReachable)
-        {
-            return $"This deposit is out of reach.\nMining force required: {_deposit.RequiredMiningLevel}";
-        }
-
-        if (!_game.IsResearchUnlocked)
-        {
-            return $"Research <b>{ResearchName}</b> to mark the terrain around ore patches, reservoirs and ore veins for excavation.";
-        }
-
-        return null;
-    }
+        PlanPit.Blocker.OutOfReach =>
+            $"This deposit is out of reach.\nMining force required: {_deposit.RequiredMiningLevel}",
+        PlanPit.Blocker.ResearchMissing =>
+            $"Research <b>{ResearchName}</b> to mark the terrain around ore patches, reservoirs and ore veins for excavation.",
+        _ => null,
+    };
 
     private string FormatDetails()
     {
@@ -294,7 +249,7 @@ internal sealed class PitDialog
                 + "The rest will be skipped, so move closer first.");
         }
 
-        if (GetEarlierMarks().Count > 0)
+        if (_memory.GetOutside(_deposit.Id, _plan.FullBox).Count > 0)
         {
             text += "\nUnmark also clears the larger area you marked before.";
         }

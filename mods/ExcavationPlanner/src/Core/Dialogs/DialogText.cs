@@ -1,4 +1,4 @@
-namespace ExcavationPlanner.Core.Shared;
+namespace ExcavationPlanner.Core.Dialogs;
 
 /// <summary>Colors and texts that both dialogs use.</summary>
 internal static class DialogText

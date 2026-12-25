@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 using C3;
 
-using ExcavationPlanner.Core.Deposits;
+using ExcavationPlanner.Core.Dialogs;
 
 using UnityEngine;
 
