@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Liquids;
+using ExcavationPlanner.Core.Terrain;
+using ExcavationPlanner.Game.World;
 
 using UnityEngine;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.Deletion;
 
 /// <summary>
 /// Network messages for deleting. The RPCs run in the simulation of every player at the same tick, so they must only

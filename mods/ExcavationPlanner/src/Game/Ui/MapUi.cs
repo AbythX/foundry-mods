@@ -1,8 +1,8 @@
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Deposits;
 
 using UnityEngine;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.Ui;
 
 /// <summary>
 /// Everything the mod shows on the map. The panels do not know each other, this class connects them and the patches.

@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Terrain;
 
 using UnityEngine;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.World;
 
 /// <summary>
 /// Marks boxes one after another, also while the map is closed. Every mark goes through this single queue, so that Unmark

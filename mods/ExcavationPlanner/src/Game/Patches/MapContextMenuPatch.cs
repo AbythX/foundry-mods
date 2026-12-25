@@ -1,8 +1,10 @@
+using ExcavationPlanner.Game.Ui;
+
 using HarmonyLib;
 
 using UnityEngine;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.Patches;
 
 /// <summary>Otherwise, moving the map with the right mouse button opens the waypoint menu every time.</summary>
 [HarmonyPatch(typeof(RightClickContextMenu), nameof(RightClickContextMenu.PresentContextMenu))]

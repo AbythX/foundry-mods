@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace ExcavationPlanner.Core;
+namespace ExcavationPlanner.Core.Terrain;
 
 /// <summary>Reads blocks eight at a time. Most of the terrain is air, or large areas of the same block.</summary>
 internal static class BlockSpans

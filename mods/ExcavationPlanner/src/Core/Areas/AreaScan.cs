@@ -2,7 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Liquids;
+using ExcavationPlanner.Core.Shared;
+using ExcavationPlanner.Core.Terrain;
+
+namespace ExcavationPlanner.Core.Areas;
 
 /// <summary>
 /// What is above the baseline in the selected chunks. Remembers everything until <see cref="Reset"/>, so that a click only
@@ -38,7 +42,7 @@ internal sealed class AreaScan
         _countLiquids = countLiquids;
     }
 
-    /// <summary>The bottom layer always stays, like in <see cref="PitPlan"/>.</summary>
+    /// <summary>The bottom layer always stays, like in <see cref="Deposits.PitPlan"/>.</summary>
     public void SetBaseline(int y)
     {
         int oldY = BaselineY;

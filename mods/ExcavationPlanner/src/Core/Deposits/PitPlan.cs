@@ -1,6 +1,9 @@
 using System;
 
-namespace ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Liquids;
+using ExcavationPlanner.Core.Terrain;
+
+namespace ExcavationPlanner.Core.Deposits;
 
 /// <summary>The box to excavate around a deposit.</summary>
 internal sealed class PitPlan

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Terrain;
+
+namespace ExcavationPlanner.Core.Areas;
 
 /// <summary>The selected chunks. They do not have to be connected.</summary>
 internal sealed class ChunkSelection

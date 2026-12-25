@@ -1,9 +1,9 @@
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Terrain;
 
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.Ui;
 
 /// <summary>
 /// Mouse input on the map while an area is selected. Sits on the same object as the game's own drag handler, which

@@ -1,8 +1,8 @@
 using System;
 
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Terrain;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.World;
 
 internal sealed unsafe class TerrainAdapter : ITerrain
 {

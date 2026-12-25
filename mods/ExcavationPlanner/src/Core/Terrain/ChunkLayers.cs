@@ -1,6 +1,6 @@
 using System;
 
-namespace ExcavationPlanner.Core;
+namespace ExcavationPlanner.Core.Terrain;
 
 /// <summary>
 /// Block counts of a chunk per layer. Another baseline height then does not need another scan of the terrain.

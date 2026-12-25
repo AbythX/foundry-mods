@@ -1,13 +1,14 @@
 using System;
 
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Areas;
+using ExcavationPlanner.Core.Terrain;
 
 using TMPro;
 
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.Ui;
 
 /// <summary>
 /// View of the <see cref="AreaDialog"/>: a button at the bottom of the map that opens a panel. While the panel is

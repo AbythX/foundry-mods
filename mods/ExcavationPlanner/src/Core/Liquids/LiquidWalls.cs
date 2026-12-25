@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 
-namespace ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Terrain;
+
+namespace ExcavationPlanner.Core.Liquids;
 
 /// <summary>
 /// Finds the blocks that keep liquids out of a pit: every block with liquid that touches its sides or its top.

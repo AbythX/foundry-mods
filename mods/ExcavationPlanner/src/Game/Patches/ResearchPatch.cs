@@ -1,8 +1,10 @@
 using C3.ModKit;
 
+using ExcavationPlanner.Game.World;
+
 using HarmonyLib;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.Patches;
 
 /// <summary>Runs once all assets are loaded, but before the game builds its research list.</summary>
 [HarmonyPatch(typeof(TweakManager), nameof(TweakManager.loadTweaks))]

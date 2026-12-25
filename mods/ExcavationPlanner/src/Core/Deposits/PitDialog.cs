@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Shared;
+using ExcavationPlanner.Core.Terrain;
+
+namespace ExcavationPlanner.Core.Deposits;
 
 /// <summary>State and behavior of the popup, without any UI. The view shows <see cref="Content"/>.</summary>
 internal sealed class PitDialog

@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 
-namespace ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Terrain;
+
+namespace ExcavationPlanner.Core.Shared;
 
 /// <summary>Everything else the core needs from the game.</summary>
 internal interface IGame
@@ -26,7 +28,7 @@ internal interface IGame
     void DeleteTerrain(IReadOnlyList<BlockBox> boxes);
 
     /// <summary>
-    /// Deletes all liquids in the box at once. The walls of <see cref="Core.LiquidWalls"/> keep the others out.
+    /// Deletes all liquids in the box at once. The walls of <see cref="Liquids.LiquidWalls"/> keep the others out.
     /// </summary>
     void DeleteLiquids(BlockBox box, bool buildWalls);
 

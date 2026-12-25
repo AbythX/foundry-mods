@@ -1,6 +1,8 @@
 using System;
 
-namespace ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Shared;
+
+namespace ExcavationPlanner.Core.Deposits;
 
 /// <summary>The settings that apply to one deposit, limited to their allowed ranges.</summary>
 internal readonly struct PitOptions

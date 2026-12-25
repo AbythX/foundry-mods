@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Terrain;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.World;
 
 /// <summary>Finds buildings, trees and rocks, also those too far away to be displayed.</summary>
 internal static class EntityQuery

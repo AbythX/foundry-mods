@@ -1,11 +1,12 @@
-using System;
 using System.Collections.Generic;
 
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Shared;
+using ExcavationPlanner.Core.Terrain;
+using ExcavationPlanner.Game.Deletion;
 
 using UnityEngine;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.World;
 
 internal sealed class GameAdapter : IGame
 {

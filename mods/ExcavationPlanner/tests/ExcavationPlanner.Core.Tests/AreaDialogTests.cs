@@ -1,4 +1,5 @@
-using System.Linq;
+using ExcavationPlanner.Core.Areas;
+using ExcavationPlanner.Core.Terrain;
 
 using Xunit;
 

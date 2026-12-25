@@ -1,11 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
 
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Terrain;
+using ExcavationPlanner.Game.World;
 
 using UnityEngine;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.Deletion;
 
 /// <summary>Deletes terrain section by section, because the game has to rebuild what changed.</summary>
 internal static class DeletionScheduler

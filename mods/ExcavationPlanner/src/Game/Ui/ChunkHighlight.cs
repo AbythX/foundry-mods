@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Terrain;
 
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.Ui;
 
 /// <summary>
 /// Draws the selected chunks on the map. One local unit is one chunk, and the origin is chunk 0, 0, so that

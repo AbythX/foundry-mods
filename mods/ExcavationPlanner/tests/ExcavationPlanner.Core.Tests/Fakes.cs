@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 
+using ExcavationPlanner.Core.Deposits;
+using ExcavationPlanner.Core.Shared;
+using ExcavationPlanner.Core.Terrain;
+
 namespace ExcavationPlanner.Core.Tests;
 
 internal sealed class FakeTerrain : ITerrain

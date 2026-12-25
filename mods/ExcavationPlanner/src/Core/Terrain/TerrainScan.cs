@@ -1,6 +1,6 @@
 using System;
 
-namespace ExcavationPlanner.Core;
+namespace ExcavationPlanner.Core.Terrain;
 
 /// <summary>Counts blocks in loaded terrain.</summary>
 internal static class TerrainScan

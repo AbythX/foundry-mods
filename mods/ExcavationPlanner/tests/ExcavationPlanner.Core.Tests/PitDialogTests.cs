@@ -1,3 +1,5 @@
+using ExcavationPlanner.Core.Deposits;
+
 using Xunit;
 
 namespace ExcavationPlanner.Core.Tests;

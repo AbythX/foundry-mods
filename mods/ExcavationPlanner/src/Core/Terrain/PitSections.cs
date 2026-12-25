@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace ExcavationPlanner.Core;
+namespace ExcavationPlanner.Core.Terrain;
 
 /// <summary>Splits a pit into sections that are small enough to be deleted one at a time.</summary>
 internal static class PitSections

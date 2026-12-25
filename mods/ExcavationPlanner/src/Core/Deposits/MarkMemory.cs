@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 
-namespace ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Terrain;
+
+namespace ExcavationPlanner.Core.Deposits;
 
 /// <summary>
 /// Remembers which boxes were marked per deposit, so that they can be unmarked after the settings changed.

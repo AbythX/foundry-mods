@@ -1,6 +1,6 @@
 using System;
 
-namespace ExcavationPlanner.Core;
+namespace ExcavationPlanner.Core.Terrain;
 
 /// <summary>Read access to the terrain. Block 0 is air.</summary>
 internal interface ITerrain

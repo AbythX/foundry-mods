@@ -1,13 +1,10 @@
-using System;
-
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Deposits;
 
 using TMPro;
 
 using UnityEngine;
-using UnityEngine.UI;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.Ui;
 
 /// <summary>View of the <see cref="PitDialog"/>, hosted inside the map frame, so it disappears together with the map.</summary>
 internal sealed class DepositPopup

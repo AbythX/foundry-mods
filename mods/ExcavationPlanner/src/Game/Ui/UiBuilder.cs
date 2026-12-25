@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 using Object = UnityEngine.Object;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.Ui;
 
 /// <summary>Creates the controls for panels on the map.</summary>
 internal sealed class UiBuilder

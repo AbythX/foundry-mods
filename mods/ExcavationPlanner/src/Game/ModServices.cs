@@ -1,4 +1,5 @@
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Shared;
+using ExcavationPlanner.Game.World;
 
 namespace ExcavationPlanner.Game;
 

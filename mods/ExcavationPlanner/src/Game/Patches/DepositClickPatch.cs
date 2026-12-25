@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 
+using ExcavationPlanner.Game.Ui;
+using ExcavationPlanner.Game.World;
+
 using HarmonyLib;
 
 using UnityEngine;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.Patches;
 
 /// <summary>
 /// Attaches a click handler to ore patch, reservoir and ore vein markers. Vanilla registers these markers without one,

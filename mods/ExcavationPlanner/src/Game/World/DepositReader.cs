@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
 
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Deposits;
+using ExcavationPlanner.Core.Terrain;
 
 using UnityEngine;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.World;
 
 /// <summary>Translates the game's ore patches, reservoirs and ore veins into a <see cref="Deposit"/>.</summary>
 internal static class DepositReader

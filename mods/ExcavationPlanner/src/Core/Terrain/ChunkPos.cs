@@ -1,6 +1,6 @@
 using System;
 
-namespace ExcavationPlanner.Core;
+namespace ExcavationPlanner.Core.Terrain;
 
 /// <summary>Chunk coordinates. One chunk covers the full height of the world.</summary>
 internal readonly struct ChunkPos : IEquatable<ChunkPos>

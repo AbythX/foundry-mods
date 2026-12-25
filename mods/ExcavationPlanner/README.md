@@ -102,7 +102,7 @@ Official guides: <https://modkit.foundry-game.com/>
 ## Do not change after release
 
 - `identifier` in `modInfo.json`: the game would treat it as a different mod.
-- The class and field names in `src/Game/World/PitSettings.cs`: players would lose their settings.
+- The class name and the identifiers in `src/Game/World/PitSettings.cs`: players would lose their settings.
 - The research identifier in `src/Game/World/ExcavationResearch.cs`: players would lose the finished research.
 
 ## License

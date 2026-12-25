@@ -5,7 +5,8 @@ using System.Reflection;
 
 using C3.ModKit;
 
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Game.Deletion;
+using ExcavationPlanner.Game.World;
 
 using HarmonyLib;
 
@@ -98,14 +99,15 @@ public class GameContractTests
             cache.GetRPCMethodToIdDict().Keys.Select(method => method.Name).OrderBy(name => name, StringComparer.Ordinal));
     }
 
-    /// <summary>Saved settings are found by these names.</summary>
+    /// <summary>Saved settings are found by the class name and these identifiers.</summary>
     [Fact]
     public void SettingNamesAreUnchanged()
     {
-        Assert.Equal("PitSettings", typeof(PitSettings).Name);
+        Assert.Equal("PitSettings", nameof(PitSettings));
         Assert.Equal(
             new[] { "allowDelete", "deleteLiquids", "digToSurface", "extraDepth", "heightAboveOre", "liquidWalls", "margin", "maxAreaChunks", "reservoirExtraDepth", "veinExtraDepth" },
-            typeof(PitSettings).GetFields().Select(field => field.Name).OrderBy(name => name, StringComparer.Ordinal));
+            typeof(PitSettings).GetFields()
+                .Select(field => field.GetCustomAttribute<ModSettingIdentifierAttribute>().identifier).OrderBy(name => name, StringComparer.Ordinal));
     }
 
     [Fact]

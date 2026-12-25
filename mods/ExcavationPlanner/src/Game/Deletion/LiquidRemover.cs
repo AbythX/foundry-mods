@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Liquids;
+using ExcavationPlanner.Core.Terrain;
+using ExcavationPlanner.Game.World;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.Deletion;
 
 /// <summary>Changes liquids and builds walls. Only call it from RPCs, so that it happens for every player.</summary>
 internal static class LiquidRemover

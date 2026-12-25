@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Shared;
+using ExcavationPlanner.Core.Terrain;
+
+namespace ExcavationPlanner.Core.Areas;
 
 /// <summary>
 /// State and behavior of the area selection, without any UI: levels the selected chunks down to a baseline height.

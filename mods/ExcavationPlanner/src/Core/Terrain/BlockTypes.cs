@@ -1,4 +1,4 @@
-namespace ExcavationPlanner.Core;
+namespace ExcavationPlanner.Core.Terrain;
 
 /// <summary>
 /// Remembers what the terrain says about each block type, because asking the game for every single block is slow.

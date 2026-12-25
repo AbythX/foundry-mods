@@ -1,4 +1,4 @@
-namespace ExcavationPlanner.Core;
+namespace ExcavationPlanner.Core.Terrain;
 
 /// <summary>Block position in world coordinates. Y is up.</summary>
 internal readonly struct BlockPos

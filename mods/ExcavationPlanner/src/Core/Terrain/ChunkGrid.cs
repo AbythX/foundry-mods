@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace ExcavationPlanner.Core;
+namespace ExcavationPlanner.Core.Terrain;
 
 /// <summary>Converts between blocks and chunks.</summary>
 internal static class ChunkGrid

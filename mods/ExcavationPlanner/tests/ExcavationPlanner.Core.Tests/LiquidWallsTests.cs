@@ -1,5 +1,8 @@
 using System.Linq;
 
+using ExcavationPlanner.Core.Liquids;
+using ExcavationPlanner.Core.Terrain;
+
 using Xunit;
 
 namespace ExcavationPlanner.Core.Tests;

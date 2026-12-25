@@ -1,6 +1,6 @@
-namespace ExcavationPlanner.Core;
+namespace ExcavationPlanner.Core.Shared;
 
-/// <summary>Stored player settings. Values may be out of range, <see cref="PitOptions"/> limits them.</summary>
+/// <summary>Stored player settings. Values may be out of range, <see cref="Deposits.PitOptions"/> limits them.</summary>
 internal interface ISettings
 {
     int Margin { get; set; }

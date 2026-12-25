@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 
+using ExcavationPlanner.Core.Terrain;
+
 using Xunit;
 
 namespace ExcavationPlanner.Core.Tests;

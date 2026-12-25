@@ -1,15 +1,14 @@
 using System.Collections.Generic;
 
 using C3;
-using C3.ModKit;
 
-using ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Deposits;
 
 using UnityEngine;
 
 using Object = UnityEngine.Object;
 
-namespace ExcavationPlanner.Game;
+namespace ExcavationPlanner.Game.World;
 
 /// <summary>Adds the "Excavation Planning" research, which unlocks marking from the map.</summary>
 internal static class ExcavationResearch

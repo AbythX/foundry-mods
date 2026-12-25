@@ -1,4 +1,6 @@
-namespace ExcavationPlanner.Core;
+using ExcavationPlanner.Core.Terrain;
+
+namespace ExcavationPlanner.Core.Deposits;
 
 internal enum DepositKind
 {
