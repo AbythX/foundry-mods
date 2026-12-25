@@ -91,7 +91,7 @@ public class GameContractTests
     {
         var cache = new RPCMethodCache();
 
-        cache.ProcessAssembly(typeof(TerrainDeleter).Assembly, typeof(TerrainDeleter).Assembly.GetTypes());
+        cache.ProcessAssembly(typeof(DeletionRpcs).Assembly, typeof(DeletionRpcs).Assembly.GetTypes());
 
         Assert.Equal(
             new[] { "DeleteAreaLiquidsRpc", "DeleteBlocksRpc", "DeleteDecorRpc", "DeleteLiquidsRpc" },

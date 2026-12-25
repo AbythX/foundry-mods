@@ -35,24 +35,24 @@ internal sealed class GameAdapter : IGame
         }
     }
 
-    public bool HasBuildings(BlockBox box) => EntityQuery.Find(box, isDecor: false).Count > 0;
+    public bool HasBuildings(BlockBox box) => EntityQuery.HasBuildings(box);
 
     public void DeleteTerrain(IReadOnlyList<BlockBox> boxes)
     {
         Debug.Log($"[ExcavationPlanner] Delete {boxes.Count} boxes, starting with {boxes[0]}");
-        TerrainDeleter.Delete(boxes);
+        DeletionScheduler.Start(Terrain, boxes);
     }
 
     public void DeleteLiquids(BlockBox box, bool buildWalls)
     {
         Debug.Log($"[ExcavationPlanner] Delete liquids {box}{(buildWalls ? " with walls" : "")}");
-        TerrainDeleter.DeleteLiquids(box, buildWalls);
+        DeletionRpcs.SendDeleteLiquids(box, buildWalls);
     }
 
     public void DeleteLiquids(IReadOnlyList<ChunkPos> chunks, int minY, bool buildWalls)
     {
         Debug.Log($"[ExcavationPlanner] Delete liquids in {chunks.Count} chunks from height {minY}"
             + (buildWalls ? " with walls" : ""));
-        TerrainDeleter.DeleteLiquids(chunks, minY, buildWalls);
+        DeletionRpcs.SendDeleteLiquids(chunks, minY, buildWalls);
     }
 }

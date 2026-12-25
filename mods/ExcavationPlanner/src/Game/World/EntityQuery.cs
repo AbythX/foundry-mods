@@ -7,11 +7,17 @@ namespace ExcavationPlanner.Game;
 /// <summary>Finds buildings, trees and rocks, also those too far away to be displayed.</summary>
 internal static class EntityQuery
 {
-    /// <summary>Returns the entity IDs of trees and rocks, or of everything else.</summary>
-    public static unsafe List<ulong> Find(BlockBox box, bool isDecor)
+    /// <summary>Returns the entity IDs of trees and rocks.</summary>
+    public static List<ulong> FindDecor(BlockBox box) => FindAll(box).FindAll(entityId => IsDecor(entityId) == true);
+
+    /// <summary>True if there is anything else than trees and rocks. Stops at the first one.</summary>
+    public static bool HasBuildings(BlockBox box) => FindAll(box).Exists(entityId => IsDecor(entityId) == false);
+
+    private static unsafe List<ulong> FindAll(BlockBox box)
     {
         var area = new AABB3D(box.Min.X, box.Min.Y, box.Min.Z, box.SizeX, box.SizeY, box.SizeZ);
         ulong* results = StreamingSystem.buildingManager_queryAABB3D(area, out int count);
+
         // Copied first, because the game owns the buffer.
         var entityIds = new List<ulong>(count);
         for (int i = 0; i < count; i++)
@@ -19,7 +25,6 @@ internal static class EntityQuery
             entityIds.Add(results[i]);
         }
 
-        entityIds.RemoveAll(entityId => IsDecor(entityId) != isDecor);
         return entityIds;
     }
 
