@@ -1,5 +1,11 @@
 Click an ore patch, reservoir or ore vein on the map and mark the terrain around it for excavation. Or select chunks and level a whole area. Your drones and construction ships do the rest. Deleting the terrain right away can be turned on in the mod settings.
 
+[h2]Tested game versions[/h2]
+[list]
+[*][b]0.6.0.29665[/b] (Update 5, Steam beta branch [b]experimental_update5[/b])
+[/list]
+Older game versions may not load the mod. Newer ones should, but are not tested until they are listed here.
+
 [h2]Features[/h2]
 [list]
 [*]Works with ore patches, olumite reservoirs and ore veins

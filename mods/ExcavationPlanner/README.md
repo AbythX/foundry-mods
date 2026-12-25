@@ -109,7 +109,10 @@ Run the game tests after every game update. They do not start the game, so check
 ## Game versions
 
 The game loads the subfolder with the newest `version.txt` that is not newer than the game itself.
-`MinGameVersion` and `VersionFolder` in the project file control this. Older game versions do not load the mod.
+`MinGameVersion` and `VersionFolder` in the project file control this. Going by the code of the game, older versions do not load the mod (not tested).
+
+The players see the tested versions at the top of `workshop/description.txt`. Add a version there only after the game tests
+and the checklist above passed on it, and update the description on the Workshop too.
 
 ## Publishing
 
