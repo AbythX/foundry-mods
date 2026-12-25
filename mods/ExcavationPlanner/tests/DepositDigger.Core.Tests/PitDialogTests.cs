@@ -85,12 +85,12 @@ namespace DepositDigger.Core.Tests
         }
 
         [Theory]
-        [InlineData((int)DepositKind.OrePatch, 5, 0, 0)]
-        [InlineData((int)DepositKind.Reservoir, 0, 5, 0)]
-        [InlineData((int)DepositKind.OreVein, 0, 0, 5)]
+        [InlineData((int)DepositKind.OrePatch, -5, 0, 0)]
+        [InlineData((int)DepositKind.Reservoir, 0, -5, 0)]
+        [InlineData((int)DepositKind.OreVein, 0, 0, -5)]
         public void DepthIsStoredPerDepositKind(int kind, int expectedOre, int expectedReservoir, int expectedVein)
         {
-            Open(Make.Deposit((DepositKind)kind)).ChangeExtraDepth(5);
+            Open(Make.Deposit((DepositKind)kind)).ChangeExtraDepth(-5);
 
             Assert.Equal(
                 (expectedOre, expectedReservoir, expectedVein),
@@ -98,25 +98,46 @@ namespace DepositDigger.Core.Tests
         }
 
         [Fact]
-        public void VeinIsMarkedDownToTheFirstDrillPoints()
+        public void VeinIsMarkedFromTheBottomToTheTop()
         {
             PitDialog dialog = Open(Make.Vein());
 
             dialog.Mark();
 
-            Assert.Contains("first drill points at height 60", dialog.Content.Summary);
-            Assert.Equal((Make.Box(-5, 60, -5, 14, 100, 14), true), Assert.Single(game.Sent));
+            Assert.Contains("highest drill points are at height 60", dialog.Content.Summary);
+            Assert.Equal((Make.Box(-5, 1, -5, 14, 100, 14), true), Assert.Single(game.Sent));
         }
 
         [Fact]
-        public void VeinDepthReachesTheBottomOfTheWorld()
+        public void VeinPitCanEndHigher()
         {
             PitDialog dialog = Open(Make.Vein());
 
-            dialog.ChangeExtraDepth(100);
+            dialog.ChangeExtraDepth(-60);
             dialog.Mark();
 
-            Assert.Equal(1, Assert.Single(game.Sent).Box.Min.Y);
+            Assert.Equal(60, Assert.Single(game.Sent).Box.Min.Y);
+        }
+
+        [Fact]
+        public void VeinIsDeletedFromTheBottomToTheTop()
+        {
+            settings.OreVeinExtraDepth = 85; // Saved by an earlier version
+            PitDialog dialog = Open(Make.Vein());
+
+            dialog.Delete();
+            dialog.Delete();
+
+            Assert.Equal(Make.Box(-5, 1, -5, 14, 100, 14), Assert.Single(game.Deleted));
+        }
+
+        [Fact]
+        public void WarnsAboutBlocksAboveTheMiningLevel()
+        {
+            Assert.DoesNotContain("too hard", Open().Content.Summary);
+            game.Terrain.Set(1, 30, 1, FakeTerrain.HardRock);
+
+            Assert.Contains("1 blocks are too hard", Open().Content.Summary);
         }
 
         [Fact]

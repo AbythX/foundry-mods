@@ -26,6 +26,9 @@ namespace DepositDigger.Core
         /// <summary>True if the game accepts this block type for marking.</summary>
         bool IsDiggable(byte block);
 
+        /// <summary>True if the block could be dug with a higher mining level.</summary>
+        bool IsTooHard(byte block);
+
         /// <summary>True if the block belongs to a building, not to the ground.</summary>
         bool IsBuilding(byte block);
     }

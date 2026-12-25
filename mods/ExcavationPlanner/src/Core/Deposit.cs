@@ -26,13 +26,11 @@ namespace DepositDigger.Core
 
         /// <summary>
         /// Pit floor without extra depth: the lowest ore layer, or the first layer on top of a reservoir,
-        /// because reservoir blocks cannot be dug. Ore veins reach down to the bottom of the world, so their pit ends
-        /// at the first drill points.
+        /// because reservoir blocks cannot be dug. Ore veins reach down to the bottom of the world.
         /// </summary>
         public int DefaultFloorY => Kind switch
         {
             DepositKind.Reservoir => Box.Max.Y + 1,
-            DepositKind.OreVein => FirstDrillRowY,
             _ => Box.Min.Y,
         };
 

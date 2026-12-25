@@ -10,6 +10,9 @@ namespace DepositDigger.Core
             /// <summary>Blocks the game would accept for marking.</summary>
             public int DiggableBlocks;
 
+            /// <summary>Blocks that need a higher mining level.</summary>
+            public int TooHardBlocks;
+
             /// <summary>Highest block that is not part of a building, or -1 if there is none.</summary>
             public int HighestBlock;
 
@@ -25,6 +28,7 @@ namespace DepositDigger.Core
             // Asks for each block type once, on first sight, because the lookup is slow for a whole pit.
             var isChecked = new bool[256];
             var isDiggable = new bool[256];
+            var isTooHard = new bool[256];
             var isBuilding = new bool[256];
 
             var result = new Result { HighestBlock = -1 };
@@ -73,11 +77,16 @@ namespace DepositDigger.Core
                                 {
                                     isChecked[block] = true;
                                     isDiggable[block] = terrain.IsDiggable(block);
+                                    isTooHard[block] = terrain.IsTooHard(block);
                                     isBuilding[block] = terrain.IsBuilding(block);
                                 }
                                 if (isDiggable[block])
                                 {
                                     result.DiggableBlocks++;
+                                }
+                                if (isTooHard[block])
+                                {
+                                    result.TooHardBlocks++;
                                 }
                                 if (y > result.HighestBlock && !isBuilding[block])
                                 {

@@ -23,7 +23,7 @@ Click an ore patch, reservoir or ore vein on the map and mark the terrain around
 [*]Delete removes the terrain for good, and trees and rocks on it. You get no items. Ore, reservoirs, ore veins, buildings and blocks above your mining level stay.
 [*]Liquids stay too, unless you tick the box to delete them. If a lake is larger than the pit, the rest can flow back in.
 [*]A second box keeps liquids out: it builds walls of natural ground just outside the pit, only where liquid touches it. Buildings standing there leave a gap.
-[*]Ore veins reach down to the bottom of the world. The pit ends at the first drill points, use the extra depth to reach the next ones.
+[*]The pit of an ore vein reaches from the bottom of the world to the top. Use a negative extra depth to end it higher. The vein itself stays. The popup tells you if deep rock is too hard for your mining level.
 [*]Unmark removes all marks in the selected area, including marks you made by hand. It also clears what you marked around the same deposit since you loaded the game, even if you changed the settings.
 [*]Only loaded terrain can be marked or deleted. The popup warns you if parts of the area are too far away.
 [*]Multiplayer: the server and all players need the mod.

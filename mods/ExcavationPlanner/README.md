@@ -49,9 +49,10 @@ Run the game tests after every game update. They do not start the game, so check
 4. Click a map panel that covers a marker. The popup stays closed.
 5. The research appears after Construction Industry and unlocks the popup.
 6. Delete (use a copy of the savegame): nothing happens before the second click. Ore, veins and buildings stay, trees do not float.
-7. Delete with liquids: a pond inside the pit disappears, also above the ground. Without the checkbox it stays.
-8. Walls: a pit at the edge of a lake stays dry, also with a fixed height below the lake. A machine in the way stays intact.
-9. Multiplayer: marks, deleted terrain, deleted liquids and walls appear for all players, without a desync.
+7. Ore vein: the pit reaches the bottom of the world. Without the mining level for deep rock, the popup warns about it.
+8. Delete with liquids: a pond inside the pit disappears, also above the ground. Without the checkbox it stays.
+9. Walls: a pit at the edge of a lake stays dry, also with a fixed height below the lake. A machine in the way stays intact.
+10. Multiplayer: marks, deleted terrain, deleted liquids and walls appear for all players, without a desync.
 
 ## Game versions
 

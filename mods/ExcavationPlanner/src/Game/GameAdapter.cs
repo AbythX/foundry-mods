@@ -68,6 +68,17 @@ namespace DepositDigger.Game
         public bool IsDiggable(byte block) => DigTaggingSystem.ValidateBlockForMarkAsDig(
             block, DigTaggingSystem.DigToolMode.InternalValidation, suppressErrorMessages: true);
 
+        public bool IsTooHard(byte block)
+        {
+            if (block == 0 || IsBuilding(block))
+            {
+                return false;
+            }
+            TerrainBlockType type = ItemTemplateManager.getTerrainBlockTemplateByByteIdx(block);
+            return type != null && type.destructible
+                && type.requiredMiningHardnessLevel > ResearchSystem.getUnlockedMiningHardnessLevel();
+        }
+
         public bool IsBuilding(byte block) => block >= GameRoot.BUILDING_PART_ARRAY_IDX_START;
     }
 }

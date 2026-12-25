@@ -61,7 +61,7 @@ namespace DepositDigger.Core
 
         public void ChangeExtraDepth(int delta)
         {
-            int depth = Math.Clamp(Options.ExtraDepth + delta, PitOptions.MinExtraDepth, PitOptions.GetMaxExtraDepth(deposit.Kind));
+            int depth = PitOptions.ClampExtraDepth(Options.ExtraDepth + delta, deposit.Kind);
             switch (deposit.Kind)
             {
                 case DepositKind.Reservoir:
@@ -234,7 +234,12 @@ namespace DepositDigger.Core
                 + $"\nBlocks to dig: {terrain.DiggableBlocks:N0}";
             if (deposit.Kind == DepositKind.OreVein)
             {
-                text += $"\nExtra depth 0 reaches the first drill points at height {deposit.FirstDrillRowY}.";
+                text += $"\nExtra depth 0 is the bottom of the world. The highest drill points are at height {deposit.FirstDrillRowY}.";
+            }
+            if (terrain.TooHardBlocks > 0)
+            {
+                text += "\n" + Colorize($"{terrain.TooHardBlocks:N0} blocks are too hard for your mining level and will stay.",
+                    WarningColor);
             }
             if (terrain.LiquidBlocks > 0)
             {

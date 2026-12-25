@@ -8,6 +8,7 @@ namespace DepositDigger.Core.Tests
         public const byte Air = 0;
         public const byte Dirt = 1;
         public const byte Ore = 2;
+        public const byte HardRock = 3;
         public const byte Building = 200;
 
         private readonly Dictionary<(int, int), byte[]> chunks = new();
@@ -40,6 +41,8 @@ namespace DepositDigger.Core.Tests
             DiggableLookups.Add(block);
             return block == Dirt;
         }
+
+        public bool IsTooHard(byte block) => block == HardRock;
 
         public bool IsBuilding(byte block) => block == Building;
 

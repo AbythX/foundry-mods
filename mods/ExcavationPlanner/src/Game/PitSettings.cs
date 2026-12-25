@@ -23,8 +23,8 @@ namespace DepositDigger.Game
         [ModSettingRange(PitOptions.MinExtraDepth, PitOptions.MaxExtraDepth)]
         public static ModSetting<int> reservoirExtraDepth = 0;
 
-        [ModSettingTitle("Ore veins: extra depth below the first drill points")]
-        [ModSettingRange(PitOptions.MinExtraDepth, PitOptions.MaxVeinExtraDepth)]
+        [ModSettingTitle("Ore veins: extra depth (0 is the bottom of the world)")]
+        [ModSettingRange(PitOptions.MinVeinExtraDepth, PitOptions.MaxVeinExtraDepth)]
         public static ModSetting<int> veinExtraDepth = 0;
 
         [ModSettingTitle("Dig up to the surface")]

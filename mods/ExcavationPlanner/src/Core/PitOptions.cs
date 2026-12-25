@@ -9,8 +9,9 @@ namespace DepositDigger.Core
         public const int MinExtraDepth = -32;
         public const int MaxExtraDepth = 64;
 
-        /// <summary>Larger, because the rows of drill points are spread over the whole height of the world.</summary>
-        public const int MaxVeinExtraDepth = 200;
+        /// <summary>Ore veins already reach the bottom of the world, so their pit can only end higher.</summary>
+        public const int MinVeinExtraDepth = -200;
+        public const int MaxVeinExtraDepth = 0;
         public const int MaxHeightAboveDeposit = 200;
 
         public readonly int Margin;
@@ -27,15 +28,16 @@ namespace DepositDigger.Core
             bool buildLiquidWalls = false)
         {
             Margin = Math.Clamp(margin, 0, MaxMargin);
-            ExtraDepth = Math.Clamp(extraDepth, MinExtraDepth, GetMaxExtraDepth(kind));
+            ExtraDepth = ClampExtraDepth(extraDepth, kind);
             DigToSurface = digToSurface;
             HeightAboveDeposit = Math.Clamp(heightAboveDeposit, 0, MaxHeightAboveDeposit);
             DeleteLiquids = deleteLiquids;
             BuildLiquidWalls = deleteLiquids && buildLiquidWalls;
         }
 
-        public static int GetMaxExtraDepth(DepositKind kind) =>
-            kind == DepositKind.OreVein ? MaxVeinExtraDepth : MaxExtraDepth;
+        public static int ClampExtraDepth(int depth, DepositKind kind) => kind == DepositKind.OreVein
+            ? Math.Clamp(depth, MinVeinExtraDepth, MaxVeinExtraDepth)
+            : Math.Clamp(depth, MinExtraDepth, MaxExtraDepth);
 
         public static PitOptions From(IPitSettings settings, DepositKind kind) => new PitOptions(
             settings.Margin,
