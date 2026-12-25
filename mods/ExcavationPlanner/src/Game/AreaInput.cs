@@ -1,94 +1,95 @@
 using ExcavationPlanner.Core;
+
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace ExcavationPlanner.Game
+namespace ExcavationPlanner.Game;
+
+/// <summary>
+/// Mouse input on the map while an area is selected. Sits on the same object as the game's own drag handler, which
+/// is turned off during that time.
+/// </summary>
+internal sealed class AreaInput : MonoBehaviour,
+    IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
 {
-    /// <summary>
-    /// Mouse input on the map while an area is selected. Sits on the same object as the game's own drag handler, which
-    /// is turned off during that time.
-    /// </summary>
-    internal sealed class AreaInput : MonoBehaviour,
-        IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
+    private MapScrollManager _scrolling;
+    private ChunkHighlight _highlight;
+    private ChunkPos? _dragStart;
+    private bool _isRemoving;
+
+    public static AreaInput Create(MapScrollManager scrolling, ChunkHighlight highlight)
     {
-        private MapScrollManager scrolling;
-        private ChunkHighlight highlight;
-        private ChunkPos? dragStart;
-        private bool isRemoving;
+        var input = scrolling.gameObject.AddComponent<AreaInput>();
+        input._scrolling = scrolling;
+        input._highlight = highlight;
+        input.enabled = false;
+        return input;
+    }
 
-        public static AreaInput Create(MapScrollManager scrolling, ChunkHighlight highlight)
+    public void SetActive(bool isActive)
+    {
+        enabled = isActive;
+        _scrolling.enabled = !isActive;
+        _dragStart = null;
+        _highlight.SetDrag(null);
+        _highlight.gameObject.SetActive(isActive);
+    }
+
+    public void OnBeginDrag(PointerEventData eventData) => Safely.Run("Selecting", () =>
+    {
+        if (eventData.button == PointerEventData.InputButton.Left
+            && !UiBuilder.IsOverMapBlocker(eventData.pressPosition)
+            && _highlight.TryGetChunk(eventData.pressPosition, out ChunkPos chunk))
         {
-            var input = scrolling.gameObject.AddComponent<AreaInput>();
-            input.scrolling = scrolling;
-            input.highlight = highlight;
-            input.enabled = false;
-            return input;
+            _dragStart = chunk;
+            _isRemoving = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+        }
+    });
+
+    public void OnDrag(PointerEventData eventData) => Safely.Run("Selecting", () =>
+    {
+        if (eventData.button != PointerEventData.InputButton.Left)
+        {
+            _scrolling.mapFrame.dragFocusSetDelta(eventData.delta);
+        }
+        else if (_dragStart is ChunkPos start && _highlight.TryGetChunk(eventData.position, out ChunkPos chunk))
+        {
+            _highlight.SetDrag((start, chunk, _isRemoving));
+        }
+    });
+
+    public void OnEndDrag(PointerEventData eventData) => Safely.Run("Selecting", () =>
+    {
+        if (eventData.button != PointerEventData.InputButton.Left || !(_dragStart is ChunkPos start))
+        {
+            return;
         }
 
-        public void SetActive(bool isActive)
+        _dragStart = null;
+        _highlight.SetDrag(null);
+        if (_highlight.TryGetChunk(eventData.position, out ChunkPos chunk))
         {
-            enabled = isActive;
-            scrolling.enabled = !isActive;
-            dragStart = null;
-            highlight.SetDrag(null);
-            highlight.gameObject.SetActive(isActive);
+            AreaPanel.OnDragged(start, chunk, _isRemoving);
         }
+    });
 
-        public void OnBeginDrag(PointerEventData eventData) => Safely.Run("Selecting", () =>
+    public void OnPointerClick(PointerEventData eventData) => Safely.Run("Selecting", () =>
+    {
+        // Unity also reports a click at the end of a drag.
+        if (eventData.button == PointerEventData.InputButton.Left && !eventData.dragging
+            && !UiBuilder.IsOverMapBlocker(eventData.position)
+            && _highlight.TryGetChunk(eventData.position, out ChunkPos chunk))
         {
-            if (eventData.button == PointerEventData.InputButton.Left
-                && !UiBuilder.IsOverMapBlocker(eventData.pressPosition)
-                && highlight.TryGetChunk(eventData.pressPosition, out ChunkPos chunk))
-            {
-                dragStart = chunk;
-                isRemoving = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-            }
-        });
+            AreaPanel.OnClicked(chunk);
+        }
+    });
 
-        public void OnDrag(PointerEventData eventData) => Safely.Run("Selecting", () =>
+    /// <summary>The map moves in Update.</summary>
+    private void LateUpdate()
+    {
+        if (!Safely.Run("Showing the selection", _highlight.UpdatePosition))
         {
-            if (eventData.button != PointerEventData.InputButton.Left)
-            {
-                scrolling.mapFrame.dragFocusSetDelta(eventData.delta);
-            }
-            else if (dragStart is ChunkPos start && highlight.TryGetChunk(eventData.position, out ChunkPos chunk))
-            {
-                highlight.SetDrag((start, chunk, isRemoving));
-            }
-        });
-
-        public void OnEndDrag(PointerEventData eventData) => Safely.Run("Selecting", () =>
-        {
-            if (eventData.button != PointerEventData.InputButton.Left || !(dragStart is ChunkPos start))
-            {
-                return;
-            }
-            dragStart = null;
-            highlight.SetDrag(null);
-            if (highlight.TryGetChunk(eventData.position, out ChunkPos chunk))
-            {
-                AreaPanel.OnDragged(start, chunk, isRemoving);
-            }
-        });
-
-        public void OnPointerClick(PointerEventData eventData) => Safely.Run("Selecting", () =>
-        {
-            // Unity also reports a click at the end of a drag.
-            if (eventData.button == PointerEventData.InputButton.Left && !eventData.dragging
-                && !UiBuilder.IsOverMapBlocker(eventData.position)
-                && highlight.TryGetChunk(eventData.position, out ChunkPos chunk))
-            {
-                AreaPanel.OnClicked(chunk);
-            }
-        });
-
-        /// <summary>The map moves in Update.</summary>
-        private void LateUpdate()
-        {
-            if (!Safely.Run("Showing the selection", highlight.UpdatePosition))
-            {
-                AreaPanel.Close();
-            }
+            AreaPanel.Close();
         }
     }
 }

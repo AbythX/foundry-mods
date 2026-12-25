@@ -8,4 +8,9 @@
     <ManagedDir>$(GameDir)\foundry_Data\Managed</ManagedDir>
   </PropertyGroup>
 
+  <!-- Code style violations fail the build, see .editorconfig. -->
+  <PropertyGroup>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
 </Project>
