@@ -108,13 +108,14 @@ internal static class AreaPanel
             return;
         }
 
-        s_baselineValue.text = s_dialog.BaselineY.ToString();
-        s_summary.text = s_dialog.Summary;
-        s_deleteLabel.text = s_dialog.DeleteLabel;
-        s_deleteLabel.transform.parent.gameObject.SetActive(s_dialog.ShowDelete);
-        ShowCheckbox(s_liquidsCheck, s_dialog.ShowDelete, s_dialog.DeleteLiquids);
-        ShowCheckbox(s_wallsCheck, s_dialog.DeleteLiquids, s_dialog.BuildLiquidWalls);
-        s_highlight.SetSelected(s_dialog.SelectedChunks);
+        AreaDialog.ViewContent content = s_dialog.Content;
+        s_baselineValue.text = content.BaselineY.ToString();
+        s_summary.text = content.Summary;
+        s_deleteLabel.text = content.DeleteLabel;
+        s_deleteLabel.transform.parent.gameObject.SetActive(content.ShowDelete);
+        ShowCheckbox(s_liquidsCheck, content.ShowDelete, content.DeleteLiquids);
+        ShowCheckbox(s_wallsCheck, content.DeleteLiquids, content.BuildLiquidWalls);
+        s_highlight.SetSelected(content.SelectedChunks);
     }
 
     private static void ShowCheckbox(GameObject check, bool isVisible, bool isChecked)

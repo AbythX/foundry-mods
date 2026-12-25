@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace ExcavationPlanner.Core;
+
+/// <summary>
+/// What is above the baseline in the selected chunks. Remembers everything until <see cref="Reset"/>, so that a click only
+/// reads what it changed: there can be thousands of chunks.
+/// </summary>
+internal sealed class AreaScan
+{
+    private readonly IGame _game;
+
+    /// <summary>The value is null for chunks that are not loaded.</summary>
+    private readonly Dictionary<ChunkPos, ChunkLayers> _layers = new Dictionary<ChunkPos, ChunkLayers>();
+
+    /// <summary>Whether there are buildings above the current baseline.</summary>
+    private readonly Dictionary<ChunkPos, bool> _buildings = new Dictionary<ChunkPos, bool>();
+
+    private BlockTypes _types;
+    private bool _countLiquids;
+
+    public AreaScan(IGame game)
+    {
+        _game = game;
+    }
+
+    /// <summary>The highest layer that stays. Everything above it is dug.</summary>
+    public int BaselineY { get; private set; }
+
+    /// <summary>Forgets everything, because the terrain may have changed.</summary>
+    public void Reset(bool countLiquids)
+    {
+        _layers.Clear();
+        _buildings.Clear();
+        _types = new BlockTypes(_game.Terrain);
+        _countLiquids = countLiquids;
+    }
+
+    /// <summary>The bottom layer always stays, like in <see cref="PitPlan"/>.</summary>
+    public void SetBaseline(int y)
+    {
+        int oldY = BaselineY;
+        BaselineY = Math.Clamp(y, 0, _game.Terrain.Height - 2);
+
+        // A higher baseline never adds buildings, and a lower one never removes any.
+        bool isStillKnown = BaselineY < oldY;
+        foreach (ChunkPos chunk in _buildings.Where(entry => entry.Value != isStillKnown).Select(entry => entry.Key).ToList())
+        {
+            _buildings.Remove(chunk);
+        }
+    }
+
+    /// <summary>Returns null if the chunk is not loaded.</summary>
+    public ChunkLayers GetLayers(ChunkPos chunk)
+    {
+        if (!_layers.TryGetValue(chunk, out ChunkLayers found))
+        {
+            _layers[chunk] = found = ChunkLayers.Scan(_game.Terrain, _types, chunk, _countLiquids);
+        }
+
+        return found;
+    }
+
+    /// <summary>The ground below a building is only dug if the building is above the first layer to dig.</summary>
+    public bool LosesGroundBelowBuildings(ChunkPos chunk)
+    {
+        if (!_buildings.TryGetValue(chunk, out bool found))
+        {
+            int highestY = _game.Terrain.Height - 1;
+            _buildings[chunk] = found = BaselineY + 2 <= highestY
+                && _game.HasBuildings(chunk.GetBox(_game.Terrain, BaselineY + 2, highestY));
+        }
+
+        return found;
+    }
+
+    /// <summary>Adds up all chunks, and collects what can be dug.</summary>
+    public Totals GetTotals(IReadOnlyList<ChunkPos> chunks, bool buildWalls)
+    {
+        var totals = new Totals();
+        foreach (ChunkPos chunk in chunks)
+        {
+            ChunkLayers layers = GetLayers(chunk);
+            if (layers == null)
+            {
+                totals.UnloadedChunks++;
+                continue;
+            }
+
+            totals.LoadedChunks.Add(chunk);
+            totals.DiggableBlocks += layers.CountDiggableAbove(BaselineY);
+            totals.TooHardBlocks += layers.CountTooHardAbove(BaselineY);
+            totals.LiquidBlocks += layers.CountLiquidAbove(BaselineY);
+            if (layers.HighestDiggableY > BaselineY)
+            {
+                totals.BoxesToDig.Add(chunk.GetBox(_game.Terrain, BaselineY + 1, layers.HighestDiggableY));
+            }
+
+            if (LosesGroundBelowBuildings(chunk))
+            {
+                totals.ChunksWithBuildings++;
+            }
+        }
+
+        totals.WallBlocks = buildWalls
+            ? LiquidWalls.Find(_game.Terrain, totals.LoadedChunks, BaselineY + 1).Count
+            : 0;
+        return totals;
+    }
+
+    /// <summary>Everything except <see cref="UnloadedChunks"/> is only about loaded chunks.</summary>
+    public sealed class Totals
+    {
+        public int DiggableBlocks;
+        public int TooHardBlocks;
+        public int LiquidBlocks;
+        public int WallBlocks;
+        public int UnloadedChunks;
+        public int ChunksWithBuildings;
+
+        public readonly List<ChunkPos> LoadedChunks = new List<ChunkPos>();
+
+        /// <summary>One box per chunk with something to dig.</summary>
+        public readonly List<BlockBox> BoxesToDig = new List<BlockBox>();
+    }
+}

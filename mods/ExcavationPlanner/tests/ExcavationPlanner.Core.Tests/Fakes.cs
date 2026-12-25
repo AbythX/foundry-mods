@@ -123,8 +123,13 @@ internal sealed class FakeGame : IGame
     /// <summary>Position of the only building.</summary>
     public BlockPos? Building { get; set; }
 
-    public bool HasBuildings(BlockBox box) =>
-        Building is BlockPos pos && box.Contains(new BlockBox(pos, pos), tolerance: 0);
+    public int BuildingLookups { get; private set; }
+
+    public bool HasBuildings(BlockBox box)
+    {
+        BuildingLookups++;
+        return Building is BlockPos pos && box.Contains(new BlockBox(pos, pos), tolerance: 0);
+    }
 
     public List<BlockBox> Deleted { get; } = new();
 

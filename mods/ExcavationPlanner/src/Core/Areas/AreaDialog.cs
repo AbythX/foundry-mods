@@ -6,24 +6,31 @@ namespace ExcavationPlanner.Core;
 
 /// <summary>
 /// State and behavior of the area selection, without any UI: levels the selected chunks down to a baseline height.
+/// The view shows <see cref="Content"/>.
 /// </summary>
 internal sealed class AreaDialog
 {
-    private const string SuccessColor = "#7CDB8A";
-    private const string WarningColor = "#FFB347";
-    private const string DangerColor = "#FF7B6B";
+    /// <summary>What the view shows.</summary>
+    public struct ViewContent
+    {
+        /// <summary>The highest layer that stays. Everything above it is dug.</summary>
+        public int BaselineY;
+        public string Summary;
+        public IReadOnlyList<ChunkPos> SelectedChunks;
+
+        /// <summary>Shows everything about deleting: the button and its checkboxes.</summary>
+        public bool ShowDelete;
+        public bool DeleteLiquids;
+
+        /// <summary>Only shown if <see cref="DeleteLiquids"/> is set.</summary>
+        public bool BuildLiquidWalls;
+        public string DeleteLabel;
+    }
 
     private readonly IGame _game;
     private readonly ISettings _settings;
     private readonly ChunkSelection _selection = new ChunkSelection();
-
-    /// <summary>The value is null for chunks that are not loaded.</summary>
-    private readonly Dictionary<ChunkPos, ChunkLayers> _layers = new Dictionary<ChunkPos, ChunkLayers>();
-
-    /// <summary>Whether there are buildings above the current baseline. Looking that up is slow for large areas.</summary>
-    private readonly Dictionary<ChunkPos, bool> _buildings = new Dictionary<ChunkPos, bool>();
-
-    private BlockTypes _types;
+    private readonly AreaScan _scan;
 
     /// <summary>True after the first click on "Delete". Everything except a second one resets it.</summary>
     private bool _isDeletePending;
@@ -32,25 +39,15 @@ internal sealed class AreaDialog
     {
         _game = game;
         _settings = settings;
+        _scan = new AreaScan(game);
         Open();
     }
 
-    /// <summary>The highest layer that stays. Everything above it is dug.</summary>
-    public int BaselineY { get; private set; }
+    public ViewContent Content { get; private set; }
 
-    public string Summary { get; private set; }
+    private bool DeletesLiquids => _settings.AllowDelete && _settings.DeleteLiquids;
 
-    /// <summary>Shows everything about deleting: the button and its checkboxes.</summary>
-    public bool ShowDelete => _settings.AllowDelete;
-
-    public bool DeleteLiquids => _settings.AllowDelete && _settings.DeleteLiquids;
-
-    /// <summary>Only together with <see cref="DeleteLiquids"/>.</summary>
-    public bool BuildLiquidWalls => DeleteLiquids && _settings.BuildLiquidWalls;
-
-    public string DeleteLabel => _isDeletePending ? "Really delete?" : "Delete";
-
-    public IEnumerable<ChunkPos> SelectedChunks => _selection.Chunks;
+    private bool BuildsWalls => DeletesLiquids && _settings.BuildLiquidWalls;
 
     /// <summary>
     /// Reads the terrain again, because it may have changed or been loaded since. Without a selection, the baseline
@@ -60,27 +57,30 @@ internal sealed class AreaDialog
     {
         if (_selection.Count == 0)
         {
-            BaselineY = ClampBaseline(_game.PlayerGroundY);
+            _scan.SetBaseline(_game.PlayerGroundY);
         }
 
         Rescan();
-        UpdateSummary(null);
+        UpdateContent(null);
     }
 
     public void Add(ChunkPos from, ChunkPos to)
     {
         int limit = Math.Clamp(_settings.MaxAreaChunks, ChunkSelection.LowestLimit, ChunkSelection.HighestLimit);
-        bool isAdded = _selection.TryAdd(from, to, limit);
-        UpdateSummary(isAdded
-            ? null
-            : Colorize($"That is too much. You can select up to {limit:N0} chunks. "
-                + (limit < ChunkSelection.HighestLimit ? "The mod settings can raise this." : ""), WarningColor));
+        if (_selection.TryAdd(from, to, limit))
+        {
+            UpdateContent(null);
+            return;
+        }
+
+        string hint = limit < ChunkSelection.HighestLimit ? " The mod settings can raise this." : "";
+        UpdateContent(DialogText.Warning($"That is too much. You can select up to {limit:N0} chunks.{hint}"));
     }
 
     public void Remove(ChunkPos from, ChunkPos to)
     {
         _selection.Remove(from, to);
-        UpdateSummary(null);
+        UpdateContent(null);
     }
 
     /// <summary>Adds the chunk, or removes it if it is already selected.</summary>
@@ -100,43 +100,44 @@ internal sealed class AreaDialog
     {
         _selection.Clear();
         Rescan();
-        UpdateSummary(null);
+        UpdateContent(null);
     }
 
     public void ChangeBaseline(int delta)
     {
-        BaselineY = ClampBaseline(BaselineY + delta);
-        _buildings.Clear();
-        UpdateSummary(null);
+        _scan.SetBaseline(_scan.BaselineY + delta);
+        UpdateContent(null);
     }
 
     public void ToggleDeleteLiquids()
     {
         _settings.DeleteLiquids = !_settings.DeleteLiquids;
+
         // Liquids are only counted if they are deleted.
         Rescan();
-        UpdateSummary(null);
+        UpdateContent(null);
     }
 
     public void ToggleLiquidWalls()
     {
         _settings.BuildLiquidWalls = !_settings.BuildLiquidWalls;
-        UpdateSummary(null);
+        UpdateContent(null);
     }
 
     public void Mark()
     {
         // The terrain may have changed since the last scan.
         Rescan();
-        List<BlockBox> boxes = GetBoxesToDig();
-        if (boxes.Count == 0)
+        AreaScan.Totals totals = GetTotals();
+        if (totals.BoxesToDig.Count == 0)
         {
-            UpdateSummary(Colorize("Nothing to mark here.", WarningColor));
+            UpdateContent(DialogText.Warning("Nothing to mark here."), totals);
             return;
         }
 
-        _game.SetMiningAreas(boxes, true);
-        UpdateSummary(Colorize($"Marking {FormatChunks(boxes.Count)}, one after another.", SuccessColor));
+        _game.SetMiningAreas(totals.BoxesToDig, true);
+        string chunks = FormatChunks(totals.BoxesToDig.Count);
+        UpdateContent(DialogText.Success($"Marking {chunks}, one after another."), totals);
     }
 
     /// <summary>At any height, because the baseline may have been lower when the marks were made.</summary>
@@ -144,172 +145,109 @@ internal sealed class AreaDialog
     {
         if (_selection.Count == 0)
         {
-            UpdateSummary(Colorize("Nothing is selected.", WarningColor));
+            UpdateContent(DialogText.Warning("Nothing is selected."));
             return;
         }
 
+        ITerrain terrain = _game.Terrain;
         _game.SetMiningAreas(
-            _selection.Chunks.Select(chunk => GetBox(chunk, 0, _game.Terrain.Height - 1)).ToList(), false);
-        UpdateSummary(Colorize($"Removing all marks from {FormatChunks(_selection.Count)}.", SuccessColor));
+            _selection.Chunks.Select(chunk => chunk.GetBox(terrain, 0, terrain.Height - 1)).ToList(), false);
+        UpdateContent(DialogText.Success($"Removing all marks from {FormatChunks(_selection.Count)}."));
     }
 
     /// <summary>The first call asks for confirmation, the second one deletes.</summary>
     public void Delete()
     {
         bool isConfirmed = _isDeletePending;
+
+        // Right away, so that an error below cannot leave the next click confirmed.
+        _isDeletePending = false;
+
         // The terrain and the setting may have changed since the last scan.
         Rescan();
+        AreaScan.Totals totals = GetTotals();
         if (!_settings.AllowDelete)
         {
-            UpdateSummary(null);
+            UpdateContent(null, totals);
             return;
         }
 
-        List<BlockBox> boxes = GetBoxesToDig();
-        List<ChunkPos> loaded = GetLoadedChunks();
-        int liquid = loaded.Sum(chunk => GetLayers(chunk).CountLiquidAbove(BaselineY));
-        int walls = CountWalls(loaded);
-        if (boxes.Count == 0 && liquid == 0)
+        if (totals.BoxesToDig.Count == 0 && totals.LiquidBlocks == 0)
         {
-            UpdateSummary(Colorize("Nothing to delete here.", WarningColor));
+            UpdateContent(DialogText.Warning("Nothing to delete here."), totals);
             return;
         }
 
         if (!isConfirmed)
         {
-            int blocks = loaded.Sum(chunk => GetLayers(chunk).CountDiggableAbove(BaselineY));
-            UpdateSummary(Colorize($"This deletes {blocks:N0} blocks, with trees and rocks on them"
-                + (liquid > 0 ? $", and {liquid:N0} blocks of liquid" : "") + ", for good. You get no items."
-                + (walls > 0 ? $" It also places {walls:N0} wall blocks around the area." : "")
-                + " Click again to delete.", DangerColor));
-            _isDeletePending = true;
+            string question = DialogText.ConfirmDelete(
+                totals.DiggableBlocks, totals.LiquidBlocks, totals.WallBlocks, "area");
+            UpdateContent(question, totals, isDeletePending: true);
             return;
         }
 
         // First, so that they do not flow into the new pit.
-        if (liquid > 0 || walls > 0)
+        if (totals.LiquidBlocks > 0 || totals.WallBlocks > 0)
         {
-            _game.DeleteLiquids(loaded, BaselineY + 1, buildWalls: walls > 0);
+            _game.DeleteLiquids(totals.LoadedChunks, _scan.BaselineY + 1, buildWalls: totals.WallBlocks > 0);
         }
 
-        if (boxes.Count > 0)
+        if (totals.BoxesToDig.Count > 0)
         {
-            _game.DeleteTerrain(boxes);
+            _game.DeleteTerrain(totals.BoxesToDig);
         }
 
-        UpdateSummary(Colorize("Deleting, chunk by chunk. This can take several minutes and stops if you leave the world.",
-            SuccessColor));
+        UpdateContent(
+            DialogText.Success("Deleting, chunk by chunk. This can take several minutes and stops if you leave the world."),
+            totals);
     }
 
-    /// <summary>One box per loaded chunk with something to dig.</summary>
-    private List<BlockBox> GetBoxesToDig() => GetLoadedChunks()
-        .Where(chunk => GetLayers(chunk).HighestDiggableY > BaselineY)
-        .Select(chunk => GetBox(chunk, BaselineY + 1, GetLayers(chunk).HighestDiggableY)).ToList();
+    private void Rescan() => _scan.Reset(countLiquids: DeletesLiquids);
 
-    private List<ChunkPos> GetLoadedChunks() => _selection.Chunks.Where(chunk => GetLayers(chunk) != null).ToList();
+    private AreaScan.Totals GetTotals() => _scan.GetTotals(_selection.Chunks, BuildsWalls);
 
-    private int CountWalls(IReadOnlyCollection<ChunkPos> chunks) =>
-        BuildLiquidWalls ? LiquidWalls.Find(_game.Terrain, chunks, BaselineY + 1).Count : 0;
+    private void UpdateContent(string status) => UpdateContent(status, GetTotals());
 
-    /// <summary>The bottom layer always stays, like in <see cref="PitPlan"/>.</summary>
-    private int ClampBaseline(int y) => Math.Clamp(y, 0, _game.Terrain.Height - 2);
-
-    private BlockBox GetBox(ChunkPos chunk, int minY, int maxY) => chunk.GetBox(_game.Terrain, minY, maxY);
-
-    private void Rescan()
+    private void UpdateContent(string status, AreaScan.Totals totals, bool isDeletePending = false)
     {
-        _types = new BlockTypes(_game.Terrain);
-        _layers.Clear();
-        _buildings.Clear();
-    }
-
-    /// <summary>The ground below a building is only dug if the building is above the first layer to dig.</summary>
-    private bool LosesGroundBelowBuildings(ChunkPos chunk)
-    {
-        if (!_buildings.TryGetValue(chunk, out bool found))
-        {
-            _buildings[chunk] = found = BaselineY + 2 < _game.Terrain.Height
-                && _game.HasBuildings(GetBox(chunk, BaselineY + 2, _game.Terrain.Height - 1));
-        }
-
-        return found;
-    }
-
-    /// <summary>Scans the chunk if that has not happened yet.</summary>
-    private ChunkLayers GetLayers(ChunkPos chunk)
-    {
-        if (!_layers.TryGetValue(chunk, out ChunkLayers found))
-        {
-            _layers[chunk] = found = ChunkLayers.Scan(_game.Terrain, _types, chunk, DeleteLiquids);
-        }
-
-        return found;
-    }
-
-    private void UpdateSummary(string status)
-    {
-        _isDeletePending = false;
-        if (_selection.Count == 0)
-        {
-            Summary = "Drag over the map to select chunks, or click single ones."
+        _isDeletePending = isDeletePending;
+        string summary = _selection.Count == 0
+            ? "Drag over the map to select chunks, or click single ones."
                 + "\nCtrl + drag removes them. Drag with the right mouse button to move the map."
-                + (status != null ? "\n" + status : "");
-            return;
-        }
+            : FormatSummary(totals);
 
-        int diggable = 0, tooHard = 0, liquid = 0, unloaded = 0, withBuildings = 0;
-        foreach (ChunkPos chunk in _selection.Chunks)
+        Content = new ViewContent
         {
-            ChunkLayers chunkLayers = GetLayers(chunk);
-            if (chunkLayers == null)
-            {
-                unloaded++;
-                continue;
-            }
+            BaselineY = _scan.BaselineY,
+            Summary = status == null ? summary : summary + "\n" + status,
+            SelectedChunks = _selection.Chunks,
+            ShowDelete = _settings.AllowDelete,
+            DeleteLiquids = DeletesLiquids,
+            BuildLiquidWalls = BuildsWalls,
+            DeleteLabel = DialogText.GetDeleteLabel(isDeletePending),
+        };
+    }
 
-            diggable += chunkLayers.CountDiggableAbove(BaselineY);
-            tooHard += chunkLayers.CountTooHardAbove(BaselineY);
-            liquid += chunkLayers.CountLiquidAbove(BaselineY);
-            if (LosesGroundBelowBuildings(chunk))
-            {
-                withBuildings++;
-            }
-        }
+    private string FormatSummary(AreaScan.Totals totals)
+    {
+        string text = $"Selected: {FormatChunks(_selection.Count)}\nBlocks to dig: {totals.DiggableBlocks:N0}"
+            + DialogText.DescribeObstacles(
+                totals.TooHardBlocks, totals.LiquidBlocks, totals.WallBlocks, BuildsWalls, "area");
 
-        string text = $"Selected: {FormatChunks(_selection.Count)}\nBlocks to dig: {diggable:N0}";
-        if (tooHard > 0)
+        if (totals.ChunksWithBuildings > 0)
         {
-            text += "\n" + Colorize($"{tooHard:N0} blocks are too hard for your mining level and will stay.", WarningColor);
+            text += "\n" + DialogText.Warning($"{FormatChunks(totals.ChunksWithBuildings)} with buildings above the "
+                + "baseline. The buildings stay, but the ground below them is dug.");
         }
 
-        if (liquid > 0)
+        if (totals.UnloadedChunks > 0)
         {
-            text += $"\nLiquid to delete: {liquid:N0} blocks."
-                + (BuildLiquidWalls ? "" : " Liquid outside the area can flow back in.");
+            text += "\n" + DialogText.Warning(
+                $"{FormatChunks(totals.UnloadedChunks)} not loaded and will be skipped. Move closer first.");
         }
 
-        int walls = CountWalls(GetLoadedChunks());
-        if (walls > 0)
-        {
-            text += $"\nWalls to keep liquids out: {walls:N0} blocks.";
-        }
-
-        if (withBuildings > 0)
-        {
-            text += "\n" + Colorize($"{FormatChunks(withBuildings)} with buildings above the baseline. "
-                + "The buildings stay, but the ground below them is dug.", WarningColor);
-        }
-
-        if (unloaded > 0)
-        {
-            text += "\n" + Colorize($"{FormatChunks(unloaded)} not loaded and will be skipped. Move closer first.",
-                WarningColor);
-        }
-
-        Summary = status == null ? text : text + "\n" + status;
+        return text;
     }
 
     private static string FormatChunks(int count) => count == 1 ? "1 chunk" : $"{count:N0} chunks";
-
-    private static string Colorize(string text, string color) => $"<color={color}>{text}</color>";
 }

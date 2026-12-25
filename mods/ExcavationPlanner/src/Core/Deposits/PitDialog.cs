@@ -9,10 +9,6 @@ internal sealed class PitDialog
 {
     public const string ResearchName = "Excavation Planning";
 
-    private const string SuccessColor = "#7CDB8A";
-    private const string WarningColor = "#FFB347";
-    private const string DangerColor = "#FF7B6B";
-
     /// <summary>What the view shows. The setting values are only valid if the controls are shown.</summary>
     public struct ViewContent
     {
@@ -112,13 +108,13 @@ internal sealed class PitDialog
         UpdatePlan();
         if (_plan == null || _plan.Terrain.DiggableBlocks == 0)
         {
-            UpdateContent(Colorize("Nothing to mark here.", WarningColor));
+            UpdateContent(DialogText.Warning("Nothing to mark here."));
             return;
         }
 
         _game.SetMiningAreas(new[] { _plan.Box }, true);
         _memory.Remember(_deposit.Id, _plan.Box);
-        UpdateContent(Colorize("Marked for excavation.", SuccessColor));
+        UpdateContent(DialogText.Success("Marked for excavation."));
     }
 
     public void Unmark()
@@ -130,14 +126,18 @@ internal sealed class PitDialog
             _memory.Forget(_deposit.Id);
         }
 
-        UpdateContent(Colorize("Marks removed from this area.", SuccessColor));
+        UpdateContent(DialogText.Success("Marks removed from this area."));
     }
 
     /// <summary>The first call asks for confirmation, the second one deletes.</summary>
     public void Delete()
     {
         bool isConfirmed = _isDeletePending;
+
+        // Right away, so that an error below cannot leave the next click confirmed.
+        _isDeletePending = false;
         UpdatePlan();
+
         // The setting may have changed while the popup was open.
         if (!_settings.AllowDelete)
         {
@@ -147,17 +147,15 @@ internal sealed class PitDialog
 
         if (_plan == null || (_plan.Terrain.DiggableBlocks == 0 && _plan.Terrain.LiquidBlocks == 0))
         {
-            UpdateContent(Colorize("Nothing to delete here.", WarningColor));
+            UpdateContent(DialogText.Warning("Nothing to delete here."));
             return;
         }
 
         if (!isConfirmed)
         {
-            _isDeletePending = true;
-            string liquids = _plan.Terrain.LiquidBlocks > 0 ? $", and {_plan.Terrain.LiquidBlocks:N0} blocks of liquid" : "";
-            string walls = _plan.WallBlocks > 0 ? $" It also places {_plan.WallBlocks:N0} wall blocks around the pit." : "";
-            UpdateContent(Colorize($"This deletes {_plan.Terrain.DiggableBlocks:N0} blocks, with trees and rocks on them{liquids}, "
-                + $"for good. You get no items.{walls} Click again to delete.", DangerColor));
+            string question = DialogText.ConfirmDelete(
+                _plan.Terrain.DiggableBlocks, _plan.Terrain.LiquidBlocks, _plan.WallBlocks, "pit");
+            UpdateContent(question, isDeletePending: true);
             return;
         }
 
@@ -172,7 +170,7 @@ internal sealed class PitDialog
             _game.DeleteTerrain(new[] { _plan.Box });
         }
 
-        UpdateContent(Colorize("Deleting. This can take a while.", SuccessColor));
+        UpdateContent(DialogText.Success("Deleting. This can take a while."));
     }
 
     /// <summary>Remembered boxes that the current settings do not fully cover, for example after reducing the margin.</summary>
@@ -187,13 +185,13 @@ internal sealed class PitDialog
 
     private void UpdatePlan()
     {
-        _isDeletePending = false;
         _plan = GetHint() == null ? PitPlan.Create(_deposit, Options, _game.Terrain) : null;
     }
 
     /// <summary>The status is only shown if the deposit can be excavated.</summary>
-    private void UpdateContent(string status)
+    private void UpdateContent(string status, bool isDeletePending = false)
     {
+        _isDeletePending = isDeletePending;
         if (_plan == null)
         {
             Content = new ViewContent { Header = $"<b>{_deposit.Name}</b>", Summary = GetHint() };
@@ -214,7 +212,7 @@ internal sealed class PitDialog
             ShowDelete = _settings.AllowDelete,
             DeleteLiquids = options.DeleteLiquids,
             BuildLiquidWalls = options.BuildLiquidWalls,
-            DeleteLabel = _isDeletePending ? "Really delete?" : "Delete",
+            DeleteLabel = DialogText.GetDeleteLabel(isDeletePending),
         };
     }
 
@@ -253,27 +251,14 @@ internal sealed class PitDialog
             text += $"\nExtra depth 0 is the bottom of the world. The highest drill points are at height {_deposit.FirstDrillRowY}.";
         }
 
-        if (terrain.TooHardBlocks > 0)
-        {
-            text += "\n" + Colorize($"{terrain.TooHardBlocks:N0} blocks are too hard for your mining level and will stay.",
-                WarningColor);
-        }
-
-        if (terrain.LiquidBlocks > 0)
-        {
-            text += $"\nLiquid to delete: {terrain.LiquidBlocks:N0} blocks."
-                + (Options.BuildLiquidWalls ? "" : " Liquid outside the pit can flow back in.");
-        }
-
-        if (_plan.WallBlocks > 0)
-        {
-            text += $"\nWalls to keep liquids out: {_plan.WallBlocks:N0} blocks.";
-        }
+        text += DialogText.DescribeObstacles(
+            terrain.TooHardBlocks, terrain.LiquidBlocks, _plan.WallBlocks, Options.BuildLiquidWalls, "pit");
 
         if (terrain.LoadedChunks < terrain.TotalChunks)
         {
-            text += "\n" + Colorize($"Only {terrain.LoadedChunks} of {terrain.TotalChunks} chunks are loaded. "
-                + "The rest will be skipped, so move closer first.", WarningColor);
+            text += "\n" + DialogText.Warning(
+                $"Only {terrain.LoadedChunks} of {terrain.TotalChunks} chunks are loaded. "
+                + "The rest will be skipped, so move closer first.");
         }
 
         if (GetEarlierMarks().Count > 0)
@@ -288,6 +273,4 @@ internal sealed class PitDialog
 
         return text;
     }
-
-    private static string Colorize(string text, string color) => $"<color={color}>{text}</color>";
 }

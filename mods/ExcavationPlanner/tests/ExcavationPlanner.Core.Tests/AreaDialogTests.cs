@@ -23,8 +23,8 @@ public class AreaDialogTests
     {
         AreaDialog dialog = Open();
 
-        Assert.Equal(50, dialog.BaselineY);
-        Assert.Contains("Drag over the map", dialog.Summary);
+        Assert.Equal(50, dialog.Content.BaselineY);
+        Assert.Contains("Drag over the map", dialog.Content.Summary);
     }
 
     [Fact]
@@ -35,9 +35,9 @@ public class AreaDialogTests
         dialog.Add(At(1, 0), At(-1, -1));
 
         Assert.Equal(
-            new[] { At(-1, -1), At(0, -1), At(1, -1), At(-1, 0), At(0, 0), At(1, 0) }, dialog.SelectedChunks);
-        Assert.Contains("6 chunks", dialog.Summary);
-        Assert.Contains($"Blocks to dig: {6 * 50 * Layer:N0}", dialog.Summary);
+            new[] { At(-1, -1), At(0, -1), At(1, -1), At(-1, 0), At(0, 0), At(1, 0) }, dialog.Content.SelectedChunks);
+        Assert.Contains("6 chunks", dialog.Content.Summary);
+        Assert.Contains($"Blocks to dig: {6 * 50 * Layer:N0}", dialog.Content.Summary);
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class AreaDialogTests
         dialog.Toggle(At(0, 0));
         dialog.Toggle(At(3, 3));
 
-        Assert.Equal(new[] { At(3, 3) }, dialog.SelectedChunks);
+        Assert.Equal(new[] { At(3, 3) }, dialog.Content.SelectedChunks);
     }
 
     [Fact]
@@ -58,12 +58,12 @@ public class AreaDialogTests
     {
         AreaDialog dialog = Open();
         dialog.Add(At(0, 0), At(15, 15));
-        Assert.Equal(256, dialog.SelectedChunks.Count());
+        Assert.Equal(256, dialog.Content.SelectedChunks.Count);
 
         dialog.Add(At(0, 0), At(16, 0));
 
-        Assert.Equal(256, dialog.SelectedChunks.Count());
-        Assert.Contains("up to 256 chunks", dialog.Summary);
+        Assert.Equal(256, dialog.Content.SelectedChunks.Count);
+        Assert.Contains("up to 256 chunks", dialog.Content.Summary);
     }
 
     [Fact]
@@ -73,11 +73,11 @@ public class AreaDialogTests
         AreaDialog dialog = Open();
 
         dialog.Add(At(0, 0), At(31, 31));
-        Assert.Equal(1024, dialog.SelectedChunks.Count());
+        Assert.Equal(1024, dialog.Content.SelectedChunks.Count);
 
         dialog.Toggle(At(32, 0));
-        Assert.Equal(1024, dialog.SelectedChunks.Count());
-        Assert.Contains($"up to {1024:N0} chunks. The mod settings can raise this.", dialog.Summary);
+        Assert.Equal(1024, dialog.Content.SelectedChunks.Count);
+        Assert.Contains($"up to {1024:N0} chunks. The mod settings can raise this.", dialog.Content.Summary);
     }
 
     [Theory]
@@ -89,10 +89,10 @@ public class AreaDialogTests
         AreaDialog dialog = Open();
 
         dialog.Add(At(0, 0), At(expected - 1, 0));
-        Assert.Equal(expected, dialog.SelectedChunks.Count());
+        Assert.Equal(expected, dialog.Content.SelectedChunks.Count);
 
         dialog.Add(At(0, 1), At(0, 1));
-        Assert.Equal(expected, dialog.SelectedChunks.Count());
+        Assert.Equal(expected, dialog.Content.SelectedChunks.Count);
     }
 
     [Fact]
@@ -104,8 +104,8 @@ public class AreaDialogTests
 
         dialog.Add(At(0, 0), At(1, 1));
 
-        Assert.Equal(100, dialog.SelectedChunks.Count());
-        Assert.DoesNotContain("too much", dialog.Summary);
+        Assert.Equal(100, dialog.Content.SelectedChunks.Count);
+        Assert.DoesNotContain("too much", dialog.Content.Summary);
     }
 
     [Fact]
@@ -114,13 +114,13 @@ public class AreaDialogTests
         _game.Building = new BlockPos(5, 54, 5);
         AreaDialog dialog = Open();
         dialog.Add(At(0, 0), At(0, 0));
-        Assert.Contains("with buildings", dialog.Summary);
+        Assert.Contains("with buildings", dialog.Content.Summary);
 
         dialog.ChangeBaseline(5);
-        Assert.DoesNotContain("with buildings", dialog.Summary);
+        Assert.DoesNotContain("with buildings", dialog.Content.Summary);
 
         dialog.ChangeBaseline(-5);
-        Assert.Contains("with buildings", dialog.Summary);
+        Assert.Contains("with buildings", dialog.Content.Summary);
     }
 
     [Fact]
@@ -130,8 +130,8 @@ public class AreaDialogTests
 
         dialog.Add(At(-1000000, -1000000), At(1000000, 1000000));
 
-        Assert.Empty(dialog.SelectedChunks);
-        Assert.Contains("too much", dialog.Summary);
+        Assert.Empty(dialog.Content.SelectedChunks);
+        Assert.Contains("too much", dialog.Content.Summary);
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class AreaDialogTests
         var (boxes, mark) = Assert.Single(_game.SentAreas);
         Assert.True(mark);
         Assert.Equal(new[] { Make.Box(-32, 51, 0, -1, 100, 31), Make.Box(0, 51, 0, 31, 100, 31) }, boxes);
-        Assert.Contains("Marking 2 chunks", dialog.Summary);
+        Assert.Contains("Marking 2 chunks", dialog.Content.Summary);
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public class AreaDialogTests
         dialog.Mark();
 
         Assert.Empty(_game.SentAreas);
-        Assert.Contains("Nothing to mark", dialog.Summary);
+        Assert.Contains("Nothing to mark", dialog.Content.Summary);
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public class AreaDialogTests
     {
         AreaDialog dialog = Open();
         dialog.Add(At(4, 0), At(5, 0));
-        Assert.Contains("1 chunk not loaded", dialog.Summary);
+        Assert.Contains("1 chunk not loaded", dialog.Content.Summary);
 
         dialog.Mark();
 
@@ -226,13 +226,13 @@ public class AreaDialogTests
 
         dialog.Open();
 
-        Assert.Equal(55, dialog.BaselineY);
-        Assert.Contains($"Blocks to dig: {5 * Layer:N0}", dialog.Summary);
-        Assert.DoesNotContain("not loaded", dialog.Summary);
+        Assert.Equal(55, dialog.Content.BaselineY);
+        Assert.Contains($"Blocks to dig: {5 * Layer:N0}", dialog.Content.Summary);
+        Assert.DoesNotContain("not loaded", dialog.Content.Summary);
 
         dialog.Clear();
         dialog.Open();
-        Assert.Equal(20, dialog.BaselineY);
+        Assert.Equal(20, dialog.Content.BaselineY);
     }
 
     [Fact]
@@ -241,11 +241,11 @@ public class AreaDialogTests
         AreaDialog dialog = Open();
 
         dialog.ChangeBaseline(-1000);
-        Assert.Equal(0, dialog.BaselineY);
+        Assert.Equal(0, dialog.Content.BaselineY);
 
         dialog.ChangeBaseline(1000);
         dialog.Add(At(0, 0), At(0, 0));
-        Assert.Equal(254, dialog.BaselineY);
+        Assert.Equal(254, dialog.Content.BaselineY);
     }
 
     [Fact]
@@ -257,8 +257,8 @@ public class AreaDialogTests
 
         dialog.Add(At(0, 0), At(0, 0));
 
-        Assert.Contains("1 blocks are too hard", dialog.Summary);
-        Assert.Contains($"Blocks to dig: {50 * Layer - 1:N0}", dialog.Summary);
+        Assert.Contains("1 blocks are too hard", dialog.Content.Summary);
+        Assert.Contains($"Blocks to dig: {50 * Layer - 1:N0}", dialog.Content.Summary);
     }
 
     [Theory]
@@ -271,7 +271,7 @@ public class AreaDialogTests
 
         dialog.Add(At(0, 0), At(1, 0));
 
-        Assert.Equal(isWarning, dialog.Summary.Contains("1 chunk with buildings above the baseline"));
+        Assert.Equal(isWarning, dialog.Content.Summary.Contains("1 chunk with buildings above the baseline"));
     }
 
     [Fact]
@@ -286,8 +286,8 @@ public class AreaDialogTests
         dialog.Delete();
         dialog.Delete();
 
-        Assert.False(dialog.ShowDelete || dialog.DeleteLiquids || dialog.BuildLiquidWalls);
-        Assert.DoesNotContain("iquid", dialog.Summary);
+        Assert.False(dialog.Content.ShowDelete || dialog.Content.DeleteLiquids || dialog.Content.BuildLiquidWalls);
+        Assert.DoesNotContain("iquid", dialog.Content.Summary);
         Assert.Empty(_game.Deleted);
         Assert.Empty(_game.DeletedAreaLiquids);
     }
@@ -300,13 +300,13 @@ public class AreaDialogTests
 
         dialog.Delete();
         Assert.Empty(_game.Deleted);
-        Assert.Equal("Really delete?", dialog.DeleteLabel);
-        Assert.Contains($"This deletes {2 * 50 * Layer:N0} blocks", dialog.Summary);
+        Assert.Equal("Really delete?", dialog.Content.DeleteLabel);
+        Assert.Contains($"This deletes {2 * 50 * Layer:N0} blocks", dialog.Content.Summary);
 
         dialog.Delete();
         Assert.Equal(new[] { Make.Box(-32, 51, 0, -1, 100, 31), Make.Box(0, 51, 0, 31, 100, 31) }, _game.Deleted);
         Assert.Empty(_game.DeletedAreaLiquids);
-        Assert.Equal("Delete", dialog.DeleteLabel);
+        Assert.Equal("Delete", dialog.Content.DeleteLabel);
     }
 
     [Fact]
@@ -325,7 +325,7 @@ public class AreaDialogTests
         {
             dialog.Delete();
             other();
-            Assert.Equal("Delete", dialog.DeleteLabel);
+            Assert.Equal("Delete", dialog.Content.DeleteLabel);
         }
 
         Assert.Empty(_game.Deleted);
@@ -339,7 +339,7 @@ public class AreaDialogTests
         dialog.Delete();
 
         Assert.Empty(_game.Deleted);
-        Assert.Equal("Delete", dialog.DeleteLabel);
+        Assert.Equal("Delete", dialog.Content.DeleteLabel);
     }
 
     [Fact]
@@ -352,10 +352,10 @@ public class AreaDialogTests
         AreaDialog dialog = Open();
         dialog.Add(At(0, 0), At(0, 0));
         dialog.Add(At(5, 0), At(5, 0));
-        Assert.DoesNotContain("Liquid", dialog.Summary);
+        Assert.DoesNotContain("Liquid", dialog.Content.Summary);
 
         dialog.ToggleDeleteLiquids();
-        Assert.Contains("Liquid to delete: 2 blocks", dialog.Summary);
+        Assert.Contains("Liquid to delete: 2 blocks", dialog.Content.Summary);
         dialog.Delete();
         dialog.Delete();
 
@@ -373,10 +373,38 @@ public class AreaDialogTests
         dialog.Add(At(-1, 0), At(-1, 0));
 
         dialog.ToggleLiquidWalls();
-        Assert.Contains("Walls to keep liquids out: 1 blocks", dialog.Summary);
+        Assert.Contains("Walls to keep liquids out: 1 blocks", dialog.Content.Summary);
         dialog.Delete();
         dialog.Delete();
 
         Assert.True(Assert.Single(_game.DeletedAreaLiquids).Walls);
+    }
+
+    [Fact]
+    public void ChangingTheBaselineOnlyAsksAgainWhereBuildingsMayHaveChanged()
+    {
+        _game.Building = new BlockPos(5, 60, 5);
+        AreaDialog dialog = Open();
+        dialog.Add(At(0, 0), At(3, 0));
+        Assert.Equal(4, _game.BuildingLookups);
+
+        dialog.ChangeBaseline(1); // Chunks without buildings still have none.
+        Assert.Equal(5, _game.BuildingLookups);
+
+        dialog.ChangeBaseline(-1); // The chunk with a building still has it.
+        Assert.Equal(8, _game.BuildingLookups);
+        Assert.Contains("1 chunk with buildings", dialog.Content.Summary);
+    }
+
+    [Fact]
+    public void TheRequestedAreaDoesNotChangeWithTheSelection()
+    {
+        AreaDialog dialog = Open();
+        dialog.Add(At(0, 0), At(1, 0));
+        dialog.Mark();
+
+        dialog.Clear();
+
+        Assert.Equal(2, Assert.Single(_game.SentAreas).Boxes.Count);
     }
 }
