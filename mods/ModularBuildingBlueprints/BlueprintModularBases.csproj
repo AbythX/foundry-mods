@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <!-- Harmless: the game ships its own copies of these framework assemblies. -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+    <AssemblyName>BlueprintModularBases</AssemblyName>
+    <RootNamespace>BlueprintModularBases</RootNamespace>
+    <Version>0.1.0</Version>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
+    <!-- Oldest game version this build is loaded on. The game picks the newest matching version folder. -->
+    <MinGameVersion>0.6.0.29665</MinGameVersion>
+    <VersionFolder>Update5</VersionFolder>
+    <PackageDir>$(MSBuildProjectDirectory)\dist\BlueprintModularBases</PackageDir>
+    <InstallDir>$(GameDir)\Mods\BlueprintModularBases</InstallDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Main" HintPath="$(ManagedDir)\Main.dll" Private="false" />
+    <Reference Include="Channel3" HintPath="$(ManagedDir)\Channel3.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(ManagedDir)\0Harmony.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(ManagedDir)\Main.dll')"
+           Text="FOUNDRY not found in '$(GameDir)'. Set GameDir in Local.props, see README.md." />
+  </Target>
+
+  <!-- Creates the mod folder: dotnet build -c Release -t:Package -->
+  <Target Name="Package" DependsOnTargets="Build">
+    <RemoveDir Directories="$(PackageDir)" />
+    <Copy SourceFiles="$(TargetPath);modInfo.json" DestinationFolder="$(PackageDir)\$(VersionFolder)" />
+    <WriteLinesToFile File="$(PackageDir)\$(VersionFolder)\version.txt" Lines="$(MinGameVersion)" Overwrite="true" />
+    <Message Importance="high" Text="Packaged to $(PackageDir)" />
+  </Target>
+
+  <!-- Installs the package into the local game: dotnet build -c Release -t:Install -->
+  <Target Name="Install" DependsOnTargets="Package">
+    <ItemGroup>
+      <PackageFile Include="$(PackageDir)\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PackageFile)" DestinationFiles="@(PackageFile->'$(InstallDir)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Message Importance="high" Text="Installed to $(InstallDir)" />
+  </Target>
+
+</Project>
