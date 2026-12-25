@@ -41,7 +41,7 @@ only require changes in `src/Game`.
 | `src/Core/Shared` | What the core needs from the game (`IGame`, `ISettings`), and texts for both dialogs |
 | `src/Game` | Adapters for the game. `ModServices` creates the implementations of the interfaces. |
 | `src/Game/Patches` | Harmony patches. They only pass calls on. |
-| `src/Game/Ui` | Panels and mouse input on the map, connected by `MapUi` |
+| `src/Game/Ui` | Panels and mouse input on the map, connected by `MapUi`. `UiBuilder` uses the UI prefabs of the game. |
 | `src/Game/World` | Reads the world, places marks, stores settings and adds the research |
 | `src/Game/Deletion` | Deletes terrain and liquids for all players |
 
@@ -64,16 +64,19 @@ only require changes in `src/Game`.
 Run the game tests after every game update. They do not start the game, so check these by hand before a release:
 
 1. Open the map and click an ore patch, a reservoir, an ore vein and one of its drill points. The popup opens and all buttons work.
-2. Mark, then unmark, up to the surface and with a fixed height.
+2. Mark, then unmark, up to the surface and with a fixed height. "My position" sets the height the compass shows, and
+   switching between both keeps it. Type a height: no keyboard shortcuts react, Enter does not open the chat, and Mark uses it right away.
 3. Mark, reduce the blocks around the deposit, then unmark. No marks are left.
    Mark again and reload the savegame: the popup no longer mentions a larger area.
-4. Click a map panel that covers a marker. The popup stays closed.
+4. Click a panel on the map that covers a marker, for example the layers. The popup stays closed. Both panels look like the
+   game's own: next to the map, with a close icon at the top right. Escape closes the panel first, then the map. No text is cut off,
+   also with several warnings and with the waypoint list open.
 5. The research appears after Construction Industry and unlocks the popup.
 6. Delete (use a copy of the savegame): with "Allow deleting" off in the mod settings, the button and its checkboxes are hidden. With it on, nothing happens before the second click. Ore, veins and buildings stay, trees do not float.
 7. Ore vein: the pit reaches the bottom of the world. Without the mining level for deep rock, the popup warns about it.
 8. Delete with liquids: a pond inside the pit disappears, also above the ground. Without the checkbox it stays.
 9. Walls: a pit at the edge of a lake stays dry, also with a fixed height below the lake. A machine in the way stays intact.
-10. Select area: the button only appears after the research and covers nothing. Drag, Ctrl + drag and click select the chunks under
+10. Select area: the button only appears after the research, below the other buttons at the top right of the map, and also closes the panel. Drag, Ctrl + drag and click select the chunks under
     the cursor at every zoom level. The highlight follows the map, and dragging or clicking the panel selects nothing.
 11. Area marks: the baseline starts at the ground below the player and stays, everything above is marked. Unmark removes all of it,
     also right after Mark. A large area causes no long freeze. Buildings above the baseline and unloaded chunks cause warnings.

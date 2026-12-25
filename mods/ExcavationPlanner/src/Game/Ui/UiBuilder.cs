@@ -11,46 +11,36 @@ using Object = UnityEngine.Object;
 
 namespace ExcavationPlanner.Game.Ui;
 
-/// <summary>Creates the controls for panels on the map.</summary>
+/// <summary>
+/// Creates the controls for panels on the map from the prefabs of the game, so that they look, sound and react the same.
+/// </summary>
 internal sealed class UiBuilder
 {
+    public const string ButtonPrefab = "UI/UISystem/UIButton";
+    public const string CheckboxPrefab = "UI/UISystem/UIToggle_Checkmark";
+    public const string HeaderBarPrefab = "UI/UISystem/HeaderBar";
+    public const string InputPrefab = "UI/UISystem/UIInputField";
+    public const string TextPrefab = "UI/UISystem/UIText";
+
     /// <summary>The map skips zooming and context menus while the cursor is over objects with this tag.</summary>
-    public const string MapBlockerTag = "UI_MAP_TILE_BLOCKER";
+    private const string MapBlockerTag = "UI_MAP_TILE_BLOCKER";
 
-    private const float RowHeight = 38f;
-
-    public static readonly Color ButtonColor = new Color(0.25f, 0.29f, 0.35f, 1f);
-    public static readonly Color MarkColor = new Color(0.16f, 0.45f, 0.27f, 1f);
-    private static readonly Color PanelColor = new Color(0.08f, 0.09f, 0.11f, 0.97f);
-
-    private static readonly Color DeleteColor = new Color(0.55f, 0.18f, 0.15f, 1f);
+    private const float ControlSpacing = 5f;
+    private const float LabelSize = 18f;
+    private const float SmallTextSize = 16f;
+    private const float SmallestTextSize = 12f;
+    private const float StepButtonWidth = 42f;
+    private const float ValueWidth = 64f;
 
     /// <summary>An accidental double click must not confirm a deletion.</summary>
     private const float MinSecondsToConfirm = 0.5f;
 
-    private readonly TMP_FontAsset _font;
     private readonly Action _onClicked;
 
-    /// <param name="onClicked">Runs after every click on a button, to show the new state.</param>
-    public UiBuilder(MapFrame map, Action onClicked)
+    /// <param name="onClicked">Runs after every click on a control and every typed value, to show the new state.</param>
+    public UiBuilder(Action onClicked)
     {
-        TextMeshProUGUI mapText = map.GetComponentInChildren<TextMeshProUGUI>(true);
-        _font = mapText != null ? mapText.font : TMP_Settings.defaultFontAsset;
         _onClicked = onClicked;
-    }
-
-    /// <summary>Creates a panel that grows with its content. The anchor is also the pivot.</summary>
-    public static RectTransform CreatePanel(string name, MapFrame map, float width, Vector2 anchor)
-    {
-        RectTransform panel = CreateRect(name, map.transform);
-        panel.anchorMin = panel.anchorMax = panel.pivot = anchor;
-        panel.sizeDelta = new Vector2(width, 0f);
-        panel.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-        panel.gameObject.AddComponent<Image>().color = PanelColor;
-        panel.gameObject.tag = MapBlockerTag;
-        AddVerticalLayout(panel, 20, 10f);
-        panel.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        return panel;
     }
 
     /// <summary>For cleaning up after an error, so also accepts null.</summary>
@@ -76,62 +66,90 @@ internal sealed class UiBuilder
         return hits.Exists(hit => hit.isValid && hit.gameObject.CompareTag(MapBlockerTag));
     }
 
-    /// <summary>Creates a "label [-5] [-1] value [+1] [+5]" row and returns the value text.</summary>
-    public TextMeshProUGUI CreateStepper(Transform parent, string label, Action<int> onStep)
+    /// <summary>The header bar of the game's windows, with the close icon at the right.</summary>
+    public static UIHeaderBar CreateHeaderBar(Transform parent, Action onClose)
     {
-        RectTransform row = CreateRow(parent, label);
-        CreateButton(row, "-5", 36f, ButtonColor, () => onStep(-5));
-        CreateButton(row, "-1", 36f, ButtonColor, () => onStep(-1));
-        TextMeshProUGUI value = CreateText("Value", row, 18f, TextAlignmentOptions.Center);
-        SetWidth(value.gameObject, 48f);
-        CreateButton(row, "+1", 36f, ButtonColor, () => onStep(1));
-        CreateButton(row, "+5", 36f, ButtonColor, () => onStep(5));
+        UIHeaderBar header = Create<UIHeaderBar>(HeaderBarPrefab, parent);
+        header.uiButton_close.onClick = new Button.ButtonClickedEvent();
+        header.uiButton_close.onClick.AddListener(() => onClose());
+        return header;
+    }
+
+    /// <summary>
+    /// Adds a button below "Resource Information" and "Train Overview" at the top right of the map, by copying one.
+    /// </summary>
+    public UIButton CreateMapButton(MapFrame map, string label, Action onClick)
+    {
+        GameObject original = map.button_whereOre;
+        UIButton button = Object.Instantiate(original, original.transform.parent, false).GetComponent<UIButton>();
+        button.name = "ExcavationPlannerButton";
+        button.useStaticPOT = false;
+        button.transform.SetAsLastSibling();
+        SetUpButton(button, label, onClick);
+        return button;
+    }
+
+    /// <summary>Creates a "label [-5] [-1] value [+1] [+5]" row and returns the value text.</summary>
+    public UIText CreateStepper(Transform parent, string label, Action<int> onStep, string tooltip = null)
+    {
+        RectTransform row = CreateRow(parent, label, tooltip);
+        CreateStepButtons(row, onStep, -5, -1);
+        UIText value = CreateText("Value", row, LabelSize, TextAlignmentOptions.Center);
+        SetWidth(value.gameObject, ValueWidth);
+        CreateStepButtons(row, onStep, 1, 5);
         return value;
     }
 
-    /// <summary>Creates a "label [x]" row and returns the check mark, which is active if the box is checked.</summary>
-    public GameObject CreateCheckbox(Transform parent, string label, Action onClick)
+    /// <summary>Same as <see cref="CreateStepper"/>, but the player can also type the value.</summary>
+    public TMP_InputField CreateInputStepper(
+        Transform parent, string label, Action<int> onStep, Action<int> onEntered, string tooltip = null)
     {
-        RectTransform row = CreateRow(parent, label);
-        Transform box = CreateButton(row, "", 36f, ButtonColor, onClick).transform.parent;
-        RectTransform check = CreateRect("Check", box);
-        check.anchorMin = Vector2.zero;
-        check.anchorMax = Vector2.one;
-        check.offsetMin = new Vector2(9f, 9f);
-        check.offsetMax = new Vector2(-9f, -9f);
-        Image image = check.gameObject.AddComponent<Image>();
-        image.color = Color.white;
-        image.raycastTarget = false;
-        return check.gameObject;
+        RectTransform row = CreateRow(parent, label, tooltip);
+        CreateStepButtons(row, onStep, -5, -1);
+        TMP_InputField input = CreateNumberInput(row, onEntered);
+        CreateStepButtons(row, onStep, 1, 5);
+        return input;
     }
 
-    public RectTransform CreateRow(Transform parent, string label)
+    /// <summary>Creates a "[x] label" row.</summary>
+    public Toggle CreateCheckbox(Transform parent, string label, Action onClick)
+    {
+        RectTransform row = CreateRow(parent, null);
+        UIToggle checkbox = Create<UIToggle>(CheckboxPrefab, row);
+        checkbox.style = UIToggle.UIToggleStyles.TextSize;
+        checkbox.applyStyle();
+        checkbox.toggle.onValueChanged.AddListener(_ => RunClick(label, onClick));
+        CreateLabel(row, label);
+        return checkbox.toggle;
+    }
+
+    /// <summary>Creates a row for controls, with an optional label at the left.</summary>
+    public RectTransform CreateRow(Transform parent, string label, string tooltip = null)
     {
         RectTransform row = CreateRect("Row", parent);
         var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-        layout.spacing = 6f;
-        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.spacing = ControlSpacing;
+        layout.childAlignment = TextAnchor.MiddleLeft;
         layout.childControlWidth = layout.childControlHeight = true;
-        layout.childForceExpandWidth = false;
-        layout.childForceExpandHeight = true;
-        var element = row.gameObject.AddComponent<LayoutElement>();
-        element.minHeight = element.preferredHeight = RowHeight;
-
+        layout.childForceExpandWidth = layout.childForceExpandHeight = false;
         if (label != null)
         {
-            TextMeshProUGUI text = CreateText("Label", row, 17f, TextAlignmentOptions.Left);
-            text.text = label;
-            text.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            UIText text = CreateLabel(row, label);
+            if (tooltip != null)
+            {
+                text.setRaycastTarget(true);
+                text.gameObject.AddComponent<TooltipTrigger>().tooltipText = tooltip;
+            }
         }
 
         return row;
     }
 
-    /// <summary>Creates a button that ignores double clicks, and returns its label.</summary>
-    public TextMeshProUGUI CreateDeleteButton(Transform parent, float width, Action onClick)
+    /// <summary>Creates a button that ignores double clicks.</summary>
+    public UIButton CreateDeleteButton(Transform parent, Action onClick)
     {
         float lastClick = float.MinValue;
-        return CreateButton(parent, "", width, DeleteColor, () =>
+        return CreateButton(parent, "", () =>
         {
             bool isDoubleClick = Time.unscaledTime - lastClick < MinSecondsToConfirm;
             lastClick = Time.unscaledTime;
@@ -142,45 +160,51 @@ internal sealed class UiBuilder
         });
     }
 
-    /// <summary>Creates a button and returns its label.</summary>
-    public TextMeshProUGUI CreateButton(Transform parent, string label, float width, Color color, Action onClick)
+    /// <summary>Creates a button. Without a width, all buttons of a row share the space equally.</summary>
+    public UIButton CreateButton(Transform parent, string label, Action onClick, float? width = null)
     {
-        RectTransform rect = CreateRect("Button", parent);
-        SetWidth(rect.gameObject, width);
-        rect.gameObject.tag = MapBlockerTag;
-        Image image = rect.gameObject.AddComponent<Image>();
-        image.color = color;
+        UIButton button = Create<UIButton>(ButtonPrefab, parent);
+        button.layoutElement.minWidth = button.layoutElement.preferredWidth = width ?? 0f;
+        button.layoutElement.flexibleWidth = width == null ? 1f : 0f;
+        SetUpButton(button, label, onClick);
+        return button;
+    }
 
-        Button button = rect.gameObject.AddComponent<Button>();
-        button.targetGraphic = image;
-        button.onClick.AddListener(() => Safely.Run("Button '" + label + "'", () =>
-        {
-            onClick();
-            _onClicked();
-        }));
-
-        TextMeshProUGUI text = CreateText("Label", rect, 17f, TextAlignmentOptions.Center);
-        text.text = label;
-        text.rectTransform.anchorMin = Vector2.zero;
-        text.rectTransform.anchorMax = Vector2.one;
-        text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
+    public static UIText CreateText(string name, Transform parent, float size, TextAlignmentOptions alignment)
+    {
+        UIText text = Create<UIText>(TextPrefab, parent);
+        text.name = name;
+        text.tmp.fontSize = size;
+        text.tmp.alignment = alignment;
+        text.setText("");
+        text.setRaycastTarget(false);
         return text;
     }
 
-    public static void AddVerticalLayout(RectTransform rect, int padding, float spacing)
+    /// <summary>Creates a small text that is as high as its content.</summary>
+    public static UIText CreateDetails(Transform parent) =>
+        CreateText("Details", parent, SmallTextSize, TextAlignmentOptions.Top);
+
+    /// <summary>Creates a text that fills the rest of the panel, and shrinks if there are many warnings.</summary>
+    public static UIText CreateSummary(Transform parent)
+    {
+        UIText text = CreateText("Summary", parent, SmallTextSize, TextAlignmentOptions.TopLeft);
+        text.tmp.enableAutoSizing = true;
+        text.tmp.fontSizeMin = SmallestTextSize;
+        text.tmp.fontSizeMax = SmallTextSize;
+        var element = text.gameObject.AddComponent<LayoutElement>();
+        element.minHeight = element.preferredHeight = 0f;
+        element.flexibleHeight = 1f;
+        return text;
+    }
+
+    public static void AddVerticalLayout(RectTransform rect, float spacing)
     {
         var layout = rect.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(padding, padding, padding, padding);
         layout.spacing = spacing;
         layout.childControlWidth = layout.childControlHeight = true;
         layout.childForceExpandWidth = true;
         layout.childForceExpandHeight = false;
-    }
-
-    private static void SetWidth(GameObject target, float width)
-    {
-        var element = target.AddComponent<LayoutElement>();
-        element.minWidth = element.preferredWidth = width;
     }
 
     public static RectTransform CreateRect(string name, Transform parent)
@@ -192,14 +216,87 @@ internal sealed class UiBuilder
         return rect;
     }
 
-    public TextMeshProUGUI CreateText(string name, Transform parent, float size, TextAlignmentOptions alignment)
+    private static T Create<T>(string prefabPath, Transform parent) where T : Component
     {
-        TextMeshProUGUI text = CreateRect(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
-        text.font = _font;
-        text.fontSize = size;
-        text.color = Color.white;
-        text.alignment = alignment;
-        text.raycastTarget = false;
+        GameObject prefab = Resources.Load<GameObject>(prefabPath);
+        if (prefab == null)
+        {
+            throw new InvalidOperationException("The game has no prefab '" + prefabPath + "'.");
+        }
+
+        return Object.Instantiate(prefab, parent, false).GetComponent<T>();
+    }
+
+    private static UIText CreateLabel(Transform row, string label)
+    {
+        UIText text = CreateText("Label", row, LabelSize, TextAlignmentOptions.Left);
+        text.setText(label);
+
+        // Takes the space that the controls leave, also if the text would need more.
+        var element = text.gameObject.AddComponent<LayoutElement>();
+        element.minWidth = element.preferredWidth = 0f;
+        element.flexibleWidth = 1f;
         return text;
+    }
+
+    private void CreateStepButtons(Transform row, Action<int> onStep, params int[] deltas)
+    {
+        foreach (int delta in deltas)
+        {
+            CreateButton(row, delta.ToString("+0;-0"), () => onStep(delta), StepButtonWidth);
+        }
+    }
+
+    /// <summary>
+    /// The game ignores its keyboard shortcuts while an input field has the focus, and its <see cref="UIInputField"/>
+    /// keeps Enter from opening the chat.
+    /// </summary>
+    private TMP_InputField CreateNumberInput(Transform parent, Action<int> onEntered)
+    {
+        UIInputField field = Create<UIInputField>(InputPrefab, parent);
+        field.layoutElement.minWidth = field.layoutElement.preferredWidth = ValueWidth;
+        field.tmp_placeholder.text = "";
+
+        TMP_InputField input = field.tmp_inputField;
+        input.textComponent.alignment = TextAlignmentOptions.Center;
+        input.contentType = TMP_InputField.ContentType.IntegerNumber;
+        input.characterLimit = 4;
+        input.onEndEdit.AddListener(entered => Safely.Run("Input", () =>
+        {
+            // Also runs while the map closes, when the panel must not be changed.
+            if (!input.gameObject.activeInHierarchy)
+            {
+                return;
+            }
+
+            if (int.TryParse(entered, out int value))
+            {
+                onEntered(value);
+            }
+
+            _onClicked();
+        }));
+        return input;
+    }
+
+    private void SetUpButton(UIButton button, string label, Action onClick)
+    {
+        button.tmp_text.text = label;
+
+        // Also removes what a copied button did.
+        button.button.onClick = new Button.ButtonClickedEvent();
+        button.button.onClick.AddListener(() => RunClick(label, onClick));
+    }
+
+    private void RunClick(string name, Action onClick) => Safely.Run("Click on '" + name + "'", () =>
+    {
+        onClick();
+        _onClicked();
+    });
+
+    private static void SetWidth(GameObject target, float width)
+    {
+        var element = target.AddComponent<LayoutElement>();
+        element.minWidth = element.preferredWidth = width;
     }
 }

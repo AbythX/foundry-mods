@@ -37,10 +37,10 @@ public static class PitSettings
     [ModSettingIdentifier("digToSurface")]
     public static ModSetting<bool> DigToSurface = true;
 
-    [ModSettingTitle("Height above the deposit (if not up to the surface)")]
-    [ModSettingRange(0, PitOptions.MaxHeightAboveDeposit)]
-    [ModSettingIdentifier("heightAboveOre")]
-    public static ModSetting<int> HeightAboveOre = 5;
+    [ModSettingTitle("Dig up to this height, as shown by the compass (if not up to the surface, 0 starts at your height)")]
+    [ModSettingRange(0, Chunk.CHUNKSIZE_Y - 1)]
+    [ModSettingIdentifier("topHeight")]
+    public static ModSetting<int> TopHeight = 0;
 
     [ModSettingTitle("Select area: maximum number of chunks (32 x 32 chunks are 1024, each marked chunk needs 256 KB)")]
     [ModSettingRange(ChunkSelection.LowestLimit, ChunkSelection.HighestLimit)]

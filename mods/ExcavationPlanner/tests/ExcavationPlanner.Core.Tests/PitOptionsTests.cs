@@ -23,12 +23,11 @@ public class PitOptionsTests
         Assert.Equal(expected, new PitOptions(0, value, true, 0).ExtraDepth);
 
     [Theory]
-    [InlineData(-1, 0)]
-    [InlineData(0, 0)]
+    [InlineData(-1, 1)]
+    [InlineData(0, 1)]
     [InlineData(200, 200)]
-    [InlineData(201, 200)]
     public void LimitsHeight(int value, int expected) =>
-        Assert.Equal(expected, new PitOptions(0, 0, false, value).HeightAboveDeposit);
+        Assert.Equal(expected, new PitOptions(0, 0, false, value).TopY);
 
     [Theory]
     [InlineData((int)DepositKind.OrePatch, 3)]

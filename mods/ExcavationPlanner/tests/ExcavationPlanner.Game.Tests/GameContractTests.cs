@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 
 using C3.ModKit;
 
 using ExcavationPlanner.Game.Deletion;
+using ExcavationPlanner.Game.Ui;
 using ExcavationPlanner.Game.World;
 
 using HarmonyLib;
@@ -48,6 +51,23 @@ public class GameContractTests
         typeof(Dictionary<string, MapMarkerSystem.MarkerTypeRegistration>))]
     public void PrivateFieldExists(Type owner, string name, Type expectedType) =>
         Assert.Equal(expectedType, owner.GetField(name, AnyInstance)?.FieldType);
+
+    /// <summary>The game stores the paths of everything that can be loaded by name in this file, in lower case.</summary>
+    [Theory]
+    [InlineData(UiBuilder.ButtonPrefab)]
+    [InlineData(UiBuilder.CheckboxPrefab)]
+    [InlineData(UiBuilder.HeaderBarPrefab)]
+    [InlineData(UiBuilder.InputPrefab)]
+    [InlineData(UiBuilder.TextPrefab)]
+    public void UiPrefabExists(string path)
+    {
+        byte[] resources = File.ReadAllBytes(Path.Combine(GameAssemblies.Folder, "..", "globalgamemanagers"));
+
+        // The length in front of the path makes sure that it is not only the start of a longer one.
+        byte[] name = Encoding.ASCII.GetBytes(path.ToLowerInvariant());
+        byte[] entry = BitConverter.GetBytes(name.Length).Concat(name).ToArray();
+        Assert.True(resources.AsSpan().IndexOf(entry) >= 0);
+    }
 
     /// <summary>The core expects blocks ordered by x, then z, then y.</summary>
     [Fact]
@@ -105,7 +125,7 @@ public class GameContractTests
     {
         Assert.Equal("PitSettings", nameof(PitSettings));
         Assert.Equal(
-            new[] { "allowDelete", "deleteLiquids", "digToSurface", "extraDepth", "heightAboveOre", "liquidWalls", "margin", "maxAreaChunks", "reservoirExtraDepth", "veinExtraDepth" },
+            new[] { "allowDelete", "deleteLiquids", "digToSurface", "extraDepth", "liquidWalls", "margin", "maxAreaChunks", "reservoirExtraDepth", "topHeight", "veinExtraDepth" },
             typeof(PitSettings).GetFields()
                 .Select(field => field.GetCustomAttribute<ModSettingIdentifierAttribute>().identifier).OrderBy(name => name, StringComparer.Ordinal));
     }

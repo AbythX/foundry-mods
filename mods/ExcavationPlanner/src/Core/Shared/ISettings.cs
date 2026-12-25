@@ -8,7 +8,9 @@ internal interface ISettings
     int ReservoirExtraDepth { get; set; }
     int OreVeinExtraDepth { get; set; }
     bool DigToSurface { get; set; }
-    int HeightAboveDeposit { get; set; }
+
+    /// <summary>World height of the highest layer to dig if <see cref="DigToSurface"/> is off. 0 is not set yet.</summary>
+    int TopY { get; set; }
 
     /// <summary>How many chunks can be selected on the map.</summary>
     int MaxAreaChunks { get; }

@@ -21,12 +21,12 @@ public class PitDialogTests
         PitDialog.ViewContent content = Open().Content;
 
         Assert.True(content.ShowControls);
-        Assert.Contains("Test ore", content.Header);
-        Assert.Contains("Size: 10 x 10, height 20 to 24, 7 left", content.Header);
+        Assert.Equal("Test ore", content.Title);
+        Assert.Equal("Size: 10 x 10, height 20 to 24, 7 left", content.Details);
         Assert.Contains("Pit: 20 x 20, height 20 to 100 (81 layers)", content.Summary);
         Assert.Contains($"Blocks to dig: {20 * 20 * 81:N0}", content.Summary);
         Assert.DoesNotContain("chunks are loaded", content.Summary);
-        Assert.Equal((5, 0, 5), (content.Margin, content.ExtraDepth, content.HeightAboveDeposit));
+        Assert.Equal((5, 0, 29), (content.Margin, content.ExtraDepth, content.TopY));
         Assert.False(content.ShowHeight);
     }
 
@@ -102,10 +102,14 @@ public class PitDialogTests
         dialog.ChangeMargin(-100);
         Assert.Equal(0, _settings.Margin);
 
-        dialog.ChangeHeightAboveDeposit(-1);
-        Assert.Equal(4, _settings.HeightAboveDeposit);
-        dialog.ChangeHeightAboveDeposit(1000);
-        Assert.Equal(PitOptions.MaxHeightAboveDeposit, _settings.HeightAboveDeposit);
+        dialog.ChangeTop(-1);
+        Assert.Equal(28, _settings.TopY);
+        dialog.SetTop(70);
+        Assert.Equal((70, 70), (_settings.TopY, dialog.Content.TopY));
+        dialog.SetTop(1000);
+        Assert.Equal(255, _settings.TopY);
+        dialog.SetTop(-1);
+        Assert.Equal(PitOptions.MinTopY, _settings.TopY);
     }
 
     [Fact]
@@ -200,7 +204,7 @@ public class PitDialogTests
         foreach (System.Action other in new System.Action[]
         {
             dialog.Mark, dialog.Unmark, dialog.ToggleDigToSurface, dialog.ToggleDeleteLiquids, dialog.ToggleLiquidWalls, () => dialog.ChangeMargin(1),
-            () => dialog.ChangeExtraDepth(1), () => dialog.ChangeHeightAboveDeposit(1),
+            () => dialog.ChangeExtraDepth(1), () => dialog.ChangeTop(1), () => dialog.SetTop(40), dialog.SetTopToPlayer,
         })
         {
             dialog.Delete();
@@ -340,15 +344,69 @@ public class PitDialogTests
     }
 
     [Fact]
-    public void ToggleSwitchesToFixedHeight()
+    public void FirstFixedHeightIsTheOneOfThePlayer()
     {
+        _game.PlayerGroundY = 69;
+        _settings.TopY = 0;
         PitDialog dialog = Open();
 
         dialog.ToggleDigToSurface();
 
         Assert.False(_settings.DigToSurface);
         Assert.True(dialog.Content.ShowHeight);
-        Assert.Contains("height 20 to 29", dialog.Content.Summary);
+        Assert.Equal(70, dialog.Content.TopY);
+        Assert.Contains("height 20 to 70", dialog.Content.Summary);
+    }
+
+    [Fact]
+    public void TogglingKeepsTheFixedHeight()
+    {
+        PitDialog dialog = Open();
+        dialog.ToggleDigToSurface();
+        dialog.SetTop(40);
+
+        dialog.ToggleDigToSurface();
+        dialog.ToggleDigToSurface();
+
+        Assert.Equal(40, dialog.Content.TopY);
+    }
+
+    [Fact]
+    public void FixedHeightIsKeptUntilThePlayerHeightIsRequested()
+    {
+        _settings.DigToSurface = false;
+        PitDialog dialog = Open();
+        Assert.Equal(29, dialog.Content.TopY);
+
+        _game.PlayerGroundY = 69;
+        dialog.SetTopToPlayer();
+
+        Assert.Equal(70, _settings.TopY);
+        Assert.Contains("height 20 to 70", dialog.Content.Summary);
+    }
+
+    [Fact]
+    public void UnsetFixedHeightStartsAtThePlayer()
+    {
+        _settings.DigToSurface = false;
+        _settings.TopY = 0;
+
+        Assert.Equal(51, Open().Content.TopY);
+    }
+
+    [Fact]
+    public void WarnsIfTheHeightIsBelowThePitFloor()
+    {
+        _settings.DigToSurface = false;
+        PitDialog dialog = Open();
+
+        dialog.SetTop(20);
+        Assert.DoesNotContain("below the pit floor", dialog.Content.Summary);
+        dialog.SetTop(19);
+        Assert.Contains("Height 19 is below the pit floor", dialog.Content.Summary);
+
+        _settings.DigToSurface = true;
+        Assert.DoesNotContain("below the pit floor", Open().Content.Summary);
     }
 
     [Fact]

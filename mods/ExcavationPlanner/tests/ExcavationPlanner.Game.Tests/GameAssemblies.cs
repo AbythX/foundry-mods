@@ -8,15 +8,18 @@ namespace ExcavationPlanner.Game.Tests;
 
 internal static class GameAssemblies
 {
+    /// <summary>The folder with the assemblies of the installed game.</summary>
+    public static string Folder { get; } = typeof(GameAssemblies).Assembly
+        .GetCustomAttributes<AssemblyMetadataAttribute>()
+        .Single(attribute => attribute.Key == "ManagedDir").Value;
+
     /// <summary>Loads game assemblies from the installed game instead of copying them.</summary>
     [ModuleInitializer]
     internal static void Resolve()
     {
-        string folder = typeof(GameAssemblies).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .Single(attribute => attribute.Key == "ManagedDir").Value;
         AssemblyLoadContext.Default.Resolving += (context, name) =>
         {
-            string path = Path.Combine(folder, name.Name + ".dll");
+            string path = Path.Combine(Folder, name.Name + ".dll");
             return File.Exists(path) ? context.LoadFromAssemblyPath(path) : null;
         };
     }

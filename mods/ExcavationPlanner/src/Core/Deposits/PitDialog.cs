@@ -15,14 +15,20 @@ internal sealed class PitDialog
     /// <summary>What the view shows. The setting values are only valid if the controls are shown.</summary>
     public struct ViewContent
     {
-        public string Header;
+        /// <summary>The name of the deposit.</summary>
+        public string Title;
+
+        /// <summary>Size and contents of the deposit, or null.</summary>
+        public string Details;
         public string Summary;
         public bool ShowControls;
         public int Margin;
         public int ExtraDepth;
         public string TopLabel;
         public bool ShowHeight;
-        public int HeightAboveDeposit;
+
+        /// <summary>World height of the highest layer to dig.</summary>
+        public int TopY;
 
         /// <summary>Shows everything about deleting: the button and its checkboxes.</summary>
         public bool ShowDelete;
@@ -50,6 +56,7 @@ internal sealed class PitDialog
         _settings = settings;
         _memory = memory;
         _deposit = deposit;
+        InitializeTop();
         Refresh();
     }
 
@@ -83,15 +90,19 @@ internal sealed class PitDialog
     public void ToggleDigToSurface()
     {
         _settings.DigToSurface = !_settings.DigToSurface;
+        InitializeTop();
         Refresh();
     }
 
-    public void ChangeHeightAboveDeposit(int delta)
+    public void SetTop(int y)
     {
-        _settings.HeightAboveDeposit =
-            Math.Clamp(Options.HeightAboveDeposit + delta, 0, PitOptions.MaxHeightAboveDeposit);
+        StoreTop(y);
         Refresh();
     }
+
+    public void ChangeTop(int delta) => SetTop(Options.TopY + delta);
+
+    public void SetTopToPlayer() => SetTop(_game.PlayerY);
 
     public void ToggleDeleteLiquids()
     {
@@ -176,6 +187,17 @@ internal sealed class PitDialog
         UpdateContent(DialogText.Success("Deleting. This can take a while."));
     }
 
+    /// <summary>The first fixed height is the one of the player. After that, only the player changes it.</summary>
+    private void InitializeTop()
+    {
+        if (!_settings.DigToSurface && _settings.TopY < PitOptions.MinTopY)
+        {
+            StoreTop(_game.PlayerY);
+        }
+    }
+
+    private void StoreTop(int y) => _settings.TopY = Math.Clamp(y, PitOptions.MinTopY, _game.Terrain.Height - 1);
+
     /// <summary>Remembered boxes that the current settings do not fully cover, for example after reducing the margin.</summary>
     private List<BlockBox> GetEarlierMarks() => _memory.Get(_deposit.Id)
         .Where(box => !_plan.FullBox.Contains(box, tolerance: 0)).ToList();
@@ -197,21 +219,22 @@ internal sealed class PitDialog
         _isDeletePending = isDeletePending;
         if (_plan == null)
         {
-            Content = new ViewContent { Header = $"<b>{_deposit.Name}</b>", Summary = GetHint() };
+            Content = new ViewContent { Title = _deposit.Name, Summary = GetHint() };
             return;
         }
 
         PitOptions options = Options;
         Content = new ViewContent
         {
-            Header = FormatHeader(),
+            Title = _deposit.Name,
+            Details = FormatDetails(),
             Summary = FormatSummary(status),
             ShowControls = true,
             Margin = options.Margin,
             ExtraDepth = options.ExtraDepth,
-            TopLabel = options.DigToSurface ? "Up to the surface" : "Fixed height",
+            TopLabel = options.DigToSurface ? "Dig: up to the surface" : "Dig: fixed height",
             ShowHeight = !options.DigToSurface,
-            HeightAboveDeposit = options.HeightAboveDeposit,
+            TopY = options.TopY,
             ShowDelete = _settings.AllowDelete,
             DeleteLiquids = options.DeleteLiquids,
             BuildLiquidWalls = options.BuildLiquidWalls,
@@ -235,12 +258,12 @@ internal sealed class PitDialog
         return null;
     }
 
-    private string FormatHeader()
+    private string FormatDetails()
     {
         BlockBox box = _deposit.Box;
-        return $"<b>{_deposit.Name}</b>\n<size=80%>Size: {box.SizeX} x {box.SizeZ}, "
+        return $"Size: {box.SizeX} x {box.SizeZ}, "
             + $"height {box.Min.Y} to {box.Max.Y}"
-            + (_deposit.Contents != null ? $", {_deposit.Contents}" : "") + "</size>";
+            + (_deposit.Contents != null ? $", {_deposit.Contents}" : "");
     }
 
     private string FormatSummary(string status)
@@ -254,8 +277,15 @@ internal sealed class PitDialog
             text += $"\nExtra depth 0 is the bottom of the world. The highest drill points are at height {_deposit.FirstDrillRowY}.";
         }
 
+        PitOptions options = Options;
+        if (!options.DigToSurface && options.TopY < box.Min.Y)
+        {
+            text += "\n" + DialogText.Warning(
+                $"Height {options.TopY} is below the pit floor, so only the floor layer at {box.Min.Y} is dug.");
+        }
+
         text += DialogText.DescribeObstacles(
-            terrain.TooHardBlocks, terrain.LiquidBlocks, _plan.WallBlocks, Options.BuildLiquidWalls, "pit");
+            terrain.TooHardBlocks, terrain.LiquidBlocks, _plan.WallBlocks, options.BuildLiquidWalls, "pit");
 
         if (terrain.LoadedChunks < terrain.TotalChunks)
         {

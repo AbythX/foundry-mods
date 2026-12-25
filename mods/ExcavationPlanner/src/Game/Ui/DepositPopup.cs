@@ -3,29 +3,25 @@ using ExcavationPlanner.Core.Deposits;
 using TMPro;
 
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ExcavationPlanner.Game.Ui;
 
 /// <summary>View of the <see cref="PitDialog"/>, hosted inside the map frame, so it disappears together with the map.</summary>
 internal sealed class DepositPopup
 {
-    private const float Width = 540f;
-
-    private GameObject _root;
+    private MapSidebar _sidebar;
     private GameObject _controls;
-    private GameObject _heightRow;
-    private TextMeshProUGUI _header;
-    private TextMeshProUGUI _marginValue;
-    private TextMeshProUGUI _depthValue;
-    private TextMeshProUGUI _topValue;
-    private TextMeshProUGUI _heightValue;
-    private TextMeshProUGUI _deleteLabel;
-    private GameObject _deleteButton;
-    private GameObject _liquidsCheck;
-    private GameObject _liquidsRow;
-    private GameObject _wallsCheck;
-    private GameObject _wallsRow;
-    private TextMeshProUGUI _summary;
+    private UIText _details;
+    private UIText _marginValue;
+    private UIText _depthValue;
+    private UIButton _topButton;
+    private UIButton _playerHeightButton;
+    private TMP_InputField _heightInput;
+    private UIButton _deleteButton;
+    private Toggle _liquidsCheckbox;
+    private Toggle _wallsCheckbox;
+    private UIText _summary;
 
     private readonly MarkMemory _memory;
     private PitDialog _dialog;
@@ -40,7 +36,7 @@ internal sealed class DepositPopup
         }
         catch
         {
-            UiBuilder.DestroyIfCreated(_root);
+            UiBuilder.DestroyIfCreated(_sidebar != null ? _sidebar.gameObject : null);
             throw;
         }
     }
@@ -48,97 +44,101 @@ internal sealed class DepositPopup
     public void Show(Deposit deposit)
     {
         _dialog = new PitDialog(ModServices.Game, ModServices.Settings, _memory, deposit);
+
+        // First, because Unity initializes the controls when they are shown.
+        _sidebar.Open();
         Render();
-        _root.transform.SetAsLastSibling();
-        _root.SetActive(true);
     }
 
     public void Hide()
     {
-        if (_root != null && _root.activeSelf)
+        if (_sidebar != null && _sidebar.IsOpen)
         {
-            _root.SetActive(false);
+            _sidebar.Close();
             _hiddenInFrame = Time.frameCount;
         }
     }
 
-    /// <summary>True if a click at the cursor belongs to the popup, including the click on "Close" that hides it.</summary>
+    /// <summary>True if a click at the cursor belongs to the popup, including the click on the close icon that hides it.</summary>
     public bool IsBlockingPointer() => _hiddenInFrame == Time.frameCount || IsOverPopup();
 
     private bool IsOverPopup()
     {
-        if (_root == null || !_root.activeInHierarchy)
+        if (_sidebar == null || !_sidebar.gameObject.activeInHierarchy)
         {
             return false;
         }
 
-        Canvas canvas = _root.GetComponentInParent<Canvas>();
+        Canvas canvas = _sidebar.GetComponentInParent<Canvas>();
         Camera camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
             ? canvas.worldCamera
             : null;
         return RectTransformUtility.RectangleContainsScreenPoint(
-            (RectTransform)_root.transform, Input.mousePosition, camera);
+            (RectTransform)_sidebar.transform, Input.mousePosition, camera);
     }
 
     private void Render()
     {
         PitDialog.ViewContent content = _dialog.Content;
-        _header.text = content.Header;
-        _summary.text = content.Summary;
+        _sidebar.Title = content.Title;
+        _details.setText(content.Details ?? "");
+        _details.gameObject.SetActive(content.Details != null);
+        _summary.setText(content.Summary);
         _controls.SetActive(content.ShowControls);
         if (content.ShowControls)
         {
-            _marginValue.text = content.Margin.ToString();
-            _depthValue.text = content.ExtraDepth.ToString();
-            _topValue.text = content.TopLabel;
-            _heightValue.text = content.HeightAboveDeposit.ToString();
-            _heightRow.SetActive(content.ShowHeight);
-            _liquidsCheck.SetActive(content.DeleteLiquids);
-            _deleteButton.SetActive(content.ShowDelete);
-            _liquidsRow.SetActive(content.ShowDelete);
-            _wallsRow.SetActive(content.ShowDelete && content.DeleteLiquids);
-            _wallsCheck.SetActive(content.BuildLiquidWalls);
-            _deleteLabel.text = content.DeleteLabel;
+            _marginValue.setText(content.Margin.ToString());
+            _depthValue.setText(content.ExtraDepth.ToString());
+            _topButton.tmp_text.text = content.TopLabel;
+            _playerHeightButton.gameObject.SetActive(content.ShowHeight);
+            _heightInput.transform.parent.gameObject.SetActive(content.ShowHeight);
+            if (content.ShowHeight)
+            {
+                _heightInput.SetTextWithoutNotify(content.TopY.ToString());
+            }
+
+            _deleteButton.gameObject.SetActive(content.ShowDelete);
+            _deleteButton.tmp_text.text = content.DeleteLabel;
+            ShowCheckbox(_liquidsCheckbox, content.ShowDelete, content.DeleteLiquids);
+            ShowCheckbox(_wallsCheckbox, content.ShowDelete && content.DeleteLiquids, content.BuildLiquidWalls);
         }
+    }
+
+    private static void ShowCheckbox(Toggle checkbox, bool isVisible, bool isChecked)
+    {
+        checkbox.SetIsOnWithoutNotify(isChecked);
+        checkbox.transform.parent.gameObject.SetActive(isVisible);
     }
 
     private void Create(MapFrame map)
     {
-        var ui = new UiBuilder(map, Render);
-        RectTransform panel = UiBuilder.CreatePanel("ExcavationPlannerPopup", map, Width, new Vector2(0.5f, 0.5f));
-        _root = panel.gameObject;
+        var ui = new UiBuilder(Render);
+        _sidebar = MapSidebar.Create("ExcavationPlannerPopup", map, "", Hide);
+        _details = UiBuilder.CreateDetails(_sidebar.transform);
 
-        _header = ui.CreateText("Header", panel, 20f, TextAlignmentOptions.TopLeft);
-
-        RectTransform settings = UiBuilder.CreateRect("Settings", panel);
-        UiBuilder.AddVerticalLayout(settings, 0, 6f);
+        RectTransform settings = UiBuilder.CreateRect("Settings", _sidebar.transform);
+        UiBuilder.AddVerticalLayout(settings, 5f);
         _controls = settings.gameObject;
 
-        _marginValue = ui.CreateStepper(settings, "Blocks around the deposit", delta => _dialog.ChangeMargin(delta));
+        _marginValue = ui.CreateStepper(settings, "Blocks around it", delta => _dialog.ChangeMargin(delta),
+            "How many blocks to dig on each side of the deposit.");
         _depthValue = ui.CreateStepper(settings, "Extra depth", delta => _dialog.ChangeExtraDepth(delta));
 
-        RectTransform topRow = ui.CreateRow(settings, "Dig");
-        _topValue = ui.CreateButton(topRow, "", 216f, UiBuilder.ButtonColor, () => _dialog.ToggleDigToSurface());
+        RectTransform topRow = ui.CreateRow(settings, null);
+        _topButton = ui.CreateButton(topRow, "", () => _dialog.ToggleDigToSurface());
+        _playerHeightButton = ui.CreateButton(topRow, "Use my height", () => _dialog.SetTopToPlayer());
+        _heightInput = ui.CreateInputStepper(
+            settings, "Dig up to height", delta => _dialog.ChangeTop(delta), y => _dialog.SetTop(y),
+            "The highest layer to dig, as shown by the compass.");
 
-        _heightValue = ui.CreateStepper(settings, "Height above the deposit", delta => _dialog.ChangeHeightAboveDeposit(delta));
-        _heightRow = _heightValue.transform.parent.gameObject;
-
-        _liquidsCheck = ui.CreateCheckbox(settings, "Delete also removes liquids", () => _dialog.ToggleDeleteLiquids());
-        _liquidsRow = _liquidsCheck.transform.parent.parent.gameObject;
-        _wallsCheck = ui.CreateCheckbox(settings, "Keep liquids out with walls", () => _dialog.ToggleLiquidWalls());
-        _wallsRow = _wallsCheck.transform.parent.parent.gameObject;
+        _liquidsCheckbox = ui.CreateCheckbox(settings, "Delete also removes liquids", () => _dialog.ToggleDeleteLiquids());
+        _wallsCheckbox = ui.CreateCheckbox(settings, "Keep liquids out with walls", () => _dialog.ToggleLiquidWalls());
 
         RectTransform actions = ui.CreateRow(settings, null);
-        ui.CreateButton(actions, "Mark", 150f, UiBuilder.MarkColor, () => _dialog.Mark());
-        ui.CreateButton(actions, "Unmark", 150f, UiBuilder.ButtonColor, () => _dialog.Unmark());
-        _deleteLabel = ui.CreateDeleteButton(actions, 150f, () => _dialog.Delete());
-        _deleteButton = _deleteLabel.transform.parent.gameObject;
+        ui.CreateButton(actions, "Mark", () => _dialog.Mark());
+        ui.CreateButton(actions, "Unmark", () => _dialog.Unmark());
+        _deleteButton = ui.CreateDeleteButton(actions, () => _dialog.Delete());
 
-        _summary = ui.CreateText("Summary", panel, 17f, TextAlignmentOptions.TopLeft);
-
-        RectTransform footer = ui.CreateRow(panel, null);
-        ui.CreateButton(footer, "Close", 150f, UiBuilder.ButtonColor, Hide);
-
-        _root.SetActive(false);
+        _summary = UiBuilder.CreateSummary(_sidebar.transform);
     }
 }

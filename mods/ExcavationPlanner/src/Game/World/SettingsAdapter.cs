@@ -35,10 +35,10 @@ internal sealed class SettingsAdapter : ISettings
         set => PitSettings.DigToSurface.value = value;
     }
 
-    public int HeightAboveDeposit
+    public int TopY
     {
-        get => PitSettings.HeightAboveOre.value;
-        set => PitSettings.HeightAboveOre.value = value;
+        get => PitSettings.TopHeight.value;
+        set => PitSettings.TopHeight.value = value;
     }
 
     public int MaxAreaChunks => PitSettings.MaxAreaChunks.value;

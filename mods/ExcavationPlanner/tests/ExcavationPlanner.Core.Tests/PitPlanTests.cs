@@ -10,8 +10,8 @@ public class PitPlanTests
     private readonly FakeTerrain _terrain = new FakeTerrain().LoadAll(surfaceY: 100);
 
     private BlockBox Plan(
-        Deposit deposit, int margin = 0, int extraDepth = 0, bool digToSurface = false, int height = 5) =>
-        PitPlan.Create(deposit, new PitOptions(margin, extraDepth, digToSurface, height), _terrain).Box;
+        Deposit deposit, int margin = 0, int extraDepth = 0, bool digToSurface = false, int topY = 29) =>
+        PitPlan.Create(deposit, new PitOptions(margin, extraDepth, digToSurface, topY), _terrain).Box;
 
     [Fact]
     public void MarginIsAddedOnAllSides() =>
@@ -25,39 +25,39 @@ public class PitPlanTests
         Assert.Equal(expectedFloor, Plan(Make.Deposit(), extraDepth: extraDepth).Min.Y);
 
     [Fact]
-    public void TopStaysInsideTheWorld() => Assert.Equal(224, Plan(Make.Deposit(), height: 200).Max.Y);
+    public void TopIsAWorldHeight()
+    {
+        Deposit higher = Make.Deposit();
+        higher.Box = Make.Box(0, 30, 0, 9, 40, 9);
+
+        Assert.Equal((70, 70), (Plan(Make.Deposit(), topY: 70).Max.Y, Plan(higher, topY: 70).Max.Y));
+    }
 
     [Fact]
-    public void TopIsLimitedToTheHighestLayer()
-    {
-        Deposit deposit = Make.Deposit();
-        deposit.Box = Make.Box(0, 200, 0, 9, 210, 9);
-
-        Assert.Equal(255, Plan(deposit, height: 200).Max.Y);
-    }
+    public void TopIsLimitedToTheHighestLayer() =>
+        Assert.Equal(255, Plan(Make.Deposit(), topY: 999).Max.Y);
 
     [Fact]
     public void TopIsNeverBelowTheFloor()
     {
-        BlockBox box = Plan(Make.Deposit(), extraDepth: -32, height: 0);
+        BlockBox box = Plan(Make.Deposit(), extraDepth: -32, topY: 30);
 
         Assert.Equal((52, 52), (box.Min.Y, box.Max.Y));
     }
 
-    /// <summary>Height counts from the reservoir's top. A pit always has at least one layer.</summary>
+    /// <summary>The pit starts on top of the reservoir, at height 25, and always has at least one layer.</summary>
     [Theory]
-    [InlineData(0, 1)]
-    [InlineData(1, 1)]
-    [InlineData(2, 2)]
-    [InlineData(5, 5)]
-    public void ReservoirHeightCountsFromItsTop(int height, int expectedLayers) =>
-        Assert.Equal(expectedLayers, Plan(Make.Deposit(DepositKind.Reservoir), height: height).SizeY);
+    [InlineData(24, 1)]
+    [InlineData(25, 1)]
+    [InlineData(26, 2)]
+    [InlineData(29, 5)]
+    public void ReservoirPitStartsOnItsTop(int topY, int expectedLayers) =>
+        Assert.Equal(expectedLayers, Plan(Make.Deposit(DepositKind.Reservoir), topY: topY).SizeY);
 
-    /// <summary>With extra depth, height 0 digs around the reservoir exactly up to its top.</summary>
     [Fact]
-    public void ReservoirHeightZeroEndsAtItsTopIfDeeper()
+    public void DeeperReservoirPitCanEndAtItsTop()
     {
-        BlockBox box = Plan(Make.Deposit(DepositKind.Reservoir), extraDepth: 5, height: 0);
+        BlockBox box = Plan(Make.Deposit(DepositKind.Reservoir), extraDepth: 5, topY: 24);
 
         Assert.Equal((20, 24), (box.Min.Y, box.Max.Y));
     }

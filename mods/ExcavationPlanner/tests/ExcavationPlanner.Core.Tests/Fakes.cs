@@ -97,7 +97,7 @@ internal sealed class FakeSettings : ISettings
     public int ReservoirExtraDepth { get; set; }
     public int OreVeinExtraDepth { get; set; }
     public bool DigToSurface { get; set; } = true;
-    public int HeightAboveDeposit { get; set; } = 5;
+    public int TopY { get; set; } = 29;
     public int MaxAreaChunks { get; set; } = 256;
     public bool AllowDelete { get; set; } = true;
     public bool DeleteLiquids { get; set; }

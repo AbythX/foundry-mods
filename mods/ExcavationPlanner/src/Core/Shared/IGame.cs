@@ -19,6 +19,9 @@ internal interface IGame
     /// <summary>Height of the block the player stands on.</summary>
     int PlayerGroundY { get; }
 
+    /// <summary>Height of the player's feet, which is what the compass of the game shows.</summary>
+    int PlayerY => PlayerGroundY + 1;
+
     /// <summary>True if a building touches the box. Trees and rocks do not count.</summary>
     bool HasBuildings(BlockBox box);
 

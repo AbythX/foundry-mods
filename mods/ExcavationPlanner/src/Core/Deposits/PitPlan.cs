@@ -38,7 +38,7 @@ internal sealed class PitPlan
         int floorY = Math.Clamp(deposit.DefaultFloorY - options.ExtraDepth, LowestY, highestY);
         int topY = options.DigToSurface
             ? highestY
-            : Math.Clamp(ore.Max.Y + options.HeightAboveDeposit, floorY, highestY);
+            : Math.Clamp(options.TopY, floorY, highestY);
 
         var min = new BlockPos(ore.Min.X - options.Margin, floorY, ore.Min.Z - options.Margin);
         var max = new BlockPos(ore.Max.X + options.Margin, topY, ore.Max.Z + options.Margin);

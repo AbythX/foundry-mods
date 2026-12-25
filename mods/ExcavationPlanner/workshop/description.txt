@@ -3,7 +3,7 @@ Click an ore patch, reservoir or ore vein on the map and mark the terrain around
 [h2]Features[/h2]
 [list]
 [*]Works with ore patches, olumite reservoirs and ore veins
-[*]Adjustable: blocks around the deposit, extra depth, and digging up to the surface or to a fixed height
+[*]Adjustable: blocks around the deposit, extra depth, and digging up to the surface or to a fixed height, typed in or taken from where you stand
 [*]Shows the pit size and the number of blocks to dig before you mark
 [*]Select many chunks on the map and level them down to a baseline height
 [*]Unmark an area with one click
@@ -16,7 +16,7 @@ Click an ore patch, reservoir or ore vein on the map and mark the terrain around
 [*]Research [b]Excavation Planning[/b]. It comes right after Construction Industry.
 [*]Open the map and click an ore patch, reservoir or ore vein.
 [*]Set the size of the pit and press [b]Mark[/b].
-[*]For larger areas, press [b]Select area[/b] at the bottom of the map. Drag to select chunks, Ctrl + drag to remove them, and drag with the right mouse button to move the map. Then set the baseline height and press [b]Mark[/b].
+[*]For larger areas, press [b]Select area[/b] at the top right of the map. Drag to select chunks, Ctrl + drag to remove them, and drag with the right mouse button to move the map. Then set the baseline height and press [b]Mark[/b].
 [/olist]
 
 [h2]Good to know[/h2]
@@ -26,6 +26,7 @@ Click an ore patch, reservoir or ore vein on the map and mark the terrain around
 [*]Liquids stay too, unless you tick the box to delete them. If a lake is larger than the pit, the rest can flow back in.
 [*]A second box keeps liquids out: it builds walls of natural ground just outside the pit, only where liquid touches it. Buildings standing there leave a gap.
 [*]The pit of an ore vein reaches from the bottom of the world to the top. Use a negative extra depth to end it higher. The vein itself stays. The popup tells you if deep rock is too hard for your mining level.
+[*]The fixed height is the same height as on the compass. Everything up to it is dug, including the layer at that height.
 [*]Unmark removes all marks in the selected area, including marks you made by hand. It also clears what you marked around the same deposit since you loaded the game, even if you changed the settings.
 [*]Select area: the baseline is the highest layer that stays. Holes below it are not filled. You can select up to 256 chunks (32 x 32 blocks each) at once, or up to 4096 if you raise the limit in the mod settings. The game stores 256 KB per marked chunk, so very large areas need a lot of memory and make the savegame larger until they are dug. Unmark removes all marks in the selected chunks, at any height. Delete works here too if it is turned on. It goes chunk by chunk, which can take several minutes, and stops if you leave the world.
 [*]Only loaded terrain can be marked or deleted. The popup warns you if parts of the area are too far away.

@@ -14,25 +14,27 @@ internal readonly struct PitOptions
     /// <summary>Ore veins already reach the bottom of the world, so their pit can only end higher.</summary>
     public const int MinVeinExtraDepth = -200;
     public const int MaxVeinExtraDepth = 0;
-    public const int MaxHeightAboveDeposit = 200;
+    public const int MinTopY = 1;
 
     public readonly int Margin;
     public readonly int ExtraDepth;
     public readonly bool DigToSurface;
-    public readonly int HeightAboveDeposit;
+
+    /// <summary>World height of the highest layer to dig. Not used if <see cref="DigToSurface"/> is set.</summary>
+    public readonly int TopY;
     public readonly bool DeleteLiquids;
 
     /// <summary>Only together with <see cref="DeleteLiquids"/>.</summary>
     public readonly bool BuildLiquidWalls;
 
-    public PitOptions(int margin, int extraDepth, bool digToSurface, int heightAboveDeposit,
+    public PitOptions(int margin, int extraDepth, bool digToSurface, int topY,
         DepositKind kind = DepositKind.OrePatch, bool deleteLiquids = false,
         bool buildLiquidWalls = false)
     {
         Margin = Math.Clamp(margin, 0, MaxMargin);
         ExtraDepth = ClampExtraDepth(extraDepth, kind);
         DigToSurface = digToSurface;
-        HeightAboveDeposit = Math.Clamp(heightAboveDeposit, 0, MaxHeightAboveDeposit);
+        TopY = Math.Max(topY, MinTopY);
         DeleteLiquids = deleteLiquids;
         BuildLiquidWalls = deleteLiquids && buildLiquidWalls;
     }
@@ -50,7 +52,7 @@ internal readonly struct PitOptions
             _ => settings.OrePatchExtraDepth,
         },
         settings.DigToSurface,
-        settings.HeightAboveDeposit,
+        settings.TopY,
         kind,
         settings.AllowDelete && settings.DeleteLiquids,
         settings.BuildLiquidWalls);
