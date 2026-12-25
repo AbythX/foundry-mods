@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.InteropServices;
 
 namespace ExcavationPlanner.Core;
 
@@ -8,6 +7,7 @@ namespace ExcavationPlanner.Core;
 /// </summary>
 internal sealed class ChunkLayers
 {
+    /// <summary>Each entry is the sum of its layer and all layers above it.</summary>
     private readonly int[] _diggable;
     private readonly int[] _tooHard;
     private readonly int[] _liquid;
@@ -22,15 +22,15 @@ internal sealed class ChunkLayers
     /// <summary>Highest layer with something to dig, or -1 if there is none.</summary>
     public int HighestDiggableY { get; private set; } = -1;
 
-    public int CountDiggableAbove(int y) => CountAbove(_diggable, y);
+    public int CountDiggableAbove(int y) => GetSum(_diggable, y + 1);
 
-    public int CountTooHardAbove(int y) => CountAbove(_tooHard, y);
+    public int CountTooHardAbove(int y) => GetSum(_tooHard, y + 1);
 
     /// <summary>Blocks with any amount of liquid. 0 if they were not counted.</summary>
-    public int CountLiquidAbove(int y) => CountAbove(_liquid, y);
+    public int CountLiquidAbove(int y) => GetSum(_liquid, y + 1);
 
     /// <summary>Returns null if the chunk is not loaded.</summary>
-    public static ChunkLayers Scan(ITerrain terrain, ChunkPos chunk, bool countLiquids = false)
+    public static ChunkLayers Scan(ITerrain terrain, BlockTypes types, ChunkPos chunk, bool countLiquids = false)
     {
         ReadOnlySpan<byte> blocks = terrain.GetChunk(chunk.X, chunk.Z);
         if (blocks.IsEmpty)
@@ -39,75 +39,73 @@ internal sealed class ChunkLayers
         }
 
         var layers = new ChunkLayers(terrain.Height);
-        int layerSize = terrain.ChunkSize * terrain.ChunkSize;
-        var blockCounts = new int[256];
-        for (int y = 0; y < terrain.Height; y++)
+        layers.CountBlocks(blocks, types, terrain.ChunkSize * terrain.ChunkSize);
+
+        ReadOnlySpan<byte> liquids = countLiquids ? terrain.GetLiquids(chunk.X, chunk.Z) : default;
+        if (!liquids.IsEmpty)
+        {
+            layers.CountLiquids(blocks, liquids, terrain.ChunkSize * terrain.ChunkSize);
+        }
+
+        SumFromTheTop(layers._diggable);
+        SumFromTheTop(layers._tooHard);
+        SumFromTheTop(layers._liquid);
+        return layers;
+    }
+
+    private void CountBlocks(ReadOnlySpan<byte> blocks, BlockTypes types, int layerSize)
+    {
+        var counts = new int[256];
+        for (int y = 0; y < _diggable.Length; y++)
         {
             ReadOnlySpan<byte> layer = blocks.Slice(y * layerSize, layerSize);
-            if (IsEmpty(layer))
+            if (BlockSpans.IsEmpty(layer))
             {
                 continue; // Most layers are above the ground. This is much faster than counting them.
             }
 
-            Array.Clear(blockCounts, 0, blockCounts.Length);
-            foreach (byte block in layer)
-            {
-                blockCounts[block]++;
-            }
+            Array.Clear(counts, 0, counts.Length);
+            BlockSpans.Count(layer, counts);
 
-            // Block 0 is air. Only asks for types that exist, because the game fails for unused ones.
-            for (int block = 1; block < blockCounts.Length; block++)
+            int remaining = layerSize - counts[0];
+            for (int block = 1; remaining > 0; block++)
             {
-                if (blockCounts[block] == 0)
+                int count = counts[block];
+                if (count == 0)
                 {
                     continue;
                 }
 
-                if (terrain.IsDiggable((byte)block))
+                remaining -= count;
+                if (types.IsDiggable((byte)block))
                 {
-                    layers._diggable[y] += blockCounts[block];
-                    layers.HighestDiggableY = y;
+                    _diggable[y] += count;
+                    HighestDiggableY = y;
                 }
-                else if (terrain.IsTooHard((byte)block))
+                else if (types.IsTooHard((byte)block))
                 {
-                    layers._tooHard[y] += blockCounts[block];
+                    _tooHard[y] += count;
                 }
             }
         }
-
-        ReadOnlySpan<byte> liquids = countLiquids ? terrain.GetLiquids(chunk.X, chunk.Z) : default;
-        for (int i = 0; i < liquids.Length; i++)
-        {
-            if (liquids[i] > 0 && blocks[i] == 0)
-            {
-                layers._liquid[i / layerSize]++;
-            }
-        }
-
-        return layers;
     }
 
-    private static bool IsEmpty(ReadOnlySpan<byte> layer)
+    private void CountLiquids(ReadOnlySpan<byte> blocks, ReadOnlySpan<byte> liquids, int layerSize)
     {
-        foreach (ulong eightBlocks in MemoryMarshal.Cast<byte, ulong>(layer))
+        for (int y = 0; y < _liquid.Length; y++)
         {
-            if (eightBlocks != 0)
-            {
-                return false;
-            }
+            int start = y * layerSize;
+            _liquid[y] = BlockSpans.CountLiquids(blocks.Slice(start, layerSize), liquids.Slice(start, layerSize));
         }
-
-        return true;
     }
 
-    private static int CountAbove(int[] counts, int y)
+    private static void SumFromTheTop(int[] counts)
     {
-        int sum = 0;
-        for (int layer = Math.Max(y + 1, 0); layer < counts.Length; layer++)
+        for (int y = counts.Length - 2; y >= 0; y--)
         {
-            sum += counts[layer];
+            counts[y] += counts[y + 1];
         }
-
-        return sum;
     }
+
+    private static int GetSum(int[] sums, int fromY) => fromY < sums.Length ? sums[Math.Max(fromY, 0)] : 0;
 }

@@ -23,6 +23,8 @@ internal sealed class AreaDialog
     /// <summary>Whether there are buildings above the current baseline. Looking that up is slow for large areas.</summary>
     private readonly Dictionary<ChunkPos, bool> _buildings = new Dictionary<ChunkPos, bool>();
 
+    private BlockTypes _types;
+
     /// <summary>True after the first click on "Delete". Everything except a second one resets it.</summary>
     private bool _isDeletePending;
 
@@ -216,6 +218,7 @@ internal sealed class AreaDialog
 
     private void Rescan()
     {
+        _types = new BlockTypes(_game.Terrain);
         _layers.Clear();
         _buildings.Clear();
     }
@@ -237,7 +240,7 @@ internal sealed class AreaDialog
     {
         if (!_layers.TryGetValue(chunk, out ChunkLayers found))
         {
-            _layers[chunk] = found = ChunkLayers.Scan(_game.Terrain, chunk, DeleteLiquids);
+            _layers[chunk] = found = ChunkLayers.Scan(_game.Terrain, _types, chunk, DeleteLiquids);
         }
 
         return found;

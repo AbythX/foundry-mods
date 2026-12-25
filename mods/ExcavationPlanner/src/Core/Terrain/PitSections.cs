@@ -14,26 +14,19 @@ internal static class PitSections
     /// </summary>
     public static IEnumerable<BlockBox> Split(ITerrain terrain, BlockBox box)
     {
-        int size = terrain.ChunkSize;
-        for (int chunkZ = ChunkGrid.FloorDivide(box.Min.Z, size); chunkZ <= ChunkGrid.FloorDivide(box.Max.Z, size); chunkZ++)
+        foreach (ChunkPos chunk in ChunkGrid.GetChunks(box, terrain.ChunkSize))
         {
-            for (int chunkX = ChunkGrid.FloorDivide(box.Min.X, size); chunkX <= ChunkGrid.FloorDivide(box.Max.X, size); chunkX++)
+            // Not for the whole box, because deleting a large one takes minutes.
+            var types = new BlockTypes(terrain);
+            BlockBox part = ChunkGrid.Clip(box, chunk, terrain);
+            for (int topY = part.Max.Y; topY >= part.Min.Y; topY -= Height)
             {
-                for (int topY = box.Max.Y; topY >= box.Min.Y; topY -= Height)
+                var section = new BlockBox(
+                    new BlockPos(part.Min.X, Math.Max(part.Min.Y, topY - Height + 1), part.Min.Z),
+                    new BlockPos(part.Max.X, topY, part.Max.Z));
+                if (TerrainScan.HasDiggable(terrain, types, section))
                 {
-                    var section = new BlockBox(
-                        new BlockPos(
-                            Math.Max(box.Min.X, chunkX * size),
-                            Math.Max(box.Min.Y, topY - Height + 1),
-                            Math.Max(box.Min.Z, chunkZ * size)),
-                        new BlockPos(
-                            Math.Min(box.Max.X, chunkX * size + size - 1),
-                            topY,
-                            Math.Min(box.Max.Z, chunkZ * size + size - 1)));
-                    if (TerrainScan.Scan(terrain, section).DiggableBlocks > 0)
-                    {
-                        yield return section;
-                    }
+                    yield return section;
                 }
             }
         }

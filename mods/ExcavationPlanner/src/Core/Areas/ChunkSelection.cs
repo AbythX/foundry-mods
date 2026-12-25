@@ -17,10 +17,14 @@ internal sealed class ChunkSelection
 
     private readonly HashSet<ChunkPos> _chunks = new HashSet<ChunkPos>();
 
+    /// <summary>Null after a change, until somebody asks for it.</summary>
+    private List<ChunkPos> _sorted;
+
     public int Count => _chunks.Count;
 
     /// <summary>Row by row, so that neighbors are marked one after another.</summary>
-    public IEnumerable<ChunkPos> Chunks => _chunks.OrderBy(chunk => chunk.Z).ThenBy(chunk => chunk.X);
+    public IReadOnlyList<ChunkPos> Chunks =>
+        _sorted ??= _chunks.OrderBy(chunk => chunk.Z).ThenBy(chunk => chunk.X).ToList();
 
     public bool Contains(ChunkPos chunk) => _chunks.Contains(chunk);
 
@@ -38,6 +42,7 @@ internal sealed class ChunkSelection
         }
 
         _chunks.UnionWith(added);
+        _sorted = null;
         return true;
     }
 
@@ -46,9 +51,14 @@ internal sealed class ChunkSelection
         int minX = Math.Min(from.X, to.X), maxX = Math.Max(from.X, to.X);
         int minZ = Math.Min(from.Z, to.Z), maxZ = Math.Max(from.Z, to.Z);
         _chunks.RemoveWhere(chunk => chunk.X >= minX && chunk.X <= maxX && chunk.Z >= minZ && chunk.Z <= maxZ);
+        _sorted = null;
     }
 
-    public void Clear() => _chunks.Clear();
+    public void Clear()
+    {
+        _chunks.Clear();
+        _sorted = null;
+    }
 
     private static IEnumerable<ChunkPos> Rectangle(ChunkPos from, ChunkPos to)
     {

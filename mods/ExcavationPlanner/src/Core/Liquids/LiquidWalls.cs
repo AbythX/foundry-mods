@@ -41,7 +41,7 @@ internal static class LiquidWalls
     public static List<WallBlock> Find(ITerrain terrain, BlockBox box)
     {
         var walls = new List<WallBlock>();
-        AddWalls(terrain, box, Sides.All, walls, new bool?[256]);
+        AddWalls(terrain, new BlockTypes(terrain), box, Sides.All, walls);
         return FillMissingGround(walls);
     }
 
@@ -53,13 +53,13 @@ internal static class LiquidWalls
     {
         var selected = new HashSet<ChunkPos>(chunks);
         var walls = new List<WallBlock>();
-        var isDiggable = new bool?[256];
+        var types = new BlockTypes(terrain);
         foreach (ChunkPos chunk in chunks)
         {
             Sides sides = GetOuterSides(chunk, selected);
             if (sides != Sides.None)
             {
-                AddWalls(terrain, chunk.GetBox(terrain, minY, terrain.Height - 1), sides, walls, isDiggable);
+                AddWalls(terrain, types, chunk.GetBox(terrain, minY, terrain.Height - 1), sides, walls);
             }
         }
 
@@ -96,74 +96,119 @@ internal static class LiquidWalls
         return sides;
     }
 
-    private static void AddWalls(ITerrain terrain, BlockBox box, Sides sides, List<WallBlock> walls, bool?[] isDiggable)
+    /// <summary>
+    /// True if liquid from outside the box could flow into this block of it: at the top, and at the given sides.
+    /// </summary>
+    public static bool IsAtOpenBorder(BlockBox box, Sides sides, int x, int y, int z) =>
+        y == box.Max.Y
+        || (x == box.Min.X && (sides & Sides.MinX) != 0)
+        || (x == box.Max.X && (sides & Sides.MaxX) != 0)
+        || (z == box.Min.Z && (sides & Sides.MinZ) != 0)
+        || (z == box.Max.Z && (sides & Sides.MaxZ) != 0);
+
+    private static void AddWalls(ITerrain terrain, BlockTypes types, BlockBox box, Sides sides, List<WallBlock> walls)
     {
-        int size = terrain.ChunkSize;
-        int minX = box.Min.X - 1, maxX = box.Max.X + 1;
-        int minZ = box.Min.Z - 1, maxZ = box.Max.Z + 1;
+        List<BlockBox> strips = GetStrips(box, sides);
+        var surroundings = new BlockBox(
+            new BlockPos(box.Min.X - 1, box.Min.Y, box.Min.Z - 1),
+            new BlockPos(box.Max.X + 1, box.Max.Y + 1, box.Max.Z + 1));
 
-        for (int chunkZ = ChunkGrid.FloorDivide(minZ, size); chunkZ <= ChunkGrid.FloorDivide(maxZ, size); chunkZ++)
+        foreach (ChunkPos chunk in ChunkGrid.GetChunks(surroundings, terrain.ChunkSize))
         {
-            for (int chunkX = ChunkGrid.FloorDivide(minX, size); chunkX <= ChunkGrid.FloorDivide(maxX, size); chunkX++)
+            // Reading the liquids is slow, so skip chunks that only touch a corner or the inside.
+            var parts = strips.ConvertAll(strip => ChunkGrid.Clip(strip, chunk, terrain));
+            parts.RemoveAll(part => part.IsEmpty);
+            if (parts.Count == 0)
             {
-                ReadOnlySpan<byte> blocks = terrain.GetChunk(chunkX, chunkZ);
-                ReadOnlySpan<byte> liquids = terrain.GetLiquids(chunkX, chunkZ);
-                if (blocks.IsEmpty || liquids.IsEmpty)
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                int toZ = Math.Min(maxZ, chunkZ * size + size - 1);
-                int toX = Math.Min(maxX, chunkX * size + size - 1);
-                for (int z = Math.Max(minZ, chunkZ * size); z <= toZ; z++)
+            ReadOnlySpan<byte> blocks = terrain.GetChunk(chunk.X, chunk.Z);
+            ReadOnlySpan<byte> liquids = blocks.IsEmpty ? default : terrain.GetLiquids(chunk.X, chunk.Z);
+            if (liquids.IsEmpty)
+            {
+                continue;
+            }
+
+            foreach (BlockBox part in parts)
+            {
+                for (int z = part.Min.Z; z <= part.Max.Z; z++)
                 {
-                    for (int x = Math.Max(minX, chunkX * size); x <= toX; x++)
+                    for (int x = part.Min.X; x <= part.Max.X; x++)
                     {
-                        bool isBesideX = x == minX || x == maxX;
-                        bool isBesideZ = z == minZ || z == maxZ;
-                        if (isBesideX && isBesideZ)
-                        {
-                            continue; // Corners do not touch the pit.
-                        }
-
-                        if ((x == minX && (sides & Sides.MinX) == 0) || (x == maxX && (sides & Sides.MaxX) == 0)
-                            || (z == minZ && (sides & Sides.MinZ) == 0) || (z == maxZ && (sides & Sides.MaxZ) == 0))
-                        {
-                            continue;
-                        }
-
-                        // Beside the pit over its whole height, otherwise only the layer on top of it.
-                        bool isSide = isBesideX || isBesideZ;
-                        int fromY = isSide ? box.Min.Y : box.Max.Y + 1;
-                        int toY = Math.Min(isSide ? box.Max.Y : box.Max.Y + 1, terrain.Height - 1);
-                        int column = x - chunkX * size + (z - chunkZ * size) * size;
-                        for (int y = Math.Max(fromY, 0); y <= toY; y++)
-                        {
-                            int index = column + y * size * size;
-                            if (blocks[index] != 0 || liquids[index] == 0)
-                            {
-                                continue;
-                            }
-
-                            walls.Add(new WallBlock(
-                                new BlockPos(x, y, z), FindGroundBelow(terrain, blocks, index, isDiggable)));
-                        }
+                        AddColumn(terrain, types, blocks, liquids, chunk, x, z, part, walls);
                     }
                 }
             }
         }
     }
 
-    /// <summary>Returns 0 if there is only air, or blocks that could not be removed again.</summary>
-    private static byte FindGroundBelow(ITerrain terrain, ReadOnlySpan<byte> blocks, int index, bool?[] isDiggable)
+    /// <summary>One block thick, without the corners, because they do not touch the pit.</summary>
+    private static List<BlockBox> GetStrips(BlockBox box, Sides sides)
     {
-        int layer = terrain.ChunkSize * terrain.ChunkSize;
-        for (int below = index - layer; below >= 0; below -= layer)
+        BlockPos min = box.Min;
+        BlockPos max = box.Max;
+        var strips = new List<BlockBox>
         {
-            byte block = blocks[below];
-            if (block != 0 && (isDiggable[block] ??= terrain.IsDiggable(block)))
+            new BlockBox(new BlockPos(min.X, max.Y + 1, min.Z), new BlockPos(max.X, max.Y + 1, max.Z)),
+        };
+
+        if ((sides & Sides.MinX) != 0)
+        {
+            strips.Add(new BlockBox(new BlockPos(min.X - 1, min.Y, min.Z), new BlockPos(min.X - 1, max.Y, max.Z)));
+        }
+
+        if ((sides & Sides.MaxX) != 0)
+        {
+            strips.Add(new BlockBox(new BlockPos(max.X + 1, min.Y, min.Z), new BlockPos(max.X + 1, max.Y, max.Z)));
+        }
+
+        if ((sides & Sides.MinZ) != 0)
+        {
+            strips.Add(new BlockBox(new BlockPos(min.X, min.Y, min.Z - 1), new BlockPos(max.X, max.Y, min.Z - 1)));
+        }
+
+        if ((sides & Sides.MaxZ) != 0)
+        {
+            strips.Add(new BlockBox(new BlockPos(min.X, min.Y, max.Z + 1), new BlockPos(max.X, max.Y, max.Z + 1)));
+        }
+
+        return strips;
+    }
+
+    private static void AddColumn(
+        ITerrain terrain, BlockTypes types, ReadOnlySpan<byte> blocks, ReadOnlySpan<byte> liquids,
+        ChunkPos chunk, int x, int z, BlockBox part, List<WallBlock> walls)
+    {
+        int size = terrain.ChunkSize;
+        int layerSize = size * size;
+        int index = ChunkGrid.GetIndex(x, part.Min.Y, z, chunk, size);
+        byte? ground = null;
+
+        for (int y = part.Min.Y; y <= part.Max.Y; y++, index += layerSize)
+        {
+            byte block = blocks[index];
+            if (block != 0)
             {
-                return block;
+                ground = types.IsDiggable(block) ? block : ground;
+            }
+            else if (liquids[index] != 0)
+            {
+                // Remembered, so that deep lakes do not search the same blocks again for every layer.
+                ground ??= FindGroundBelow(types, blocks, index, layerSize);
+                walls.Add(new WallBlock(new BlockPos(x, y, z), ground.Value));
+            }
+        }
+    }
+
+    /// <summary>Returns 0 if there is only air, or blocks that could not be removed again.</summary>
+    private static byte FindGroundBelow(BlockTypes types, ReadOnlySpan<byte> blocks, int index, int layerSize)
+    {
+        for (int below = index - layerSize; below >= 0; below -= layerSize)
+        {
+            if (types.IsDiggable(blocks[below]))
+            {
+                return blocks[below];
             }
         }
 

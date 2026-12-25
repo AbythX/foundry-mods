@@ -113,4 +113,30 @@ public class LiquidWallsTests
             _terrain, new[] { new ChunkPos(-1, 0), new ChunkPos(0, -1), new ChunkPos(-1, -1) }, 8);
         Assert.Equal((32 + 32 - 1) * 10, walls.Count);
     }
+
+    [Fact]
+    public void AreaOnlyReadsLiquidsNextToItsOuterSides()
+    {
+        _terrain.LoadAll(surfaceY: 10);
+        var chunks = new System.Collections.Generic.List<ChunkPos>();
+        for (int x = -2; x <= 2; x++)
+        {
+            for (int z = -2; z <= 2; z++)
+            {
+                chunks.Add(new ChunkPos(x, z));
+            }
+        }
+
+        LiquidWalls.Find(_terrain, chunks, 8);
+
+        Assert.Equal(4 * 5, _terrain.LiquidReads);
+    }
+
+    [Theory]
+    [InlineData(5, 9, 7, true)] // Outer side
+    [InlineData(9, 9, 7, false)] // Side next to a selected chunk
+    [InlineData(7, 15, 7, true)] // Top
+    [InlineData(7, 9, 7, false)]
+    public void OpenBorderIsTheTopAndTheGivenSides(int x, int y, int z, bool expected) =>
+        Assert.Equal(expected, LiquidWalls.IsAtOpenBorder(Pit, LiquidWalls.Sides.MinX, x, y, z));
 }

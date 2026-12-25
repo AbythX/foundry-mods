@@ -25,85 +25,108 @@ internal static class TerrainScan
 
     public static Result Scan(ITerrain terrain, BlockBox box, bool countLiquids = false)
     {
-        // Asks for each block type once, on first sight, because the lookup is slow for a whole pit.
-        var isChecked = new bool[256];
-        var isDiggable = new bool[256];
-        var isTooHard = new bool[256];
-        var isBuilding = new bool[256];
-
+        var types = new BlockTypes(terrain);
+        var counts = new int[256];
         var result = new Result { HighestBlock = -1 };
-        int size = terrain.ChunkSize;
-        int minY = Math.Max(box.Min.Y, 0);
-        int maxY = Math.Min(box.Max.Y, terrain.Height - 1);
-        int toChunkX = ChunkGrid.FloorDivide(box.Max.X, size);
-        int toChunkZ = ChunkGrid.FloorDivide(box.Max.Z, size);
 
-        for (int chunkZ = ChunkGrid.FloorDivide(box.Min.Z, size); chunkZ <= toChunkZ; chunkZ++)
+        foreach (ChunkPos chunk in ChunkGrid.GetChunks(box, terrain.ChunkSize))
         {
-            for (int chunkX = ChunkGrid.FloorDivide(box.Min.X, size); chunkX <= toChunkX; chunkX++)
+            result.TotalChunks++;
+            ReadOnlySpan<byte> blocks = terrain.GetChunk(chunk.X, chunk.Z);
+            if (blocks.IsEmpty)
             {
-                result.TotalChunks++;
-                ReadOnlySpan<byte> blocks = terrain.GetChunk(chunkX, chunkZ);
-                if (blocks.IsEmpty)
+                continue;
+            }
+
+            result.LoadedChunks++;
+            ReadOnlySpan<byte> liquids = countLiquids ? terrain.GetLiquids(chunk.X, chunk.Z) : default;
+            BlockBox part = ChunkGrid.Clip(box, chunk, terrain);
+
+            for (int y = part.Min.Y; y <= part.Max.Y; y++)
+            {
+                for (int z = part.Min.Z; z <= part.Max.Z; z++)
                 {
-                    continue;
-                }
+                    int start = ChunkGrid.GetIndex(part.Min.X, y, z, chunk, terrain.ChunkSize);
+                    ReadOnlySpan<byte> row = blocks.Slice(start, part.SizeX);
+                    BlockSpans.Count(row, counts);
 
-                result.LoadedChunks++;
-                ReadOnlySpan<byte> liquids = countLiquids ? terrain.GetLiquids(chunkX, chunkZ) : default;
-
-                // Relative to the chunk.
-                int fromX = Math.Max(box.Min.X - chunkX * size, 0);
-                int toX = Math.Min(box.Max.X - chunkX * size, size - 1);
-                int fromZ = Math.Max(box.Min.Z - chunkZ * size, 0);
-                int toZ = Math.Min(box.Max.Z - chunkZ * size, size - 1);
-
-                for (int y = minY; y <= maxY; y++)
-                {
-                    for (int z = fromZ; z <= toZ; z++)
+                    if (!liquids.IsEmpty)
                     {
-                        int row = z * size + y * size * size;
-                        for (int x = fromX; x <= toX; x++)
-                        {
-                            byte block = blocks[row + x];
-                            if (block == 0)
-                            {
-                                if (!liquids.IsEmpty && liquids[row + x] > 0)
-                                {
-                                    result.LiquidBlocks++;
-                                }
+                        result.LiquidBlocks += BlockSpans.CountLiquids(row, liquids.Slice(start, part.SizeX));
+                    }
+                }
+            }
 
-                                continue;
-                            }
+            result.HighestBlock = FindHighestBlock(blocks, part, chunk, terrain.ChunkSize, types, result.HighestBlock);
+        }
 
-                            if (!isChecked[block])
-                            {
-                                isChecked[block] = true;
-                                isDiggable[block] = terrain.IsDiggable(block);
-                                isTooHard[block] = terrain.IsTooHard(block);
-                                isBuilding[block] = terrain.IsBuilding(block);
-                            }
+        for (int block = 1; block < counts.Length; block++)
+        {
+            if (counts[block] == 0)
+            {
+                continue;
+            }
 
-                            if (isDiggable[block])
-                            {
-                                result.DiggableBlocks++;
-                            }
+            result.DiggableBlocks += types.IsDiggable((byte)block) ? counts[block] : 0;
+            result.TooHardBlocks += types.IsTooHard((byte)block) ? counts[block] : 0;
+        }
 
-                            if (isTooHard[block])
-                            {
-                                result.TooHardBlocks++;
-                            }
+        return result;
+    }
 
-                            if (y > result.HighestBlock && !isBuilding[block])
-                            {
-                                result.HighestBlock = y;
-                            }
-                        }
+    /// <summary>Stops at the first block. The box must be inside a single chunk.</summary>
+    public static bool HasDiggable(ITerrain terrain, BlockTypes types, BlockBox box)
+    {
+        int size = terrain.ChunkSize;
+        var chunk = new ChunkPos(ChunkGrid.FloorDivide(box.Min.X, size), ChunkGrid.FloorDivide(box.Min.Z, size));
+        ReadOnlySpan<byte> blocks = terrain.GetChunk(chunk.X, chunk.Z);
+        if (blocks.IsEmpty)
+        {
+            return false;
+        }
+
+        BlockBox part = ChunkGrid.Clip(box, chunk, terrain);
+        for (int y = part.Min.Y; y <= part.Max.Y; y++)
+        {
+            for (int z = part.Min.Z; z <= part.Max.Z; z++)
+            {
+                foreach (byte block in blocks.Slice(ChunkGrid.GetIndex(part.Min.X, y, z, chunk, size), part.SizeX))
+                {
+                    if (types.IsDiggable(block))
+                    {
+                        return true;
                     }
                 }
             }
         }
 
-        return result;
+        return false;
+    }
+
+    /// <summary>Searches from the top, and only above the highest block that is already known.</summary>
+    private static int FindHighestBlock(
+        ReadOnlySpan<byte> blocks, BlockBox part, ChunkPos chunk, int chunkSize, BlockTypes types, int known)
+    {
+        for (int y = part.Max.Y; y >= part.Min.Y && y > known; y--)
+        {
+            for (int z = part.Min.Z; z <= part.Max.Z; z++)
+            {
+                ReadOnlySpan<byte> row = blocks.Slice(ChunkGrid.GetIndex(part.Min.X, y, z, chunk, chunkSize), part.SizeX);
+                if (BlockSpans.IsEmpty(row))
+                {
+                    continue;
+                }
+
+                foreach (byte block in row)
+                {
+                    if (block != 0 && !types.IsBuilding(block))
+                    {
+                        return y;
+                    }
+                }
+            }
+        }
+
+        return known;
     }
 }

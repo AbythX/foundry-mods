@@ -23,6 +23,6 @@ internal readonly struct ChunkPos : IEquatable<ChunkPos>
 
     public bool Equals(ChunkPos other) => X == other.X && Z == other.Z;
     public override bool Equals(object obj) => obj is ChunkPos other && Equals(other);
-    public override int GetHashCode() => HashCode.Combine(X, Z);
+    public override int GetHashCode() => (X * 73856093) ^ (Z * 19349663);
     public override string ToString() => $"({X}, {Z})";
 }

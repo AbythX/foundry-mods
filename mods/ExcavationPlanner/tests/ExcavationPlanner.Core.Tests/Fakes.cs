@@ -23,8 +23,13 @@ internal sealed class FakeTerrain : ITerrain
     public ReadOnlySpan<byte> GetChunk(int chunkX, int chunkZ) =>
         _chunks.TryGetValue((chunkX, chunkZ), out byte[] blocks) ? blocks : default(ReadOnlySpan<byte>);
 
-    public ReadOnlySpan<byte> GetLiquids(int chunkX, int chunkZ) =>
-        _liquids.TryGetValue((chunkX, chunkZ), out byte[] amounts) ? amounts : default(ReadOnlySpan<byte>);
+    public int LiquidReads { get; private set; }
+
+    public ReadOnlySpan<byte> GetLiquids(int chunkX, int chunkZ)
+    {
+        LiquidReads++;
+        return _liquids.TryGetValue((chunkX, chunkZ), out byte[] amounts) ? amounts : default(ReadOnlySpan<byte>);
+    }
 
     /// <summary>Only for chunk 0, 0.</summary>
     public void SetLiquid(int x, int y, int z, byte amount)
