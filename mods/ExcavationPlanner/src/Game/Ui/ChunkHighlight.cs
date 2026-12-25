@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 using ExcavationPlanner.Core;
@@ -23,7 +24,7 @@ internal sealed class ChunkHighlight : MaskableGraphic
     private static readonly Color32 AddColor = new Color32(120, 220, 140, 110);
     private static readonly Color32 RemoveColor = new Color32(255, 110, 95, 130);
 
-    private readonly List<ChunkPos> _selected = new List<ChunkPos>();
+    private IReadOnlyList<ChunkPos> _selected = Array.Empty<ChunkPos>();
     private (ChunkPos From, ChunkPos To, bool IsRemoving)? _drag;
     private MapFrame _map;
     private MapTile _tile;
@@ -41,18 +42,26 @@ internal sealed class ChunkHighlight : MaskableGraphic
         return highlight;
     }
 
-    public void SetSelected(IEnumerable<ChunkPos> chunks)
+    /// <summary>The list must not change afterwards.</summary>
+    public void SetSelected(IReadOnlyList<ChunkPos> chunks)
     {
-        _selected.Clear();
-        _selected.AddRange(chunks);
-        SetVerticesDirty();
+        // Drawing thousands of chunks again is slow, and most clicks do not change the selection.
+        if (!ReferenceEquals(_selected, chunks))
+        {
+            _selected = chunks;
+            SetVerticesDirty();
+        }
     }
 
     /// <summary>The rectangle that is being dragged, or null.</summary>
     public void SetDrag((ChunkPos From, ChunkPos To, bool IsRemoving)? rectangle)
     {
-        _drag = rectangle;
-        SetVerticesDirty();
+        // The mouse moves many times within the same chunk.
+        if (!Equals(_drag, rectangle))
+        {
+            _drag = rectangle;
+            SetVerticesDirty();
+        }
     }
 
     /// <summary>Follows the map. Call it after the map has moved.</summary>
@@ -74,9 +83,16 @@ internal sealed class ChunkHighlight : MaskableGraphic
         Vector3 min = parent.InverseTransformPoint(_tile.rectTransform.TransformPoint(area.min));
         Vector3 max = parent.InverseTransformPoint(_tile.rectTransform.TransformPoint(area.max));
         float chunkSize = (max.x - min.x) / _tile.chunksPerTile;
-        rectTransform.localScale = new Vector3(chunkSize, chunkSize, 1f);
-        rectTransform.localPosition = new Vector3(
-            min.x - _tile.pendingChunkX * chunkSize, min.y - _tile.pendingChunkZ * chunkSize, 0f);
+        var scale = new Vector3(chunkSize, chunkSize, 1f);
+        var position = new Vector3(
+            min.x - (_tile.pendingChunkX * chunkSize), min.y - (_tile.pendingChunkZ * chunkSize), 0f);
+
+        // Runs every frame, but the map rarely moves.
+        if (rectTransform.localScale != scale || rectTransform.localPosition != position)
+        {
+            rectTransform.localScale = scale;
+            rectTransform.localPosition = position;
+        }
     }
 
     public bool TryGetChunk(Vector2 screenPosition, out ChunkPos chunk)

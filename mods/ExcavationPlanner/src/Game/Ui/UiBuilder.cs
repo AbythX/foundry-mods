@@ -7,6 +7,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+using Object = UnityEngine.Object;
+
 namespace ExcavationPlanner.Game;
 
 /// <summary>Creates the controls for panels on the map.</summary>
@@ -49,6 +51,15 @@ internal sealed class UiBuilder
         AddVerticalLayout(panel, 20, 10f);
         panel.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         return panel;
+    }
+
+    /// <summary>For cleaning up after an error, so also accepts null.</summary>
+    public static void DestroyIfCreated(Object target)
+    {
+        if (target != null)
+        {
+            Object.Destroy(target);
+        }
     }
 
     /// <summary>Same check as the map uses for zooming and its context menu.</summary>

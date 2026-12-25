@@ -11,6 +11,6 @@ internal static class MapContextMenuPatch
     private static bool Prefix(GameObject relatedGameobject)
     {
         MapFrame map = MapFrame.getInstance();
-        return !AreaPanel.IsOpen || map == null || relatedGameobject != map.gameObject;
+        return !MapUi.IsSelectingArea || map == null || relatedGameobject != map.gameObject;
     }
 }

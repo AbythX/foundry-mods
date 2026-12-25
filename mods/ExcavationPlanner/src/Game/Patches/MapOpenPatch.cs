@@ -6,9 +6,5 @@ namespace ExcavationPlanner.Game;
 [HarmonyPatch(typeof(MapFrame), nameof(MapFrame.showFrame))]
 internal static class MapOpenPatch
 {
-    private static void Prefix()
-    {
-        DepositPopup.Hide();
-        Safely.Run("Adding the area button", AreaPanel.OnMapOpening);
-    }
+    private static void Prefix() => Safely.Run("Preparing the map", MapUi.OnMapOpening);
 }

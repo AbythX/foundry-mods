@@ -14,14 +14,16 @@ internal sealed class AreaInput : MonoBehaviour,
 {
     private MapScrollManager _scrolling;
     private ChunkHighlight _highlight;
+    private AreaPanel _panel;
     private ChunkPos? _dragStart;
     private bool _isRemoving;
 
-    public static AreaInput Create(MapScrollManager scrolling, ChunkHighlight highlight)
+    public static AreaInput Create(MapScrollManager scrolling, ChunkHighlight highlight, AreaPanel panel)
     {
         var input = scrolling.gameObject.AddComponent<AreaInput>();
         input._scrolling = scrolling;
         input._highlight = highlight;
+        input._panel = panel;
         input.enabled = false;
         return input;
     }
@@ -69,7 +71,7 @@ internal sealed class AreaInput : MonoBehaviour,
         _highlight.SetDrag(null);
         if (_highlight.TryGetChunk(eventData.position, out ChunkPos chunk))
         {
-            AreaPanel.OnDragged(start, chunk, _isRemoving);
+            _panel.OnDragged(start, chunk, _isRemoving);
         }
     });
 
@@ -80,7 +82,7 @@ internal sealed class AreaInput : MonoBehaviour,
             && !UiBuilder.IsOverMapBlocker(eventData.position)
             && _highlight.TryGetChunk(eventData.position, out ChunkPos chunk))
         {
-            AreaPanel.OnClicked(chunk);
+            _panel.OnClicked(chunk);
         }
     });
 
@@ -89,7 +91,7 @@ internal sealed class AreaInput : MonoBehaviour,
     {
         if (!Safely.Run("Showing the selection", _highlight.UpdatePosition))
         {
-            AreaPanel.Close();
+            _panel.Close();
         }
     }
 }

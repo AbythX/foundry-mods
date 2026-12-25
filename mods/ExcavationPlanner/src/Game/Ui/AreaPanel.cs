@@ -1,3 +1,5 @@
+using System;
+
 using ExcavationPlanner.Core;
 
 using TMPro;
@@ -11,111 +13,118 @@ namespace ExcavationPlanner.Game;
 /// View of the <see cref="AreaDialog"/>: a button at the bottom of the map that opens a panel. While the panel is
 /// open, the mouse selects chunks.
 /// </summary>
-internal static class AreaPanel
+internal sealed class AreaPanel
 {
     private const float Width = 540f;
     private const float Offset = 12f;
     private const float ButtonWidth = 92f;
 
-    private static readonly IGame Game = new GameAdapter();
-    private static readonly ISettings Settings = new SettingsAdapter();
+    private GameObject _openButton;
+    private GameObject _panel;
+    private TextMeshProUGUI _baselineValue;
+    private TextMeshProUGUI _summary;
+    private TextMeshProUGUI _deleteLabel;
+    private GameObject _liquidsCheck;
+    private GameObject _wallsCheck;
+    private ChunkHighlight _highlight;
+    private AreaInput _input;
+    private AreaDialog _dialog;
 
-    private static GameObject s_openButton;
-    private static GameObject s_panel;
-    private static TextMeshProUGUI s_baselineValue;
-    private static TextMeshProUGUI s_summary;
-    private static TextMeshProUGUI s_deleteLabel;
-    private static GameObject s_liquidsCheck;
-    private static GameObject s_wallsCheck;
-    private static ChunkHighlight s_highlight;
-    private static AreaInput s_input;
-    private static AreaDialog s_dialog;
+    private readonly Action _onOpening;
+    private int _closedInFrame = -1;
 
-    private static int s_closedInFrame = -1;
-
-    public static bool IsOpen => s_panel != null && s_panel.activeSelf;
+    /// <summary>Also asked after the game has destroyed the map together with the panel.</summary>
+    public bool IsOpen => _panel != null && _panel.activeSelf;
 
     /// <summary>True if clicks must not open deposits, including the click on "Close" itself.</summary>
-    public static bool IsBlockingClicks => IsOpen || s_closedInFrame == Time.frameCount;
+    public bool IsBlockingClicks => IsOpen || _closedInFrame == Time.frameCount;
 
-    /// <summary>The selection stays, so that the player can move closer to unloaded chunks.</summary>
-    public static void OnMapOpening()
+    /// <param name="onOpening">Runs before the panel opens.</param>
+    public AreaPanel(MapFrame map, Action onOpening)
     {
-        // The game creates a new map for every loaded world.
-        if (s_panel == null)
+        _onOpening = onOpening;
+        try
         {
-            CreateOrCleanUp(MapFrame.getInstance());
+            Create(map);
         }
-
-        Close();
+        catch
+        {
+            // Otherwise, every opening of the map would add another button.
+            UiBuilder.DestroyIfCreated(_openButton);
+            UiBuilder.DestroyIfCreated(_panel);
+            UiBuilder.DestroyIfCreated(_highlight != null ? _highlight.gameObject : null);
+            UiBuilder.DestroyIfCreated(_input);
+            throw;
+        }
     }
 
-    public static void Close()
+    /// <summary>The selection stays, so that the player can move closer to unloaded chunks.</summary>
+    public void Close()
     {
         if (IsOpen)
         {
-            s_closedInFrame = Time.frameCount;
+            _closedInFrame = Time.frameCount;
         }
 
-        s_panel.SetActive(false);
-        s_input.SetActive(false);
-        s_openButton.SetActive(Game.IsResearchUnlocked);
+        _panel.SetActive(false);
+        _input.SetActive(false);
+        _openButton.SetActive(ModServices.Game.IsResearchUnlocked);
     }
 
-    public static void OnDragged(ChunkPos from, ChunkPos to, bool isRemoving)
+    public void OnDragged(ChunkPos from, ChunkPos to, bool isRemoving)
     {
         if (isRemoving)
         {
-            s_dialog.Remove(from, to);
+            _dialog.Remove(from, to);
         }
         else
         {
-            s_dialog.Add(from, to);
+            _dialog.Add(from, to);
         }
 
         Render();
     }
 
-    public static void OnClicked(ChunkPos chunk)
+    public void OnClicked(ChunkPos chunk)
     {
-        s_dialog.Toggle(chunk);
+        _dialog.Toggle(chunk);
         Render();
     }
 
-    private static void Open()
+    private void Open()
     {
-        DepositPopup.Hide();
-        if (s_dialog == null)
+        _onOpening();
+        if (_dialog == null)
         {
-            s_dialog = new AreaDialog(Game, Settings);
+            _dialog = new AreaDialog(ModServices.Game, ModServices.Settings);
         }
         else
         {
-            s_dialog.Open();
+            _dialog.Open();
         }
 
-        s_openButton.SetActive(false);
-        s_panel.transform.SetAsLastSibling();
-        s_panel.SetActive(true);
-        s_input.SetActive(true);
+        _openButton.SetActive(false);
+        _panel.transform.SetAsLastSibling();
+        _panel.SetActive(true);
+        _input.SetActive(true);
     }
 
     /// <summary>Runs after every click on a button.</summary>
-    private static void Render()
+    private void Render()
     {
-        if (s_dialog == null)
+        if (_dialog == null)
         {
             return;
         }
 
-        AreaDialog.ViewContent content = s_dialog.Content;
-        s_baselineValue.text = content.BaselineY.ToString();
-        s_summary.text = content.Summary;
-        s_deleteLabel.text = content.DeleteLabel;
-        s_deleteLabel.transform.parent.gameObject.SetActive(content.ShowDelete);
-        ShowCheckbox(s_liquidsCheck, content.ShowDelete, content.DeleteLiquids);
-        ShowCheckbox(s_wallsCheck, content.DeleteLiquids, content.BuildLiquidWalls);
-        s_highlight.SetSelected(content.SelectedChunks);
+        AreaDialog.ViewContent content = _dialog.Content;
+        _baselineValue.text = content.BaselineY.ToString();
+        _summary.text = content.Summary;
+        _deleteLabel.text = content.DeleteLabel;
+        _deleteLabel.transform.parent.gameObject.SetActive(content.ShowDelete);
+        ShowCheckbox(_liquidsCheck, content.ShowDelete, content.DeleteLiquids);
+        ShowCheckbox(_wallsCheck, content.DeleteLiquids, content.BuildLiquidWalls);
+        _highlight.SetSelected(content.SelectedChunks);
     }
 
     private static void ShowCheckbox(GameObject check, bool isVisible, bool isChecked)
@@ -124,36 +133,8 @@ internal static class AreaPanel
         check.transform.parent.parent.gameObject.SetActive(isVisible);
     }
 
-    private static void CreateOrCleanUp(MapFrame map)
+    private void Create(MapFrame map)
     {
-        try
-        {
-            Create(map);
-        }
-        catch
-        {
-            // Otherwise, every opening of the map would add another button.
-            DestroyIfCreated(s_openButton);
-            DestroyIfCreated(s_panel);
-            DestroyIfCreated(s_highlight != null ? s_highlight.gameObject : null);
-            DestroyIfCreated(s_input);
-            s_panel = null;
-            throw;
-        }
-    }
-
-    private static void DestroyIfCreated(Object target)
-    {
-        if (target != null)
-        {
-            Object.Destroy(target);
-        }
-    }
-
-    private static void Create(MapFrame map)
-    {
-        // The selection belongs to the previous world.
-        s_dialog = null;
         var ui = new UiBuilder(map, Render);
         var bottomCenter = new Vector2(0.5f, 0f);
 
@@ -162,24 +143,24 @@ internal static class AreaPanel
         button.anchorMin = button.anchorMax = button.pivot = bottomCenter;
         button.sizeDelta = new Vector2(150f, 38f);
         button.anchoredPosition = new Vector2(0f, Offset);
-        s_openButton = button.gameObject;
-        s_openButton.GetComponent<LayoutElement>().ignoreLayout = true;
+        _openButton = button.gameObject;
+        _openButton.GetComponent<LayoutElement>().ignoreLayout = true;
 
         RectTransform root = UiBuilder.CreatePanel("ExcavationPlannerArea", map, Width, bottomCenter);
         root.anchoredPosition = new Vector2(0f, Offset);
-        s_panel = root.gameObject;
-        s_baselineValue = ui.CreateStepper(root, "Baseline height (stays, all above is dug)", delta => s_dialog.ChangeBaseline(delta));
-        s_liquidsCheck = ui.CreateCheckbox(root, "Delete also removes liquids", () => s_dialog.ToggleDeleteLiquids());
-        s_wallsCheck = ui.CreateCheckbox(root, "Keep liquids out with walls", () => s_dialog.ToggleLiquidWalls());
-        s_summary = ui.CreateText("Summary", root, 17f, TextAlignmentOptions.TopLeft);
+        _panel = root.gameObject;
+        _baselineValue = ui.CreateStepper(root, "Baseline height (stays, all above is dug)", delta => _dialog.ChangeBaseline(delta));
+        _liquidsCheck = ui.CreateCheckbox(root, "Delete also removes liquids", () => _dialog.ToggleDeleteLiquids());
+        _wallsCheck = ui.CreateCheckbox(root, "Keep liquids out with walls", () => _dialog.ToggleLiquidWalls());
+        _summary = ui.CreateText("Summary", root, 17f, TextAlignmentOptions.TopLeft);
         RectTransform actions = ui.CreateRow(root, null);
-        ui.CreateButton(actions, "Mark", ButtonWidth, UiBuilder.MarkColor, () => s_dialog.Mark());
-        ui.CreateButton(actions, "Unmark", ButtonWidth, UiBuilder.ButtonColor, () => s_dialog.Unmark());
-        s_deleteLabel = ui.CreateDeleteButton(actions, 130f, () => s_dialog.Delete());
-        ui.CreateButton(actions, "Clear", ButtonWidth, UiBuilder.ButtonColor, () => s_dialog.Clear());
+        ui.CreateButton(actions, "Mark", ButtonWidth, UiBuilder.MarkColor, () => _dialog.Mark());
+        ui.CreateButton(actions, "Unmark", ButtonWidth, UiBuilder.ButtonColor, () => _dialog.Unmark());
+        _deleteLabel = ui.CreateDeleteButton(actions, 130f, () => _dialog.Delete());
+        ui.CreateButton(actions, "Clear", ButtonWidth, UiBuilder.ButtonColor, () => _dialog.Clear());
         ui.CreateButton(actions, "Close", ButtonWidth, UiBuilder.ButtonColor, Close);
 
-        s_highlight = ChunkHighlight.Create(map);
-        s_input = AreaInput.Create(map.mapScrollManager, s_highlight);
+        _highlight = ChunkHighlight.Create(map);
+        _input = AreaInput.Create(map.mapScrollManager, _highlight, this);
     }
 }

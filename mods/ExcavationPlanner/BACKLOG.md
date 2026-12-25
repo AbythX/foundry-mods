@@ -3,7 +3,7 @@
 ## Remember marked areas across game restarts
 
 Unmark also clears earlier, larger marks around the same deposit, but only until the world is loaded again
-(`src/Core/MarkMemory.cs`). After that, the player has to raise the settings to unmark a larger area.
+(`src/Core/Deposits/MarkMemory.cs`). After that, the player has to raise the settings to unmark a larger area.
 
 A solution has to handle:
 

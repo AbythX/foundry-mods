@@ -27,18 +27,38 @@ The game loads mods only at startup.
 
 ## Code structure
 
+The code follows the idea of clean architecture: the rules do not know the game, and the game code only translates.
+`Game` depends on `Core`, never the other way around, and the core tests fail to compile otherwise. A game update should
+only require changes in `src/Game`.
+
 | Folder | Content |
 | --- | --- |
-| `src/Core` | All rules: pit size, terrain scan, popup state and texts. Uses no game, Unity or Harmony types. |
-| `src/Game` | Adapters: Harmony patches, popup view, and the implementations of the interfaces in `src/Core/Ports.cs` |
+| `src/Core` | All rules and texts. Uses no game, Unity or Harmony types. |
+| `src/Core/Terrain` | Blocks, chunks and fast scans of the terrain |
+| `src/Core/Liquids` | Where walls are needed, and where liquid can flow in |
+| `src/Core/Deposits` | Ore patches, reservoirs and ore veins: pit size and the state of the popup |
+| `src/Core/Areas` | Selected chunks and the state of the area panel |
+| `src/Core/Shared` | What the core needs from the game (`IGame`, `ISettings`), and texts for both dialogs |
+| `src/Game` | Adapters for the game. `ModServices` creates the implementations of the interfaces. |
+| `src/Game/Patches` | Harmony patches. They only pass calls on. |
+| `src/Game/Ui` | Panels and mouse input on the map, connected by `MapUi` |
+| `src/Game/World` | Reads the world, places marks, stores settings and adds the research |
+| `src/Game/Deletion` | Deletes terrain and liquids for all players |
 
-`Game` depends on `Core`, never the other way around. A game update should only require changes in `src/Game`.
+### Rules for changes
+
+- Code style is in `.editorconfig` (the .NET defaults). Violations such as missing curly brackets fail the build.
+  `dotnet format ExcavationPlanner.csproj --severity error` fixes most of them.
+- Code that Unity or Harmony calls must not throw: use `Safely.Run`. Never use `Debug.LogError`, because the game sends
+  logged errors, including the savegame, to its developers.
+- Everything that changes the world goes through lockstep events or RPCs, and must only depend on the synced game state.
+- Do not ask the game for every single block. `BlockTypes` remembers the answers, `BlockSpans` reads eight blocks at a time.
 
 ## Tests
 
 | Command | Checks | Needs the game |
 | --- | --- | --- |
-| `dotnet test tests/ExcavationPlanner.Core.Tests` | The rules in `src/Core` | No |
+| `dotnet test tests/ExcavationPlanner.Core.Tests` | The rules in `src/Core`. Also runs on GitHub for every push. | No |
 | `dotnet test tests/ExcavationPlanner.Game.Tests` | Patched methods, private fields and constants still exist in the installed game | Yes |
 
 Run the game tests after every game update. They do not start the game, so check these by hand before a release:
@@ -60,7 +80,9 @@ Run the game tests after every game update. They do not start the game, so check
 12. Area delete (use a copy of the savegame): only visible with "Allow deleting". Terrain disappears chunk by chunk, no trees float,
     also in chunks far away. Lakes across several chunks disappear at once, with walls only around the area, not inside it.
 13. Close the panel: dragging moves the map again, and deposits can be clicked.
-14. Multiplayer: marks, deleted terrain, deleted liquids and walls appear for all players, without a desync.
+14. Mark a large area, then unmark a deposit inside it right away. No marks are left around the deposit.
+15. Leave the world and load another one: the popup and the area panel work, and nothing is selected.
+16. Multiplayer: marks, deleted terrain, deleted liquids and walls appear for all players, without a desync.
 
 ## Game versions
 
@@ -80,8 +102,8 @@ Official guides: <https://modkit.foundry-game.com/>
 ## Do not change after release
 
 - `identifier` in `modInfo.json`: the game would treat it as a different mod.
-- The class and field names in `src/Game/PitSettings.cs`: players would lose their settings.
-- The research identifier in `src/Game/ExcavationResearch.cs`: players would lose the finished research.
+- The class and field names in `src/Game/World/PitSettings.cs`: players would lose their settings.
+- The research identifier in `src/Game/World/ExcavationResearch.cs`: players would lose the finished research.
 
 ## License
 

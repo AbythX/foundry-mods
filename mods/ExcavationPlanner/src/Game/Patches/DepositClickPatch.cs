@@ -62,28 +62,20 @@ internal static class DepositClickPatch
         }
     }
 
-    private static void OnMarkerClicked(FastMapMarkers.MarkerEntry marker)
+    private static void OnMarkerClicked(FastMapMarkers.MarkerEntry marker) => Safely.Run("Opening the popup", () =>
     {
-        try
+        // The marker renderer ignores UI on top of it, so filter clicks on the popup and other panels.
+        if (marker == null || MapUi.IsBlockingPointer())
         {
-            // The marker renderer ignores UI on top of it, so filter clicks on the popup and other panels.
-            if (marker == null || DepositPopup.IsBlockingPointer())
-            {
-                return;
-            }
+            return;
+        }
 
-            MapMarkerSystem markers = GameRoot.World.Systems.Get<MapMarkerSystem>();
-            if (PrivateFields.ScannablesByBufferIndex(markers).TryGetValue(PrivateFields.BufferIndex(marker), out Scannable scannable))
-            {
-                DepositPopup.Show(DepositReader.Read(scannable));
-            }
-        }
-        catch (Exception ex)
+        MapMarkerSystem markers = GameRoot.World.Systems.Get<MapMarkerSystem>();
+        if (PrivateFields.ScannablesByBufferIndex(markers).TryGetValue(PrivateFields.BufferIndex(marker), out Scannable scannable))
         {
-            // Not LogError: the game sends logged errors, including the savegame, to its developers.
-            Debug.LogWarning("[ExcavationPlanner] Could not open popup: " + ex);
+            MapUi.ShowDeposit(DepositReader.Read(scannable));
         }
-    }
+    });
 
     /// <summary>Separate class, so that a field renamed by a game update only breaks the click.</summary>
     private static class PrivateFields
