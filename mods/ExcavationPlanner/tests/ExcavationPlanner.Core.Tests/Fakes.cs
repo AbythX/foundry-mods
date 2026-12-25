@@ -87,6 +87,8 @@ namespace ExcavationPlanner.Core.Tests
         public int OreVeinExtraDepth { get; set; }
         public bool DigToSurface { get; set; } = true;
         public int HeightAboveDeposit { get; set; } = 5;
+        public int MaxAreaChunks { get; set; } = 256;
+        public bool AllowDelete { get; set; } = true;
         public bool DeleteLiquids { get; set; }
         public bool BuildLiquidWalls { get; set; }
     }
@@ -114,11 +116,16 @@ namespace ExcavationPlanner.Core.Tests
 
         public List<BlockBox> Deleted { get; } = new();
 
-        public void DeleteTerrain(BlockBox box) => Deleted.Add(box);
+        public void DeleteTerrain(IReadOnlyList<BlockBox> boxes) => Deleted.AddRange(boxes);
 
         public List<(BlockBox Box, bool Walls)> DeletedLiquids { get; } = new();
 
         public void DeleteLiquids(BlockBox box, bool buildWalls) => DeletedLiquids.Add((box, buildWalls));
+
+        public List<(IReadOnlyList<ChunkPos> Chunks, int MinY, bool Walls)> DeletedAreaLiquids { get; } = new();
+
+        public void DeleteLiquids(IReadOnlyList<ChunkPos> chunks, int minY, bool buildWalls) =>
+            DeletedAreaLiquids.Add((chunks, minY, buildWalls));
     }
 
     internal static class Make

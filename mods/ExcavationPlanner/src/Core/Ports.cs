@@ -43,6 +43,12 @@ namespace ExcavationPlanner.Core
         int OreVeinExtraDepth { get; set; }
         bool DigToSurface { get; set; }
         int HeightAboveDeposit { get; set; }
+
+        /// <summary>How many chunks can be selected on the map.</summary>
+        int MaxAreaChunks { get; }
+
+        /// <summary>If this is off, nothing can be deleted and the popup does not offer it.</summary>
+        bool AllowDelete { get; }
         bool DeleteLiquids { get; set; }
         bool BuildLiquidWalls { get; set; }
     }
@@ -65,12 +71,17 @@ namespace ExcavationPlanner.Core
         /// <summary>True if a building touches the box. Trees and rocks do not count.</summary>
         bool HasBuildings(BlockBox box);
 
-        /// <summary>Starts to delete everything diggable in the box, and trees and rocks on it. Gives no items.</summary>
-        void DeleteTerrain(BlockBox box);
+        /// <summary>
+        /// Starts to delete everything diggable in the boxes, one after another, and trees and rocks on it. Gives no items.
+        /// </summary>
+        void DeleteTerrain(IReadOnlyList<BlockBox> boxes);
 
         /// <summary>
         /// Deletes all liquids in the box at once. The walls of <see cref="Core.LiquidWalls"/> keep the others out.
         /// </summary>
         void DeleteLiquids(BlockBox box, bool buildWalls);
+
+        /// <summary>Same for whole chunks, from the given height up to the top of the world.</summary>
+        void DeleteLiquids(IReadOnlyList<ChunkPos> chunks, int minY, bool buildWalls);
     }
 }

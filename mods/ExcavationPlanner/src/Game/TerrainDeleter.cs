@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using ExcavationPlanner.Core;
 using UnityEngine;
 
@@ -18,10 +19,20 @@ namespace ExcavationPlanner.Game
 
         private static readonly TerrainAdapter Terrain = new TerrainAdapter();
 
-        public static void Delete(BlockBox box)
+        /// <summary>One box after another. Stops when the world is closed.</summary>
+        public static void Delete(IReadOnlyList<BlockBox> boxes) =>
+            GameRoot.getSingleton().StartCoroutine(DeleteSections(Split(boxes).GetEnumerator()));
+
+        private static IEnumerable<BlockBox> Split(IReadOnlyList<BlockBox> boxes)
         {
-            DeleteDecor(box);
-            GameRoot.getSingleton().StartCoroutine(DeleteSections(PitSections.Split(Terrain, box).GetEnumerator()));
+            foreach (BlockBox box in boxes)
+            {
+                DeleteDecor(box);
+                foreach (BlockBox section in PitSections.Split(Terrain, box))
+                {
+                    yield return section;
+                }
+            }
         }
 
         /// <summary>
@@ -31,20 +42,31 @@ namespace ExcavationPlanner.Game
         public static void DeleteLiquids(BlockBox box, bool buildWalls) =>
             Rpc.Lockstep.Run(DeleteLiquidsRpc, ToVector(box.Min), ToVector(box.Max), buildWalls);
 
+        /// <summary>
+        /// All chunks in a single RPC, for the same reason. Sent as bytes, because the game cuts off spans of larger types.
+        /// </summary>
+        public static void DeleteLiquids(IReadOnlyList<ChunkPos> chunks, int minY, bool buildWalls)
+        {
+            var coordinates = new int[chunks.Count * 2];
+            for (int i = 0; i < chunks.Count; i++)
+            {
+                coordinates[2 * i] = chunks[i].X;
+                coordinates[2 * i + 1] = chunks[i].Z;
+            }
+            var bytes = new RPCSpan<byte>(MemoryMarshal.AsBytes(coordinates.AsSpan()).ToArray());
+            Rpc.Lockstep.Run(DeleteAreaLiquidsRpc, bytes, minY, buildWalls);
+        }
+
         private static Vector3Int ToVector(BlockPos pos) => new Vector3Int(pos.X, pos.Y, pos.Z);
 
-        /// <summary>Trees and rocks would float in the air. Only finds those close enough to be displayed.</summary>
+        /// <summary>Trees and rocks would float in the air.</summary>
         private static void DeleteDecor(BlockBox box)
         {
             // One block higher, because they stand on top of the ground.
-            var area = new AABB3D(box.Min.X, box.Min.Y, box.Min.Z, box.SizeX, box.SizeY + 1, box.SizeZ);
-            using StreamingSystem.QueryResult found = StreamingSystem.get().queryAABB3D(in area);
-            foreach (BuildableObjectGO building in found)
+            foreach (ulong entityId in EntityQuery.Find(
+                BlockBox.FromSize(box.Min, box.SizeX, box.SizeY + 1, box.SizeZ), isDecor: true))
             {
-                if (building.template.type == BuildableObjectTemplate.BuildableObjectType.WorldDecorMineAble)
-                {
-                    Rpc.Lockstep.Run(DeleteDecorRpc, building.relatedEntityId);
-                }
+                Rpc.Lockstep.Run(DeleteDecorRpc, entityId);
             }
         }
 
@@ -122,7 +144,8 @@ namespace ExcavationPlanner.Game
                 // In the same tick, so that nothing flows in before the walls are there.
                 if (buildWalls)
                 {
-                    BuildLiquidWalls(new BlockBox(new BlockPos(min.x, min.y, min.z), new BlockPos(max.x, max.y, max.z)));
+                    BuildLiquidWalls(LiquidWalls.Find(
+                        Terrain, new BlockBox(new BlockPos(min.x, min.y, min.z), new BlockPos(max.x, max.y, max.z))));
                 }
                 ChunkManager.getChunkCoordsFromWorldCoords(min.x, min.z, out int fromChunkX, out int fromChunkZ);
                 ChunkManager.getChunkCoordsFromWorldCoords(max.x, max.z, out int toChunkX, out int toChunkZ);
@@ -130,7 +153,7 @@ namespace ExcavationPlanner.Game
                 {
                     for (int chunkX = fromChunkX; chunkX <= toChunkX; chunkX++)
                     {
-                        DeleteLiquidsInChunk(chunkX, chunkZ, min, max);
+                        DeleteLiquidsInChunk(chunkX, chunkZ, min, max, LiquidWalls.Sides.All);
                     }
                 }
             }
@@ -140,9 +163,44 @@ namespace ExcavationPlanner.Game
             }
         }
 
-        private static void BuildLiquidWalls(BlockBox box)
+        /// <summary>The bytes are pairs of chunk coordinates, as sent by <see cref="DeleteLiquids(IReadOnlyList{ChunkPos}, int, bool)"/>.</summary>
+        [FoundryRPC]
+        private static void DeleteAreaLiquidsRpc(RPCSpan<byte> bytes, int minY, bool buildWalls)
         {
-            foreach (LiquidWalls.WallBlock wall in LiquidWalls.Find(Terrain, box))
+            try
+            {
+                var copy = new byte[bytes.Length];
+                for (int i = 0; i < copy.Length; i++)
+                {
+                    copy[i] = bytes[i];
+                }
+                ReadOnlySpan<int> coordinates = MemoryMarshal.Cast<byte, int>(copy);
+                var chunks = new List<ChunkPos>();
+                for (int i = 0; i + 1 < coordinates.Length; i += 2)
+                {
+                    chunks.Add(new ChunkPos(coordinates[i], coordinates[i + 1]));
+                }
+                if (buildWalls)
+                {
+                    BuildLiquidWalls(LiquidWalls.Find(Terrain, chunks, minY));
+                }
+                var selected = new HashSet<ChunkPos>(chunks);
+                foreach (ChunkPos chunk in chunks)
+                {
+                    BlockBox box = chunk.GetBox(Terrain, minY, Terrain.Height - 1);
+                    DeleteLiquidsInChunk(chunk.X, chunk.Z, ToVector(box.Min), ToVector(box.Max),
+                        LiquidWalls.GetOuterSides(chunk, selected));
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[ExcavationPlanner] Could not delete liquids: " + ex);
+            }
+        }
+
+        private static void BuildLiquidWalls(List<LiquidWalls.WallBlock> walls)
+        {
+            foreach (LiquidWalls.WallBlock wall in walls)
             {
                 BlockPos pos = wall.Pos;
                 if (!TryMakeRoom(pos))
@@ -166,10 +224,7 @@ namespace ExcavationPlanner.Game
             {
                 return true;
             }
-            BuildableEntity.BuildableEntityGeneralData data = default;
-            if (BuildingManager.buildingManager_getBuildableEntityGeneralData(entityId, ref data) == IOBool.iofalse
-                || ItemTemplateManager.getBuildableObjectTemplate(data.buildableObjectTemplateId)?.type
-                    != BuildableObjectTemplate.BuildableObjectType.WorldDecorMineAble)
+            if (EntityQuery.IsDecor(entityId) != true)
             {
                 return false;
             }
@@ -177,7 +232,9 @@ namespace ExcavationPlanner.Game
             return true;
         }
 
-        private static void DeleteLiquidsInChunk(int chunkX, int chunkZ, Vector3Int min, Vector3Int max)
+        /// <summary>Liquid can flow in from the outer sides of the box, and from above.</summary>
+        private static void DeleteLiquidsInChunk(
+            int chunkX, int chunkZ, Vector3Int min, Vector3Int max, LiquidWalls.Sides outerSides)
         {
             ReadOnlySpan<byte> blocks = Terrain.GetChunk(chunkX, chunkZ);
             ReadOnlySpan<byte> liquids = Terrain.GetLiquids(chunkX, chunkZ);
@@ -204,7 +261,11 @@ namespace ExcavationPlanner.Game
                         }
                         // The event also refreshes the chunk and wakes up the liquid around the block. That is slow, so
                         // it is only used once per chunk, and at the border, where liquid outside can flow in.
-                        bool isBorder = x == min.x || x == max.x || z == min.z || z == max.z || y == max.y;
+                        bool isBorder = y == max.y
+                            || (x == min.x && (outerSides & LiquidWalls.Sides.MinX) != 0)
+                            || (x == max.x && (outerSides & LiquidWalls.Sides.MaxX) != 0)
+                            || (z == min.z && (outerSides & LiquidWalls.Sides.MinZ) != 0)
+                            || (z == max.z && (outerSides & LiquidWalls.Sides.MaxZ) != 0);
                         if (isFirst || isBorder)
                         {
                             new SetLiquidCellEvent(x, y, z, LiquidChunk.CELL_CONTENTS_EMPTY, 0).processEvent();

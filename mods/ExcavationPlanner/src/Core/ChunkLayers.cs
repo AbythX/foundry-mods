@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 
 namespace ExcavationPlanner.Core
 {
@@ -9,11 +10,13 @@ namespace ExcavationPlanner.Core
     {
         private readonly int[] diggable;
         private readonly int[] tooHard;
+        private readonly int[] liquid;
 
         private ChunkLayers(int height)
         {
             diggable = new int[height];
             tooHard = new int[height];
+            liquid = new int[height];
         }
 
         /// <summary>Highest layer with something to dig, or -1 if there is none.</summary>
@@ -23,8 +26,11 @@ namespace ExcavationPlanner.Core
 
         public int CountTooHardAbove(int y) => CountAbove(tooHard, y);
 
+        /// <summary>Blocks with any amount of liquid. 0 if they were not counted.</summary>
+        public int CountLiquidAbove(int y) => CountAbove(liquid, y);
+
         /// <summary>Returns null if the chunk is not loaded.</summary>
-        public static ChunkLayers Scan(ITerrain terrain, ChunkPos chunk)
+        public static ChunkLayers Scan(ITerrain terrain, ChunkPos chunk, bool countLiquids = false)
         {
             ReadOnlySpan<byte> blocks = terrain.GetChunk(chunk.X, chunk.Z);
             if (blocks.IsEmpty)
@@ -36,8 +42,13 @@ namespace ExcavationPlanner.Core
             var blockCounts = new int[256];
             for (int y = 0; y < terrain.Height; y++)
             {
+                ReadOnlySpan<byte> layer = blocks.Slice(y * layerSize, layerSize);
+                if (IsEmpty(layer))
+                {
+                    continue; // Most layers are above the ground. This is much faster than counting them.
+                }
                 Array.Clear(blockCounts, 0, blockCounts.Length);
-                foreach (byte block in blocks.Slice(y * layerSize, layerSize))
+                foreach (byte block in layer)
                 {
                     blockCounts[block]++;
                 }
@@ -59,7 +70,27 @@ namespace ExcavationPlanner.Core
                     }
                 }
             }
+            ReadOnlySpan<byte> liquids = countLiquids ? terrain.GetLiquids(chunk.X, chunk.Z) : default;
+            for (int i = 0; i < liquids.Length; i++)
+            {
+                if (liquids[i] > 0 && blocks[i] == 0)
+                {
+                    layers.liquid[i / layerSize]++;
+                }
+            }
             return layers;
+        }
+
+        private static bool IsEmpty(ReadOnlySpan<byte> layer)
+        {
+            foreach (ulong eightBlocks in MemoryMarshal.Cast<byte, ulong>(layer))
+            {
+                if (eightBlocks != 0)
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         private static int CountAbove(int[] counts, int y)

@@ -14,13 +14,18 @@ namespace ExcavationPlanner.Game
     {
         private const float Width = 540f;
         private const float Offset = 12f;
+        private const float ButtonWidth = 92f;
 
         private static readonly IGame Game = new GameAdapter();
+        private static readonly IPitSettings Settings = new PitSettingsAdapter();
 
         private static GameObject openButton;
         private static GameObject panel;
         private static TextMeshProUGUI baselineValue;
         private static TextMeshProUGUI summary;
+        private static TextMeshProUGUI deleteLabel;
+        private static GameObject liquidsCheck;
+        private static GameObject wallsCheck;
         private static ChunkHighlight highlight;
         private static AreaInput input;
         private static AreaDialog dialog;
@@ -78,7 +83,7 @@ namespace ExcavationPlanner.Game
             DepositPopup.Hide();
             if (dialog == null)
             {
-                dialog = new AreaDialog(Game);
+                dialog = new AreaDialog(Game, Settings);
             }
             else
             {
@@ -99,7 +104,17 @@ namespace ExcavationPlanner.Game
             }
             baselineValue.text = dialog.BaselineY.ToString();
             summary.text = dialog.Summary;
+            deleteLabel.text = dialog.DeleteLabel;
+            deleteLabel.transform.parent.gameObject.SetActive(dialog.ShowDelete);
+            ShowCheckbox(liquidsCheck, dialog.ShowDelete, dialog.DeleteLiquids);
+            ShowCheckbox(wallsCheck, dialog.DeleteLiquids, dialog.BuildLiquidWalls);
             highlight.SetSelected(dialog.SelectedChunks);
+        }
+
+        private static void ShowCheckbox(GameObject check, bool isVisible, bool isChecked)
+        {
+            check.SetActive(isChecked);
+            check.transform.parent.parent.gameObject.SetActive(isVisible);
         }
 
         private static void Create(MapFrame map)
@@ -120,12 +135,15 @@ namespace ExcavationPlanner.Game
             RectTransform root = UiBuilder.CreatePanel("ExcavationPlannerArea", map, Width, bottomCenter);
             root.anchoredPosition = new Vector2(0f, Offset);
             baselineValue = ui.CreateStepper(root, "Baseline height (stays, all above is dug)", delta => dialog.ChangeBaseline(delta));
+            liquidsCheck = ui.CreateCheckbox(root, "Delete also removes liquids", () => dialog.ToggleDeleteLiquids());
+            wallsCheck = ui.CreateCheckbox(root, "Keep liquids out with walls", () => dialog.ToggleLiquidWalls());
             summary = ui.CreateText("Summary", root, 17f, TextAlignmentOptions.TopLeft);
             RectTransform actions = ui.CreateRow(root, null);
-            ui.CreateButton(actions, "Mark", 118f, UiBuilder.MarkColor, () => dialog.Mark());
-            ui.CreateButton(actions, "Unmark", 118f, UiBuilder.ButtonColor, () => dialog.Unmark());
-            ui.CreateButton(actions, "Clear", 118f, UiBuilder.ButtonColor, () => dialog.Clear());
-            ui.CreateButton(actions, "Close", 118f, UiBuilder.ButtonColor, Close);
+            ui.CreateButton(actions, "Mark", ButtonWidth, UiBuilder.MarkColor, () => dialog.Mark());
+            ui.CreateButton(actions, "Unmark", ButtonWidth, UiBuilder.ButtonColor, () => dialog.Unmark());
+            deleteLabel = ui.CreateDeleteButton(actions, 130f, () => dialog.Delete());
+            ui.CreateButton(actions, "Clear", ButtonWidth, UiBuilder.ButtonColor, () => dialog.Clear());
+            ui.CreateButton(actions, "Close", ButtonWidth, UiBuilder.ButtonColor, Close);
 
             highlight = ChunkHighlight.Create(map);
             input = AreaInput.Create(map.mapScrollManager, highlight);

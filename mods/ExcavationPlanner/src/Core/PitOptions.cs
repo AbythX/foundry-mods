@@ -50,7 +50,7 @@ namespace ExcavationPlanner.Core
             settings.DigToSurface,
             settings.HeightAboveDeposit,
             kind,
-            settings.DeleteLiquids,
+            settings.AllowDelete && settings.DeleteLiquids,
             settings.BuildLiquidWalls);
     }
 }

@@ -38,36 +38,25 @@ namespace ExcavationPlanner.Game
             }
         }
 
-        public unsafe bool HasBuildings(BlockBox box)
-        {
-            var area = new AABB3D(box.Min.X, box.Min.Y, box.Min.Z, box.SizeX, box.SizeY, box.SizeZ);
-            ulong* entityIds = StreamingSystem.buildingManager_queryAABB3D(area, out int count);
-            for (int i = 0; i < count; i++)
-            {
-                BuildableEntity.BuildableEntityGeneralData data = default;
-                if (BuildingManager.buildingManager_getBuildableEntityGeneralData(entityIds[i], ref data) == IOBool.iofalse)
-                {
-                    continue;
-                }
-                BuildableObjectTemplate template = ItemTemplateManager.getBuildableObjectTemplate(data.buildableObjectTemplateId);
-                if (template != null && template.type != BuildableObjectTemplate.BuildableObjectType.WorldDecorMineAble)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
+        public bool HasBuildings(BlockBox box) => EntityQuery.Find(box, isDecor: false).Count > 0;
 
-        public void DeleteTerrain(BlockBox box)
+        public void DeleteTerrain(IReadOnlyList<BlockBox> boxes)
         {
-            Debug.Log($"[ExcavationPlanner] Delete {box}");
-            TerrainDeleter.Delete(box);
+            Debug.Log($"[ExcavationPlanner] Delete {boxes.Count} boxes, starting with {boxes[0]}");
+            TerrainDeleter.Delete(boxes);
         }
 
         public void DeleteLiquids(BlockBox box, bool buildWalls)
         {
             Debug.Log($"[ExcavationPlanner] Delete liquids {box}{(buildWalls ? " with walls" : "")}");
             TerrainDeleter.DeleteLiquids(box, buildWalls);
+        }
+
+        public void DeleteLiquids(IReadOnlyList<ChunkPos> chunks, int minY, bool buildWalls)
+        {
+            Debug.Log($"[ExcavationPlanner] Delete liquids in {chunks.Count} chunks from height {minY}"
+                + (buildWalls ? " with walls" : ""));
+            TerrainDeleter.DeleteLiquids(chunks, minY, buildWalls);
         }
     }
 

@@ -19,6 +19,11 @@ namespace ExcavationPlanner.Game
         public static readonly Color MarkColor = new Color(0.16f, 0.45f, 0.27f, 1f);
         private static readonly Color PanelColor = new Color(0.08f, 0.09f, 0.11f, 0.97f);
 
+        private static readonly Color DeleteColor = new Color(0.55f, 0.18f, 0.15f, 1f);
+
+        /// <summary>An accidental double click must not confirm a deletion.</summary>
+        private const float MinSecondsToConfirm = 0.5f;
+
         private readonly TMP_FontAsset font;
         private readonly Action onClicked;
 
@@ -105,6 +110,21 @@ namespace ExcavationPlanner.Game
                 text.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             }
             return row;
+        }
+
+        /// <summary>Creates a button that ignores double clicks, and returns its label.</summary>
+        public TextMeshProUGUI CreateDeleteButton(Transform parent, float width, Action onClick)
+        {
+            float lastClick = float.MinValue;
+            return CreateButton(parent, "", width, DeleteColor, () =>
+            {
+                bool isDoubleClick = Time.unscaledTime - lastClick < MinSecondsToConfirm;
+                lastClick = Time.unscaledTime;
+                if (!isDoubleClick)
+                {
+                    onClick();
+                }
+            });
         }
 
         /// <summary>Creates a button and returns its label.</summary>

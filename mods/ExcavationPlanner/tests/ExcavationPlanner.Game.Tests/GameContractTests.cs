@@ -90,7 +90,7 @@ namespace ExcavationPlanner.Game.Tests
             cache.ProcessAssembly(typeof(TerrainDeleter).Assembly, typeof(TerrainDeleter).Assembly.GetTypes());
 
             Assert.Equal(
-                new[] { "DeleteBlocksRpc", "DeleteDecorRpc", "DeleteLiquidsRpc" },
+                new[] { "DeleteAreaLiquidsRpc", "DeleteBlocksRpc", "DeleteDecorRpc", "DeleteLiquidsRpc" },
                 cache.GetRPCMethodToIdDict().Keys.Select(method => method.Name).OrderBy(name => name, StringComparer.Ordinal));
         }
 
@@ -100,7 +100,7 @@ namespace ExcavationPlanner.Game.Tests
         {
             Assert.Equal("PitSettings", typeof(PitSettings).Name);
             Assert.Equal(
-                new[] { "deleteLiquids", "digToSurface", "extraDepth", "heightAboveOre", "liquidWalls", "margin", "reservoirExtraDepth", "veinExtraDepth" },
+                new[] { "allowDelete", "deleteLiquids", "digToSurface", "extraDepth", "heightAboveOre", "liquidWalls", "margin", "maxAreaChunks", "reservoirExtraDepth", "veinExtraDepth" },
                 typeof(PitSettings).GetFields().Select(field => field.Name).OrderBy(name => name, StringComparer.Ordinal));
         }
 

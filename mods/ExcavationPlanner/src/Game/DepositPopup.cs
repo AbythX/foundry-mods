@@ -11,11 +11,6 @@ namespace ExcavationPlanner.Game
     {
         private const float Width = 540f;
 
-        /// <summary>An accidental double click must not confirm the deletion.</summary>
-        private const float MinSecondsToConfirm = 0.5f;
-
-        private static readonly Color DeleteColor = new Color(0.55f, 0.18f, 0.15f, 1f);
-
         private static GameObject root;
         private static GameObject controls;
         private static GameObject heightRow;
@@ -25,7 +20,9 @@ namespace ExcavationPlanner.Game
         private static TextMeshProUGUI topValue;
         private static TextMeshProUGUI heightValue;
         private static TextMeshProUGUI deleteLabel;
+        private static GameObject deleteButton;
         private static GameObject liquidsCheck;
+        private static GameObject liquidsRow;
         private static GameObject wallsCheck;
         private static GameObject wallsRow;
         private static TextMeshProUGUI summary;
@@ -35,7 +32,6 @@ namespace ExcavationPlanner.Game
         private static MarkMemory memory;
         private static PitDialog dialog;
         private static int hiddenInFrame = -1;
-        private static float lastDeleteClick = float.MinValue;
 
         public static void Show(Deposit deposit)
         {
@@ -97,19 +93,11 @@ namespace ExcavationPlanner.Game
                 heightValue.text = content.HeightAboveDeposit.ToString();
                 heightRow.SetActive(content.ShowHeight);
                 liquidsCheck.SetActive(content.DeleteLiquids);
-                wallsRow.SetActive(content.DeleteLiquids);
+                deleteButton.SetActive(content.ShowDelete);
+                liquidsRow.SetActive(content.ShowDelete);
+                wallsRow.SetActive(content.ShowDelete && content.DeleteLiquids);
                 wallsCheck.SetActive(content.BuildLiquidWalls);
                 deleteLabel.text = content.DeleteLabel;
-            }
-        }
-
-        private static void OnDeleteClicked()
-        {
-            bool isDoubleClick = Time.unscaledTime - lastDeleteClick < MinSecondsToConfirm;
-            lastDeleteClick = Time.unscaledTime;
-            if (!isDoubleClick)
-            {
-                dialog.Delete();
             }
         }
 
@@ -137,13 +125,15 @@ namespace ExcavationPlanner.Game
             heightRow = heightValue.transform.parent.gameObject;
 
             liquidsCheck = ui.CreateCheckbox(settings, "Delete also removes liquids", () => dialog.ToggleDeleteLiquids());
+            liquidsRow = liquidsCheck.transform.parent.parent.gameObject;
             wallsCheck = ui.CreateCheckbox(settings, "Keep liquids out with walls", () => dialog.ToggleLiquidWalls());
             wallsRow = wallsCheck.transform.parent.parent.gameObject;
 
             RectTransform actions = ui.CreateRow(settings, null);
             ui.CreateButton(actions, "Mark", 150f, UiBuilder.MarkColor, () => dialog.Mark());
             ui.CreateButton(actions, "Unmark", 150f, UiBuilder.ButtonColor, () => dialog.Unmark());
-            deleteLabel = ui.CreateButton(actions, "", 150f, DeleteColor, OnDeleteClicked);
+            deleteLabel = ui.CreateDeleteButton(actions, 150f, () => dialog.Delete());
+            deleteButton = deleteLabel.transform.parent.gameObject;
 
             summary = ui.CreateText("Summary", panel, 17f, TextAlignmentOptions.TopLeft);
 

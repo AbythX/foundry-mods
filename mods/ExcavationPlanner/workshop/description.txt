@@ -1,4 +1,4 @@
-Click an ore patch, reservoir or ore vein on the map and mark the terrain around it for excavation. Your drones and construction ships do the rest. Or delete the terrain right away.
+Click an ore patch, reservoir or ore vein on the map and mark the terrain around it for excavation. Your drones and construction ships do the rest. Deleting the terrain right away can be turned on in the mod settings.
 
 [h2]Features[/h2]
 [list]
@@ -7,7 +7,7 @@ Click an ore patch, reservoir or ore vein on the map and mark the terrain around
 [*]Shows the pit size and the number of blocks to dig before you mark
 [*]Select many chunks on the map and level them down to a baseline height
 [*]Unmark an area with one click
-[*]Optional: delete the terrain instead, with its own button and a confirmation
+[*]Optional, off by default: delete the terrain instead, with its own button and a confirmation
 [*]Remembers your last settings
 [/list]
 
@@ -22,12 +22,12 @@ Click an ore patch, reservoir or ore vein on the map and mark the terrain around
 [h2]Good to know[/h2]
 [list]
 [*]Mark only marks terrain, nothing is dug until your drones do it. It also marks natural ground under and around buildings.
-[*]Delete removes the terrain for good, and trees and rocks on it. You get no items. Ore, reservoirs, ore veins, buildings and blocks above your mining level stay.
+[*]Delete only appears after you turn on [b]Allow deleting[/b] in the mod settings. It removes the terrain for good, and trees and rocks on it. You get no items. Ore, reservoirs, ore veins, buildings and blocks above your mining level stay.
 [*]Liquids stay too, unless you tick the box to delete them. If a lake is larger than the pit, the rest can flow back in.
 [*]A second box keeps liquids out: it builds walls of natural ground just outside the pit, only where liquid touches it. Buildings standing there leave a gap.
 [*]The pit of an ore vein reaches from the bottom of the world to the top. Use a negative extra depth to end it higher. The vein itself stays. The popup tells you if deep rock is too hard for your mining level.
 [*]Unmark removes all marks in the selected area, including marks you made by hand. It also clears what you marked around the same deposit since you loaded the game, even if you changed the settings.
-[*]Select area: the baseline is the highest layer that stays. Holes below it are not filled. You can select up to 256 chunks (32 x 32 blocks each) at once. Unmark removes all marks in the selected chunks, at any height.
+[*]Select area: the baseline is the highest layer that stays. Holes below it are not filled. You can select up to 256 chunks (32 x 32 blocks each) at once, or up to 4096 if you raise the limit in the mod settings. The game stores 256 KB per marked chunk, so very large areas need a lot of memory and make the savegame larger until they are dug. Unmark removes all marks in the selected chunks, at any height. Delete works here too if it is turned on. It goes chunk by chunk, which can take several minutes, and stops if you leave the world.
 [*]Only loaded terrain can be marked or deleted. The popup warns you if parts of the area are too far away.
 [*]Multiplayer: the server and all players need the mod.
 [/list]

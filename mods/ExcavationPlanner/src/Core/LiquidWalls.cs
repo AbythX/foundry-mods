@@ -9,6 +9,18 @@ namespace ExcavationPlanner.Core
     /// </summary>
     internal static class LiquidWalls
     {
+        /// <summary>Sides of a box.</summary>
+        [Flags]
+        public enum Sides
+        {
+            None = 0,
+            MinX = 1,
+            MaxX = 2,
+            MinZ = 4,
+            MaxZ = 8,
+            All = MinX | MaxX | MinZ | MaxZ,
+        }
+
         public readonly struct WallBlock
         {
             public readonly BlockPos Pos;
@@ -29,8 +41,46 @@ namespace ExcavationPlanner.Core
         public static List<WallBlock> Find(ITerrain terrain, BlockBox box)
         {
             var walls = new List<WallBlock>();
+            AddWalls(terrain, box, Sides.All, walls, new bool?[256]);
+            return FillMissingGround(walls);
+        }
+
+        /// <summary>
+        /// Same for whole chunks, from the given height up to the top of the world. Only at the outer edge, so there are
+        /// no walls between the chunks.
+        /// </summary>
+        public static List<WallBlock> Find(ITerrain terrain, IReadOnlyCollection<ChunkPos> chunks, int minY)
+        {
+            var selected = new HashSet<ChunkPos>(chunks);
+            var walls = new List<WallBlock>();
             var isDiggable = new bool?[256];
-            byte anyGround = 0;
+            foreach (ChunkPos chunk in chunks)
+            {
+                Sides sides = GetOuterSides(chunk, selected);
+                if (sides != Sides.None)
+                {
+                    AddWalls(terrain, chunk.GetBox(terrain, minY, terrain.Height - 1), sides, walls, isDiggable);
+                }
+            }
+            // A block in an inner corner touches two chunks.
+            var known = new HashSet<(int, int, int)>();
+            walls.RemoveAll(wall => !known.Add((wall.Pos.X, wall.Pos.Y, wall.Pos.Z)));
+            return FillMissingGround(walls);
+        }
+
+        /// <summary>The sides without a selected neighbor.</summary>
+        public static Sides GetOuterSides(ChunkPos chunk, ICollection<ChunkPos> selected)
+        {
+            Sides sides = Sides.None;
+            if (!selected.Contains(new ChunkPos(chunk.X - 1, chunk.Z))) sides |= Sides.MinX;
+            if (!selected.Contains(new ChunkPos(chunk.X + 1, chunk.Z))) sides |= Sides.MaxX;
+            if (!selected.Contains(new ChunkPos(chunk.X, chunk.Z - 1))) sides |= Sides.MinZ;
+            if (!selected.Contains(new ChunkPos(chunk.X, chunk.Z + 1))) sides |= Sides.MaxZ;
+            return sides;
+        }
+
+        private static void AddWalls(ITerrain terrain, BlockBox box, Sides sides, List<WallBlock> walls, bool?[] isDiggable)
+        {
             int size = terrain.ChunkSize;
             int minX = box.Min.X - 1, maxX = box.Max.X + 1;
             int minZ = box.Min.Z - 1, maxZ = box.Max.Z + 1;
@@ -57,6 +107,11 @@ namespace ExcavationPlanner.Core
                             {
                                 continue; // Corners do not touch the pit.
                             }
+                            if ((x == minX && (sides & Sides.MinX) == 0) || (x == maxX && (sides & Sides.MaxX) == 0)
+                                || (z == minZ && (sides & Sides.MinZ) == 0) || (z == maxZ && (sides & Sides.MaxZ) == 0))
+                            {
+                                continue;
+                            }
                             // Beside the pit over its whole height, otherwise only the layer on top of it.
                             bool isSide = isBesideX || isBesideZ;
                             int fromY = isSide ? box.Min.Y : box.Max.Y + 1;
@@ -69,18 +124,13 @@ namespace ExcavationPlanner.Core
                                 {
                                     continue;
                                 }
-                                byte ground = FindGroundBelow(terrain, blocks, index, isDiggable);
-                                if (anyGround == 0)
-                                {
-                                    anyGround = ground;
-                                }
-                                walls.Add(new WallBlock(new BlockPos(x, y, z), ground));
+                                walls.Add(new WallBlock(
+                                    new BlockPos(x, y, z), FindGroundBelow(terrain, blocks, index, isDiggable)));
                             }
                         }
                     }
                 }
             }
-            return FillMissingGround(walls, anyGround);
         }
 
         /// <summary>Returns 0 if there is only air, or blocks that could not be removed again.</summary>
@@ -99,8 +149,9 @@ namespace ExcavationPlanner.Core
         }
 
         /// <summary>Uses the ground of another wall block. Without any known ground there are no walls.</summary>
-        private static List<WallBlock> FillMissingGround(List<WallBlock> walls, byte anyGround)
+        private static List<WallBlock> FillMissingGround(List<WallBlock> walls)
         {
+            byte anyGround = walls.Find(wall => wall.Ground != 0).Ground;
             if (anyGround == 0)
             {
                 return new List<WallBlock>();

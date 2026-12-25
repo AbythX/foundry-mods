@@ -34,6 +34,13 @@ namespace ExcavationPlanner.Game
         [ModSettingRange(0, PitOptions.MaxHeightAboveDeposit)]
         public static ModSetting<int> heightAboveOre = 5;
 
+        [ModSettingTitle("Select area: maximum number of chunks (32 x 32 chunks are 1024, each marked chunk needs 256 KB)")]
+        [ModSettingRange(ChunkSelection.LowestLimit, ChunkSelection.HighestLimit)]
+        public static ModSetting<int> maxAreaChunks = ChunkSelection.DefaultLimit;
+
+        [ModSettingTitle("Allow deleting (shows the Delete button and its options, gives no items)")]
+        public static ModSetting<bool> allowDelete = false;
+
         [ModSettingTitle("Delete also removes liquids")]
         public static ModSetting<bool> deleteLiquids = false;
 
@@ -79,6 +86,10 @@ namespace ExcavationPlanner.Game
             get => PitSettings.heightAboveOre.value;
             set => PitSettings.heightAboveOre.value = value;
         }
+
+        public int MaxAreaChunks => PitSettings.maxAreaChunks.value;
+
+        public bool AllowDelete => PitSettings.allowDelete.value;
 
         public bool DeleteLiquids
         {

@@ -1,0 +1,38 @@
+using System.Collections.Generic;
+using ExcavationPlanner.Core;
+
+namespace ExcavationPlanner.Game
+{
+    /// <summary>Finds buildings, trees and rocks, also those too far away to be displayed.</summary>
+    internal static class EntityQuery
+    {
+        /// <summary>Returns the entity IDs of trees and rocks, or of everything else.</summary>
+        public static unsafe List<ulong> Find(BlockBox box, bool isDecor)
+        {
+            var area = new AABB3D(box.Min.X, box.Min.Y, box.Min.Z, box.SizeX, box.SizeY, box.SizeZ);
+            ulong* results = StreamingSystem.buildingManager_queryAABB3D(area, out int count);
+            // Copied first, because the game owns the buffer.
+            var entityIds = new List<ulong>(count);
+            for (int i = 0; i < count; i++)
+            {
+                entityIds.Add(results[i]);
+            }
+            entityIds.RemoveAll(entityId => IsDecor(entityId) != isDecor);
+            return entityIds;
+        }
+
+        /// <summary>Returns null if the entity is unknown.</summary>
+        public static bool? IsDecor(ulong entityId)
+        {
+            BuildableEntity.BuildableEntityGeneralData data = default;
+            if (BuildingManager.buildingManager_getBuildableEntityGeneralData(entityId, ref data) == IOBool.iofalse)
+            {
+                return null;
+            }
+            BuildableObjectTemplate template = ItemTemplateManager.getBuildableObjectTemplate(data.buildableObjectTemplateId);
+            return template == null
+                ? (bool?)null
+                : template.type == BuildableObjectTemplate.BuildableObjectType.WorldDecorMineAble;
+        }
+    }
+}

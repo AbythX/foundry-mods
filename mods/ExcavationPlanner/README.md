@@ -49,7 +49,7 @@ Run the game tests after every game update. They do not start the game, so check
    Mark again and reload the savegame: the popup no longer mentions a larger area.
 4. Click a map panel that covers a marker. The popup stays closed.
 5. The research appears after Construction Industry and unlocks the popup.
-6. Delete (use a copy of the savegame): nothing happens before the second click. Ore, veins and buildings stay, trees do not float.
+6. Delete (use a copy of the savegame): with "Allow deleting" off in the mod settings, the button and its checkboxes are hidden. With it on, nothing happens before the second click. Ore, veins and buildings stay, trees do not float.
 7. Ore vein: the pit reaches the bottom of the world. Without the mining level for deep rock, the popup warns about it.
 8. Delete with liquids: a pond inside the pit disappears, also above the ground. Without the checkbox it stays.
 9. Walls: a pit at the edge of a lake stays dry, also with a fixed height below the lake. A machine in the way stays intact.
@@ -57,8 +57,10 @@ Run the game tests after every game update. They do not start the game, so check
     the cursor at every zoom level. The highlight follows the map, and dragging or clicking the panel selects nothing.
 11. Area marks: the baseline starts at the ground below the player and stays, everything above is marked. Unmark removes all of it,
     also right after Mark. A large area causes no long freeze. Buildings above the baseline and unloaded chunks cause warnings.
-12. Close the panel: dragging moves the map again, and deposits can be clicked.
-13. Multiplayer: marks, deleted terrain, deleted liquids and walls appear for all players, without a desync.
+12. Area delete (use a copy of the savegame): only visible with "Allow deleting". Terrain disappears chunk by chunk, no trees float,
+    also in chunks far away. Lakes across several chunks disappear at once, with walls only around the area, not inside it.
+13. Close the panel: dragging moves the map again, and deposits can be clicked.
+14. Multiplayer: marks, deleted terrain, deleted liquids and walls appear for all players, without a desync.
 
 ## Game versions
 

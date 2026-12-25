@@ -4,3 +4,4 @@ dist/
 .vs/
 .idea/
 Local.props
+*.DotSettings.user

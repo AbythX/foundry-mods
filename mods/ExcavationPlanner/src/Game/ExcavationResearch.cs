@@ -53,7 +53,7 @@ namespace ExcavationPlanner.Game
             research.identifier = Identifier;
             research.name = PitDialog.ResearchName;
             research.originalName = PitDialog.ResearchName;
-            research.description = "Plan excavations from the map: select an ore patch, reservoir or ore vein to mark the surrounding terrain for your drones, or to delete it.";
+            research.description = "Plan excavations from the map: select an ore patch, reservoir or ore vein to mark the surrounding terrain for your drones.";
             research.icon_identifier = "mining_controller_rt";
             research.flags = 0;
             research.list_researchDependencies_str = new List<string> { ParentIdentifier };

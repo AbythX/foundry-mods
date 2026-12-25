@@ -11,7 +11,9 @@ namespace ExcavationPlanner.Core.Tests
 
         public AreaDialogTests() => game.Terrain.LoadAll(surfaceY: 100);
 
-        private AreaDialog Open() => new(game);
+        private readonly FakeSettings settings = new();
+
+        private AreaDialog Open() => new(game, settings);
 
         private static ChunkPos At(int x, int z) => new(x, z);
 
@@ -61,6 +63,63 @@ namespace ExcavationPlanner.Core.Tests
 
             Assert.Equal(256, dialog.SelectedChunks.Count());
             Assert.Contains("up to 256 chunks", dialog.Summary);
+        }
+
+        [Fact]
+        public void TheLimitCanBeRaised()
+        {
+            settings.MaxAreaChunks = 1024;
+            AreaDialog dialog = Open();
+
+            dialog.Add(At(0, 0), At(31, 31));
+            Assert.Equal(1024, dialog.SelectedChunks.Count());
+
+            dialog.Toggle(At(32, 0));
+            Assert.Equal(1024, dialog.SelectedChunks.Count());
+            Assert.Contains($"up to {1024:N0} chunks. The mod settings can raise this.", dialog.Summary);
+        }
+
+        [Theory]
+        [InlineData(1000000, 4096)]
+        [InlineData(-5, 16)]
+        public void TheLimitHasARange(int setting, int expected)
+        {
+            settings.MaxAreaChunks = setting;
+            AreaDialog dialog = Open();
+
+            dialog.Add(At(0, 0), At(expected - 1, 0));
+            Assert.Equal(expected, dialog.SelectedChunks.Count());
+
+            dialog.Add(At(0, 1), At(0, 1));
+            Assert.Equal(expected, dialog.SelectedChunks.Count());
+        }
+
+        [Fact]
+        public void ALowerLimitKeepsTheSelection()
+        {
+            AreaDialog dialog = Open();
+            dialog.Add(At(0, 0), At(9, 9));
+            settings.MaxAreaChunks = 16;
+
+            dialog.Add(At(0, 0), At(1, 1));
+
+            Assert.Equal(100, dialog.SelectedChunks.Count());
+            Assert.DoesNotContain("too much", dialog.Summary);
+        }
+
+        [Fact]
+        public void BuildingWarningFollowsTheBaseline()
+        {
+            game.Building = new BlockPos(5, 54, 5);
+            AreaDialog dialog = Open();
+            dialog.Add(At(0, 0), At(0, 0));
+            Assert.Contains("with buildings", dialog.Summary);
+
+            dialog.ChangeBaseline(5);
+            Assert.DoesNotContain("with buildings", dialog.Summary);
+
+            dialog.ChangeBaseline(-5);
+            Assert.Contains("with buildings", dialog.Summary);
         }
 
         [Fact]
@@ -212,6 +271,112 @@ namespace ExcavationPlanner.Core.Tests
             dialog.Add(At(0, 0), At(1, 0));
 
             Assert.Equal(isWarning, dialog.Summary.Contains("1 chunk with buildings above the baseline"));
+        }
+
+        [Fact]
+        public void DeletingIsHiddenAndBlockedUnlessAllowed()
+        {
+            game.Terrain.SetLiquid(3, 110, 3, 255);
+            settings.DeleteLiquids = settings.BuildLiquidWalls = true;
+            settings.AllowDelete = false;
+            AreaDialog dialog = Open();
+            dialog.Add(At(0, 0), At(0, 0));
+
+            dialog.Delete();
+            dialog.Delete();
+
+            Assert.False(dialog.ShowDelete || dialog.DeleteLiquids || dialog.BuildLiquidWalls);
+            Assert.DoesNotContain("iquid", dialog.Summary);
+            Assert.Empty(game.Deleted);
+            Assert.Empty(game.DeletedAreaLiquids);
+        }
+
+        [Fact]
+        public void DeleteNeedsASecondClickAndDeletesWhatMarkWouldMark()
+        {
+            AreaDialog dialog = Open();
+            dialog.Add(At(-1, 0), At(0, 0));
+
+            dialog.Delete();
+            Assert.Empty(game.Deleted);
+            Assert.Equal("Really delete?", dialog.DeleteLabel);
+            Assert.Contains($"This deletes {2 * 50 * Layer:N0} blocks", dialog.Summary);
+
+            dialog.Delete();
+            Assert.Equal(new[] { Make.Box(-32, 51, 0, -1, 100, 31), Make.Box(0, 51, 0, 31, 100, 31) }, game.Deleted);
+            Assert.Empty(game.DeletedAreaLiquids);
+            Assert.Equal("Delete", dialog.DeleteLabel);
+        }
+
+        [Fact]
+        public void EverythingElseCancelsTheConfirmation()
+        {
+            AreaDialog dialog = Open();
+            dialog.Add(At(0, 0), At(1, 0));
+            var others = new System.Action[]
+            {
+                dialog.Mark, dialog.Unmark, dialog.Open, dialog.ToggleDeleteLiquids, dialog.ToggleLiquidWalls,
+                () => dialog.ChangeBaseline(1), () => dialog.Add(At(2, 0), At(2, 0)), () => dialog.Remove(At(2, 0), At(2, 0)),
+                () => dialog.Toggle(At(3, 0)),
+            };
+
+            foreach (System.Action other in others)
+            {
+                dialog.Delete();
+                other();
+                Assert.Equal("Delete", dialog.DeleteLabel);
+            }
+
+            Assert.Empty(game.Deleted);
+        }
+
+        [Fact]
+        public void NothingToDelete()
+        {
+            AreaDialog dialog = Open();
+            dialog.Delete();
+            dialog.Delete();
+
+            Assert.Empty(game.Deleted);
+            Assert.Equal("Delete", dialog.DeleteLabel);
+        }
+
+        [Fact]
+        public void LiquidsAreCountedAboveTheBaselineAndDeletedInLoadedChunks()
+        {
+            game.Terrain.SetLiquid(3, 110, 3, 255);
+            game.Terrain.SetLiquid(3, 111, 3, 1);
+            game.Terrain.Set(3, 40, 3, FakeTerrain.Air);
+            game.Terrain.SetLiquid(3, 40, 3, 255);
+            AreaDialog dialog = Open();
+            dialog.Add(At(0, 0), At(0, 0));
+            dialog.Add(At(5, 0), At(5, 0));
+            Assert.DoesNotContain("Liquid", dialog.Summary);
+
+            dialog.ToggleDeleteLiquids();
+            Assert.Contains("Liquid to delete: 2 blocks", dialog.Summary);
+            dialog.Delete();
+            dialog.Delete();
+
+            var (chunks, minY, walls) = Assert.Single(game.DeletedAreaLiquids);
+            Assert.Equal(new[] { At(0, 0) }, chunks);
+            Assert.Equal((51, false), (minY, walls));
+        }
+
+        [Fact]
+        public void WallsAreRequestedIfLiquidTouchesTheArea()
+        {
+            game.Terrain.SetLiquid(0, 101, 3, 255); // Next to chunk -1, 0
+            settings.DeleteLiquids = true;
+            AreaDialog dialog = Open();
+            dialog.Add(At(-1, 0), At(-1, 0));
+
+            dialog.ToggleLiquidWalls();
+            Assert.Contains("Walls to keep liquids out: 1 blocks", dialog.Summary);
+            dialog.Delete();
+            dialog.Delete();
+
+            Assert.True(Assert.Single(game.DeletedAreaLiquids).Walls);
         }
     }
 }

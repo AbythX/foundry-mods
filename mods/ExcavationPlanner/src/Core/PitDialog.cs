@@ -24,6 +24,9 @@ namespace ExcavationPlanner.Core
             public string TopLabel;
             public bool ShowHeight;
             public int HeightAboveDeposit;
+
+            /// <summary>Shows everything about deleting: the button and its checkboxes.</summary>
+            public bool ShowDelete;
             public bool DeleteLiquids;
 
             /// <summary>Only shown if <see cref="DeleteLiquids"/> is set.</summary>
@@ -136,6 +139,12 @@ namespace ExcavationPlanner.Core
         {
             bool isConfirmed = isDeletePending;
             UpdatePlan();
+            // The setting may have changed while the popup was open.
+            if (!settings.AllowDelete)
+            {
+                UpdateContent(null);
+                return;
+            }
             if (plan == null || (plan.Terrain.DiggableBlocks == 0 && plan.Terrain.LiquidBlocks == 0))
             {
                 UpdateContent(Colorize("Nothing to delete here.", WarningColor));
@@ -157,7 +166,7 @@ namespace ExcavationPlanner.Core
             }
             if (plan.Terrain.DiggableBlocks > 0)
             {
-                game.DeleteTerrain(plan.Box);
+                game.DeleteTerrain(new[] { plan.Box });
             }
             UpdateContent(Colorize("Deleting. This can take a while.", SuccessColor));
         }
@@ -198,6 +207,7 @@ namespace ExcavationPlanner.Core
                 TopLabel = options.DigToSurface ? "Up to the surface" : "Fixed height",
                 ShowHeight = !options.DigToSurface,
                 HeightAboveDeposit = options.HeightAboveDeposit,
+                ShowDelete = settings.AllowDelete,
                 DeleteLiquids = options.DeleteLiquids,
                 BuildLiquidWalls = options.BuildLiquidWalls,
                 DeleteLabel = isDeletePending ? "Really delete?" : "Delete",

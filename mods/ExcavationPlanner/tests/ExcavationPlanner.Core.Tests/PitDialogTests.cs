@@ -29,6 +29,38 @@ namespace ExcavationPlanner.Core.Tests
         }
 
         [Fact]
+        public void DeletingIsHiddenAndBlockedUnlessAllowed()
+        {
+            game.Terrain.SetLiquid(3, 110, 3, 5);
+            settings.DeleteLiquids = settings.BuildLiquidWalls = true;
+            settings.AllowDelete = false;
+
+            PitDialog dialog = Open();
+            dialog.Delete();
+            dialog.Delete();
+
+            Assert.False(dialog.Content.ShowDelete);
+            Assert.False(dialog.Content.DeleteLiquids);
+            Assert.DoesNotContain("iquid", dialog.Content.Summary);
+            Assert.Empty(game.Deleted);
+            Assert.Empty(game.DeletedLiquids);
+        }
+
+        [Fact]
+        public void DisallowingWhileConfirmingDeletesNothing()
+        {
+            PitDialog dialog = Open();
+            Assert.True(dialog.Content.ShowDelete);
+            dialog.Delete();
+            settings.AllowDelete = false;
+
+            dialog.Delete();
+
+            Assert.False(dialog.Content.ShowDelete);
+            Assert.Empty(game.Deleted);
+        }
+
+        [Fact]
         public void OutOfReachShowsAHintAndSendsNothing()
         {
             Deposit deposit = Make.Deposit();

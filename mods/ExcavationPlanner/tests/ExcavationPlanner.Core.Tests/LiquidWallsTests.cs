@@ -93,5 +93,23 @@ namespace ExcavationPlanner.Core.Tests
 
             Assert.Empty(LiquidWalls.Find(terrain, Pit));
         }
+
+        [Fact]
+        public void NoWallsBetweenSelectedChunks()
+        {
+            AddLake(); // Only in chunk 0, 0
+            terrain.Load(-1, 0, surfaceY: 10).Load(0, -1, surfaceY: 10).Load(-1, -1, surfaceY: 10);
+
+            // The lake is inside the area.
+            Assert.Empty(LiquidWalls.Find(terrain, new[] { new ChunkPos(0, 0), new ChunkPos(-1, 0) }, 8));
+
+            // One side, 32 blocks wide and 10 high.
+            Assert.Equal(32 * 10, LiquidWalls.Find(terrain, new[] { new ChunkPos(-1, 0) }, 8).Count);
+
+            // Two sides around an inner corner. The corner block belongs to both, but is only built once.
+            var walls = LiquidWalls.Find(
+                terrain, new[] { new ChunkPos(-1, 0), new ChunkPos(0, -1), new ChunkPos(-1, -1) }, 8);
+            Assert.Equal((32 + 32 - 1) * 10, walls.Count);
+        }
     }
 }
