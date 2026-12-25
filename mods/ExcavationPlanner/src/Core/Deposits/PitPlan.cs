@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 using ExcavationPlanner.Core.Liquids;
 using ExcavationPlanner.Core.Terrain;
@@ -18,15 +19,21 @@ internal sealed class PitPlan
     /// </summary>
     public BlockBox FullBox { get; }
 
+    /// <summary>
+    /// <see cref="Box"/>, or only its parts that can be deleted if it reaches the edge of the explored terrain.
+    /// </summary>
+    public IReadOnlyList<BlockBox> BoxesToDelete { get; }
+
     public TerrainScan.Result Terrain { get; }
 
     /// <summary>Number of blocks needed to keep liquids out, 0 if that is turned off.</summary>
     public int WallBlocks { get; }
 
-    private PitPlan(BlockBox box, BlockBox fullBox, TerrainScan.Result terrain, int wallBlocks)
+    private PitPlan(BlockBox box, BlockBox fullBox, IReadOnlyList<BlockBox> boxesToDelete, TerrainScan.Result terrain, int wallBlocks)
     {
         Box = box;
         FullBox = fullBox;
+        BoxesToDelete = boxesToDelete;
         Terrain = terrain;
         WallBlocks = wallBlocks;
     }
@@ -53,6 +60,10 @@ internal sealed class PitPlan
         }
 
         int wallBlocks = options.BuildLiquidWalls ? LiquidWalls.Find(terrain, fullBox).Count : 0;
-        return new PitPlan(new BlockBox(min, max), fullBox, scan, wallBlocks);
+        var box = new BlockBox(min, max);
+        IReadOnlyList<BlockBox> boxesToDelete = scan.EdgeChunks == 0
+            ? new List<BlockBox> { box }
+            : WorldEdge.GetInnerChunks(terrain, box).ConvertAll(chunk => ChunkGrid.Clip(box, chunk, terrain));
+        return new PitPlan(box, fullBox, boxesToDelete, scan, wallBlocks);
     }
 }

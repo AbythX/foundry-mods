@@ -101,7 +101,7 @@ public class TerrainScanTests
     [Fact]
     public void CountsLiquidsInAirOnlyOnRequest()
     {
-        _terrain.Load(0, 0, surfaceY: 10);
+        _terrain.LoadAll(surfaceY: 10);
         _terrain.SetLiquid(1, 11, 1, 255);
         _terrain.SetLiquid(2, 11, 1, 1);
         _terrain.SetLiquid(3, 10, 1, 255); // Inside a solid block

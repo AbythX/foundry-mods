@@ -31,7 +31,7 @@ internal sealed class DeleteArea
             return DeleteOutcome.NotAllowed;
         }
 
-        if (totals.BoxesToDig.Count == 0 && totals.LiquidBlocks == 0)
+        if (totals.BoxesToDelete.Count == 0 && totals.LiquidBlocks == 0)
         {
             return DeleteOutcome.NothingToDelete;
         }
@@ -44,12 +44,12 @@ internal sealed class DeleteArea
         // First, so that they do not flow into the new pit.
         if (totals.LiquidBlocks > 0 || totals.WallBlocks > 0)
         {
-            _game.DeleteLiquids(totals.LoadedChunks, _planArea.BaselineY + 1, buildWalls: totals.WallBlocks > 0);
+            _game.DeleteLiquids(totals.ChunksToDelete, _planArea.BaselineY + 1, buildWalls: totals.WallBlocks > 0);
         }
 
-        if (totals.BoxesToDig.Count > 0)
+        if (totals.BoxesToDelete.Count > 0)
         {
-            _game.DeleteTerrain(totals.BoxesToDig);
+            _game.DeleteTerrain(totals.BoxesToDelete);
         }
 
         return DeleteOutcome.Started;

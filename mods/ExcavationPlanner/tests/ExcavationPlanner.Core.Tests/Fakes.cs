@@ -24,6 +24,8 @@ internal sealed class FakeTerrain : ITerrain
     public int ChunkSize => 32;
     public int Height => 256;
 
+    public bool Exists(int chunkX, int chunkZ) => _chunks.ContainsKey((chunkX, chunkZ));
+
     public ReadOnlySpan<byte> GetChunk(int chunkX, int chunkZ) =>
         _chunks.TryGetValue((chunkX, chunkZ), out byte[] blocks) ? blocks : default(ReadOnlySpan<byte>);
 

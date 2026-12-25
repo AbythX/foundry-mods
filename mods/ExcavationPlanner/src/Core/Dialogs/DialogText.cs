@@ -45,6 +45,18 @@ internal static class DialogText
         return text;
     }
 
+    /// <summary>
+    /// Warning about chunks next to unexplored terrain, see <see cref="Terrain.WorldEdge"/>, starting with a line break.
+    /// Empty if there are none.
+    /// </summary>
+    public static string DescribeEdge(int edgeChunks, bool allowDelete) => edgeChunks == 0
+        ? ""
+        : "\n" + Warning(FormatChunks(edgeChunks) + (edgeChunks == 1 ? " touches" : " touch")
+            + " unexplored terrain, even if only at a corner. Digging there can crash the game"
+            + (allowDelete ? ", so Delete skips " + (edgeChunks == 1 ? "it" : "them") : "") + ". Explore further first.");
+
+    public static string FormatChunks(int count) => count == 1 ? "1 chunk" : $"{count:N0} chunks";
+
     private static string FormatBlocks(int count) => count == 1 ? "1 block" : $"{count:N0} blocks";
 
     private static string Colorize(string text, string color) => $"<color={color}>{text}</color>";

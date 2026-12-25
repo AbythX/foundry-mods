@@ -129,13 +129,13 @@ internal sealed class AreaDialog
     {
         bool isMarked = _markArea.Execute(_selection, out AreaScan.Totals totals);
         string status = isMarked
-            ? DialogText.Success($"Marking {FormatChunks(totals.BoxesToDig.Count)}, one after another.")
+            ? DialogText.Success($"Marking {DialogText.FormatChunks(totals.BoxesToDig.Count)}, one after another.")
             : DialogText.Warning("Nothing to mark here.");
         UpdateContent(status, totals);
     }
 
     public void Unmark() => UpdateContent(_unmarkArea.Execute(_selection)
-        ? DialogText.Success($"Removing all marks from {FormatChunks(_selection.Count)}.")
+        ? DialogText.Success($"Removing all marks from {DialogText.FormatChunks(_selection.Count)}.")
         : DialogText.Warning("Nothing is selected."));
 
     /// <summary>The first call asks for confirmation, the second one deletes.</summary>
@@ -150,7 +150,7 @@ internal sealed class AreaDialog
         {
             DeleteOutcome.NothingToDelete => DialogText.Warning("Nothing to delete here."),
             DeleteOutcome.NeedsConfirmation => DialogText.ConfirmDelete(
-                totals.DiggableBlocks, totals.LiquidBlocks, totals.WallBlocks, "area"),
+                totals.DeletableBlocks, totals.LiquidBlocks, totals.WallBlocks, "area"),
             DeleteOutcome.Started => DialogText.Success(
                 "Deleting, chunk by chunk. This can take several minutes and stops if you leave the world."),
             _ => null,
@@ -182,25 +182,23 @@ internal sealed class AreaDialog
 
     private string FormatSummary(AreaScan.Totals totals)
     {
-        string text = $"Selected: {FormatChunks(_selection.Count)}\nBlocks to dig: {totals.DiggableBlocks:N0}"
+        string text = $"Selected: {DialogText.FormatChunks(_selection.Count)}\nBlocks to dig: {totals.DiggableBlocks:N0}"
             + DialogText.DescribeObstacles(
                 totals.TooHardBlocks, totals.LiquidBlocks, totals.WallBlocks, _planArea.BuildsWalls, "area");
 
         if (totals.ChunksWithBuildings > 0)
         {
-            text += "\n" + DialogText.Warning($"{FormatChunks(totals.ChunksWithBuildings)} with buildings above the "
+            text += "\n" + DialogText.Warning($"{DialogText.FormatChunks(totals.ChunksWithBuildings)} with buildings above the "
                 + "baseline. The buildings stay, but the ground below them is dug.");
         }
 
         if (totals.UnloadedChunks > 0)
         {
             text += "\n" + DialogText.Warning(
-                FormatChunks(totals.UnloadedChunks) + (totals.UnloadedChunks == 1 ? " is" : " are")
+                DialogText.FormatChunks(totals.UnloadedChunks) + (totals.UnloadedChunks == 1 ? " is" : " are")
                 + " not loaded and will be skipped. Move closer first.");
         }
 
-        return text;
+        return text + DialogText.DescribeEdge(totals.EdgeChunks, _settings.AllowDelete);
     }
-
-    private static string FormatChunks(int count) => count == 1 ? "1 chunk" : $"{count:N0} chunks";
 }

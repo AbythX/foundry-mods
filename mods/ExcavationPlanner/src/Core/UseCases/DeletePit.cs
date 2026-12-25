@@ -31,7 +31,7 @@ internal sealed class DeletePit
             return DeleteOutcome.NotAllowed;
         }
 
-        if (plan == null || (plan.Terrain.DiggableBlocks == 0 && plan.Terrain.LiquidBlocks == 0))
+        if (plan == null || (plan.Terrain.DeletableBlocks == 0 && plan.Terrain.LiquidBlocks == 0))
         {
             return DeleteOutcome.NothingToDelete;
         }
@@ -47,9 +47,9 @@ internal sealed class DeletePit
             _game.DeleteLiquids(plan.FullBox, buildWalls: plan.WallBlocks > 0);
         }
 
-        if (plan.Terrain.DiggableBlocks > 0)
+        if (plan.Terrain.DeletableBlocks > 0)
         {
-            _game.DeleteTerrain(new[] { plan.Box });
+            _game.DeleteTerrain(plan.BoxesToDelete);
         }
 
         return DeleteOutcome.Started;

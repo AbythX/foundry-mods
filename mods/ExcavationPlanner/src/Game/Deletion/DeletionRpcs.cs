@@ -53,7 +53,7 @@ internal static class DeletionRpcs
     private static void DeleteBlocksRpc(Vector3Int min, Vector3Int max) => Safely.Run("Deleting a section", () =>
     {
         ChunkManager.getChunkCoordsFromWorldCoords(min.x, min.z, out int chunkX, out int chunkZ);
-        if (Terrain.GetChunk(chunkX, chunkZ).IsEmpty)
+        if (Terrain.GetChunk(chunkX, chunkZ).IsEmpty || WorldEdge.IsAtEdge(Terrain, new ChunkPos(chunkX, chunkZ)))
         {
             return;
         }
@@ -104,9 +104,11 @@ internal static class DeletionRpcs
                 LiquidRemover.BuildWalls(LiquidWalls.Find(Terrain, box));
             }
 
-            foreach (ChunkPos chunk in ChunkGrid.GetChunks(box, Terrain.ChunkSize))
+            List<ChunkPos> chunks = WorldEdge.GetInnerChunks(Terrain, box);
+            foreach (ChunkPos chunk in chunks)
             {
-                LiquidRemover.Delete(Terrain, chunk, box, LiquidWalls.Sides.All);
+                BlockBox part = ChunkGrid.Clip(box, chunk, Terrain);
+                LiquidRemover.Delete(Terrain, chunk, part, LiquidWalls.GetOuterSides(chunk, chunks));
             }
         });
 
@@ -116,6 +118,7 @@ internal static class DeletionRpcs
         Safely.Run("Deleting liquids", () =>
         {
             List<ChunkPos> chunks = ReadChunks(bytes);
+            chunks.RemoveAll(chunk => WorldEdge.IsAtEdge(Terrain, chunk));
             if (buildWalls)
             {
                 LiquidRemover.BuildWalls(LiquidWalls.Find(Terrain, chunks, minY));

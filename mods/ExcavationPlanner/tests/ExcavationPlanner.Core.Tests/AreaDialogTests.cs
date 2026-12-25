@@ -408,4 +408,74 @@ public class AreaDialogTests
 
         Assert.Equal(2, Assert.Single(_game.SentAreas).Boxes.Count);
     }
+
+    // Regression: the game crashed when terrain next to an unexplored chunk was deleted.
+    [Fact]
+    public void ChunksNextToUnexploredTerrainAreMarkedButNotDeleted()
+    {
+        AreaDialog dialog = Open();
+        dialog.Add(At(3, 0), At(4, 0)); // Chunk 5 does not exist
+        Assert.Contains("1 chunk touches unexplored terrain", dialog.Content.Summary);
+        Assert.Contains("Delete skips it", dialog.Content.Summary);
+
+        dialog.Delete();
+        Assert.Contains($"This deletes {50 * Layer:N0} blocks", dialog.Content.Summary);
+        dialog.Delete();
+        Assert.Equal(Make.Box(96, 51, 0, 127, 100, 31), Assert.Single(_game.Deleted));
+
+        dialog.Mark();
+        Assert.Equal(2, Assert.Single(_game.SentAreas).Boxes.Count);
+    }
+
+    [Fact]
+    public void OnlyChunksNextToUnexploredTerrainDeleteNothing()
+    {
+        AreaDialog dialog = Open();
+        dialog.Add(At(4, 3), At(4, 4));
+
+        dialog.Delete();
+        dialog.Delete();
+
+        Assert.Contains("2 chunks touch unexplored terrain", dialog.Content.Summary);
+        Assert.Contains("Nothing to delete", dialog.Content.Summary);
+        Assert.Empty(_game.Deleted);
+    }
+
+    [Fact]
+    public void LiquidsNextToUnexploredTerrainStay()
+    {
+        _settings.DeleteLiquids = _settings.BuildLiquidWalls = true;
+        _game.Terrain.UnloadAll();
+        _game.Terrain.Load(0, 0, surfaceY: 100);
+        _game.Terrain.SetLiquid(3, 110, 3, 255);
+        AreaDialog dialog = Open();
+        dialog.Add(At(0, 0), At(0, 0));
+
+        dialog.Delete();
+        dialog.Delete();
+
+        Assert.DoesNotContain("Liquid to delete", dialog.Content.Summary);
+        Assert.Empty(_game.DeletedAreaLiquids);
+    }
+
+    [Fact]
+    public void WarnsAboutUnexploredTerrainOnlyWhileItIsThere()
+    {
+        _settings.AllowDelete = false;
+        AreaDialog dialog = Open();
+        dialog.Add(At(3, 0), At(3, 0));
+        Assert.DoesNotContain("unexplored", dialog.Content.Summary);
+
+        dialog.Add(At(4, 0), At(4, 0));
+        Assert.Contains("unexplored", dialog.Content.Summary);
+        Assert.DoesNotContain("Delete skips", dialog.Content.Summary);
+
+        for (int z = -1; z <= 1; z++)
+        {
+            _game.Terrain.Load(5, z, surfaceY: 100);
+        }
+
+        dialog.Open();
+        Assert.DoesNotContain("unexplored", dialog.Content.Summary);
+    }
 }

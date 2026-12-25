@@ -66,6 +66,8 @@ only require changes in `src/Game`.
 - Code that Unity or Harmony calls must not throw: use `Safely.Run`. Never use `Debug.LogError`, because the game sends
   logged errors, including the savegame, to its developers.
 - Everything that changes the world goes through lockstep events or RPCs, and must only depend on the synced game state.
+- Never change blocks or liquids in chunks next to unexplored terrain: the game crashes. `WorldEdge` finds them. Check it in
+  the RPC too.
 - Do not ask the game for every single block. `BlockTypes` remembers the answers, `BlockSpans` reads eight blocks at a time.
 
 ## Tests
@@ -100,7 +102,9 @@ Run the game tests after every game update. They do not start the game, so check
 13. Close the panel: dragging moves the map again, and deposits can be clicked.
 14. Mark a large area, then unmark a deposit inside it right away. No marks are left around the deposit.
 15. Leave the world and load another one: the popup and the area panel work, and nothing is selected.
-16. Multiplayer: marks, deleted terrain, deleted liquids and walls appear for all players, without a desync.
+16. Edge of the explored map (use a copy of the savegame): select chunks next to unexplored terrain, also one that only
+    touches it at a corner. The panel warns about them, and Delete skips them without a crash, with and without liquids and walls.
+17. Multiplayer: marks, deleted terrain, deleted liquids and walls appear for all players, without a desync.
 
 ## Game versions
 

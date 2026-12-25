@@ -11,7 +11,7 @@ public class LiquidWallsTests
 {
     private static readonly BlockBox Pit = Make.Box(5, 8, 5, 9, 15, 9);
 
-    private readonly FakeTerrain _terrain = new FakeTerrain().Load(0, 0, surfaceY: 10);
+    private readonly FakeTerrain _terrain = new FakeTerrain().LoadAll(surfaceY: 10);
 
     /// <summary>Fills layers 11 to 20 of the whole chunk.</summary>
     private void AddLake()
@@ -100,10 +100,34 @@ public class LiquidWallsTests
     }
 
     [Fact]
+    public void ChunksAtTheEdgeAreWalledOff()
+    {
+        AddLake(); // Only in chunk 0, 0
+        BlockBox pit = Make.Box(-5, 8, 5, 4, 15, 9);
+        int count = LiquidWalls.Find(_terrain, pit).Count;
+
+        // Two sides of 5 blocks and one end of 5 blocks, 5 layers of water, and the lid.
+        Assert.Equal((5 + 5 + 5) * 5 + 5 * 5, count);
+
+        // Now chunk 0, 0 is at the edge and stays, so its water needs a wall towards the rest of the pit.
+        _terrain.UnloadAll();
+        for (int x = -2; x <= 0; x++)
+        {
+            for (int z = -1; z <= 1; z++)
+            {
+                _terrain.Load(x, z, surfaceY: 10);
+            }
+        }
+
+        var walls = LiquidWalls.Find(_terrain, pit);
+        Assert.Equal(5 * 5, walls.Count);
+        Assert.All(walls, wall => Assert.Equal(0, wall.Pos.X));
+    }
+
+    [Fact]
     public void NoWallsBetweenSelectedChunks()
     {
         AddLake(); // Only in chunk 0, 0
-        _terrain.Load(-1, 0, surfaceY: 10).Load(0, -1, surfaceY: 10).Load(-1, -1, surfaceY: 10);
 
         // The lake is inside the area.
         Assert.Empty(LiquidWalls.Find(_terrain, new[] { new ChunkPos(0, 0), new ChunkPos(-1, 0) }, 8));
@@ -120,7 +144,6 @@ public class LiquidWallsTests
     [Fact]
     public void AreaOnlyReadsLiquidsNextToItsOuterSides()
     {
-        _terrain.LoadAll(surfaceY: 10);
         var chunks = new System.Collections.Generic.List<ChunkPos>();
         for (int x = -2; x <= 2; x++)
         {

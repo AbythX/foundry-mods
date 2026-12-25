@@ -575,4 +575,20 @@ public class PitDialogTests
 
         Assert.Equal(100, Assert.Single(_game.Sent).Box.Max.Y);
     }
+
+    // Regression: the game crashed when terrain next to an unexplored chunk was deleted.
+    [Fact]
+    public void OnlyThePartAwayFromUnexploredTerrainIsDeleted()
+    {
+        Deposit deposit = Make.Deposit();
+        deposit.Box = Make.Box(123, 20, 10, 132, 24, 19); // The pit reaches from chunk 3 into chunk 4, and 5 does not exist
+        PitDialog dialog = Open(deposit);
+        Assert.Contains("1 chunk touches unexplored terrain", dialog.Content.Summary);
+
+        dialog.Delete();
+        Assert.Contains($"deletes {10 * 20 * 81:N0} blocks", dialog.Content.Summary);
+        dialog.Delete();
+
+        Assert.Equal(Make.Box(118, 20, 5, 127, 100, 24), Assert.Single(_game.Deleted));
+    }
 }

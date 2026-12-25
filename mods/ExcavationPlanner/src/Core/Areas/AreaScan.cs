@@ -22,6 +22,8 @@ internal sealed class AreaScan
     /// <summary>Whether there are buildings above the current baseline.</summary>
     private readonly Dictionary<ChunkPos, bool> _buildings = new Dictionary<ChunkPos, bool>();
 
+    private readonly Dictionary<ChunkPos, bool> _edges = new Dictionary<ChunkPos, bool>();
+
     private BlockTypes _types;
     private bool _countLiquids;
 
@@ -38,6 +40,7 @@ internal sealed class AreaScan
     {
         _layers.Clear();
         _buildings.Clear();
+        _edges.Clear();
         _types = new BlockTypes(_game.Terrain);
         _countLiquids = countLiquids;
     }
@@ -80,6 +83,16 @@ internal sealed class AreaScan
         return found;
     }
 
+    private bool IsAtEdge(ChunkPos chunk)
+    {
+        if (!_edges.TryGetValue(chunk, out bool found))
+        {
+            _edges[chunk] = found = WorldEdge.IsAtEdge(_game.Terrain, chunk);
+        }
+
+        return found;
+    }
+
     /// <summary>Adds up all chunks, and collects what can be dug.</summary>
     public Totals GetTotals(IReadOnlyList<ChunkPos> chunks, bool buildWalls)
     {
@@ -93,13 +106,29 @@ internal sealed class AreaScan
                 continue;
             }
 
-            totals.LoadedChunks.Add(chunk);
-            totals.DiggableBlocks += layers.CountDiggableAbove(BaselineY);
+            int diggableBlocks = layers.CountDiggableAbove(BaselineY);
+            bool isAtEdge = IsAtEdge(chunk);
+            if (isAtEdge)
+            {
+                totals.EdgeChunks++;
+            }
+            else
+            {
+                totals.ChunksToDelete.Add(chunk);
+                totals.DeletableBlocks += diggableBlocks;
+                totals.LiquidBlocks += layers.CountLiquidAbove(BaselineY);
+            }
+
+            totals.DiggableBlocks += diggableBlocks;
             totals.TooHardBlocks += layers.CountTooHardAbove(BaselineY);
-            totals.LiquidBlocks += layers.CountLiquidAbove(BaselineY);
             if (layers.HighestDiggableY > BaselineY)
             {
-                totals.BoxesToDig.Add(chunk.GetBox(_game.Terrain, BaselineY + 1, layers.HighestDiggableY));
+                BlockBox box = chunk.GetBox(_game.Terrain, BaselineY + 1, layers.HighestDiggableY);
+                totals.BoxesToDig.Add(box);
+                if (!isAtEdge)
+                {
+                    totals.BoxesToDelete.Add(box);
+                }
             }
 
             if (LosesGroundBelowBuildings(chunk))
@@ -109,7 +138,7 @@ internal sealed class AreaScan
         }
 
         totals.WallBlocks = buildWalls
-            ? LiquidWalls.Find(_game.Terrain, totals.LoadedChunks, BaselineY + 1).Count
+            ? LiquidWalls.Find(_game.Terrain, totals.ChunksToDelete, BaselineY + 1).Count
             : 0;
         return totals;
     }
@@ -118,15 +147,26 @@ internal sealed class AreaScan
     public sealed class Totals
     {
         public int DiggableBlocks;
+
+        /// <summary>The part of <see cref="DiggableBlocks"/> that is not in <see cref="EdgeChunks"/>.</summary>
+        public int DeletableBlocks;
         public int TooHardBlocks;
+
+        /// <summary>Without those in <see cref="EdgeChunks"/>.</summary>
         public int LiquidBlocks;
         public int WallBlocks;
         public int UnloadedChunks;
         public int ChunksWithBuildings;
 
-        public readonly List<ChunkPos> LoadedChunks = new List<ChunkPos>();
+        /// <summary>Chunks where nothing can be deleted, see <see cref="WorldEdge"/>.</summary>
+        public int EdgeChunks;
+
+        public readonly List<ChunkPos> ChunksToDelete = new List<ChunkPos>();
 
         /// <summary>One box per chunk with something to dig.</summary>
         public readonly List<BlockBox> BoxesToDig = new List<BlockBox>();
+
+        /// <summary>The same without <see cref="EdgeChunks"/>.</summary>
+        public readonly List<BlockBox> BoxesToDelete = new List<BlockBox>();
     }
 }

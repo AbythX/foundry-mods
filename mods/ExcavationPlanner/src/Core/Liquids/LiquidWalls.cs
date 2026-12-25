@@ -38,31 +38,31 @@ internal static class LiquidWalls
     }
 
     /// <summary>
-    /// The walls are outside the box. The result only depends on the terrain, so it is the same for all players.
+    /// The walls are outside the box, or between it and its chunks at the <see cref="WorldEdge"/>, which are left out.
+    /// The result only depends on the terrain, so it is the same for all players.
     /// </summary>
     public static List<WallBlock> Find(ITerrain terrain, BlockBox box)
     {
-        var walls = new List<WallBlock>();
-        AddWalls(terrain, new BlockTypes(terrain), box, Sides.All, walls);
-        return FillMissingGround(walls);
+        List<ChunkPos> chunks = WorldEdge.GetInnerChunks(terrain, box);
+        return Find(terrain, chunks, chunk => ChunkGrid.Clip(box, chunk, terrain));
     }
 
     /// <summary>
     /// Same for whole chunks, from the given height up to the top of the world. Only at the outer edge, so there are
-    /// no walls between the chunks.
+    /// no walls between the chunks. None of them may be at the <see cref="WorldEdge"/>.
     /// </summary>
-    public static List<WallBlock> Find(ITerrain terrain, IReadOnlyCollection<ChunkPos> chunks, int minY)
+    public static List<WallBlock> Find(ITerrain terrain, IReadOnlyCollection<ChunkPos> chunks, int minY) =>
+        Find(terrain, chunks, chunk => chunk.GetBox(terrain, minY, terrain.Height - 1));
+
+    private static List<WallBlock> Find(
+        ITerrain terrain, IReadOnlyCollection<ChunkPos> chunks, Func<ChunkPos, BlockBox> getPart)
     {
         var selected = new HashSet<ChunkPos>(chunks);
         var walls = new List<WallBlock>();
         var types = new BlockTypes(terrain);
         foreach (ChunkPos chunk in chunks)
         {
-            Sides sides = GetOuterSides(chunk, selected);
-            if (sides != Sides.None)
-            {
-                AddWalls(terrain, types, chunk.GetBox(terrain, minY, terrain.Height - 1), sides, walls);
-            }
+            AddWalls(terrain, types, getPart(chunk), GetOuterSides(chunk, selected), walls);
         }
 
         // A block in an inner corner touches two chunks.

@@ -10,23 +10,32 @@ internal static class TerrainScan
         /// <summary>Blocks the game would accept for marking.</summary>
         public int DiggableBlocks;
 
+        /// <summary>The part of <see cref="DiggableBlocks"/> that is not in <see cref="EdgeChunks"/>.</summary>
+        public int DeletableBlocks;
+
         /// <summary>Blocks that need a higher mining level.</summary>
         public int TooHardBlocks;
 
         /// <summary>Highest block that is not part of a building, or -1 if there is none.</summary>
         public int HighestBlock;
 
-        /// <summary>Blocks with any amount of liquid. Only counted on request.</summary>
+        /// <summary>
+        /// Blocks with any amount of liquid, without those in <see cref="EdgeChunks"/>. Only counted on request.
+        /// </summary>
         public int LiquidBlocks;
 
         public int LoadedChunks;
         public int TotalChunks;
+
+        /// <summary>Loaded chunks where nothing can be deleted, see <see cref="WorldEdge"/>.</summary>
+        public int EdgeChunks;
     }
 
     public static Result Scan(ITerrain terrain, BlockBox box, bool countLiquids = false)
     {
         var types = new BlockTypes(terrain);
-        var counts = new int[256];
+        var innerCounts = new int[256];
+        var edgeCounts = new int[256];
         var result = new Result { HighestBlock = -1 };
 
         foreach (ChunkPos chunk in ChunkGrid.GetChunks(box, terrain.ChunkSize))
@@ -39,7 +48,10 @@ internal static class TerrainScan
             }
 
             result.LoadedChunks++;
-            ReadOnlySpan<byte> liquids = countLiquids ? terrain.GetLiquids(chunk.X, chunk.Z) : default;
+            bool isAtEdge = WorldEdge.IsAtEdge(terrain, chunk);
+            result.EdgeChunks += isAtEdge ? 1 : 0;
+            int[] counts = isAtEdge ? edgeCounts : innerCounts;
+            ReadOnlySpan<byte> liquids = countLiquids && !isAtEdge ? terrain.GetLiquids(chunk.X, chunk.Z) : default;
             BlockBox part = ChunkGrid.Clip(box, chunk, terrain);
 
             for (int y = part.Min.Y; y <= part.Max.Y; y++)
@@ -60,15 +72,21 @@ internal static class TerrainScan
             result.HighestBlock = FindHighestBlock(blocks, part, chunk, terrain.ChunkSize, types, result.HighestBlock);
         }
 
-        for (int block = 1; block < counts.Length; block++)
+        for (int block = 1; block < innerCounts.Length; block++)
         {
-            if (counts[block] == 0)
+            int count = innerCounts[block] + edgeCounts[block];
+            if (count == 0)
             {
                 continue;
             }
 
-            result.DiggableBlocks += types.IsDiggable((byte)block) ? counts[block] : 0;
-            result.TooHardBlocks += types.IsTooHard((byte)block) ? counts[block] : 0;
+            if (types.IsDiggable((byte)block))
+            {
+                result.DiggableBlocks += count;
+                result.DeletableBlocks += innerCounts[block];
+            }
+
+            result.TooHardBlocks += types.IsTooHard((byte)block) ? count : 0;
         }
 
         return result;

@@ -11,6 +11,9 @@ internal interface ITerrain
     /// <summary>Height of the world in blocks.</summary>
     int Height { get; }
 
+    /// <summary>False if the chunk is still unexplored.</summary>
+    bool Exists(int chunkX, int chunkZ);
+
     /// <summary>
     /// Blocks of a chunk, ordered by x, then z, then y (x + z * ChunkSize + y * ChunkSize²).
     /// Empty if the chunk is not loaded.

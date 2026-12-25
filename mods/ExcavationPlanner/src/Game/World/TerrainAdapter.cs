@@ -10,6 +10,10 @@ internal sealed unsafe class TerrainAdapter : ITerrain
 
     public int Height => Chunk.CHUNKSIZE_Y;
 
+    /// <summary>The game asks the same before it reads the terrain for its liquids.</summary>
+    public bool Exists(int chunkX, int chunkZ) =>
+        LiquidSystem.LiquidSystem_doesTerrainChunkExist(ChunkManager.calculateChunkIdx(chunkX, chunkZ)) == IOBool.iotrue;
+
     public ReadOnlySpan<byte> GetChunk(int chunkX, int chunkZ)
     {
         byte* blocks = ChunkManager.chunkManager_getTerrainPtr(ChunkManager.calculateChunkIdx(chunkX, chunkZ));

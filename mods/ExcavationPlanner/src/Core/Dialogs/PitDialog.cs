@@ -153,7 +153,7 @@ internal sealed class PitDialog
         {
             DeleteOutcome.NothingToDelete => DialogText.Warning("Nothing to delete here."),
             DeleteOutcome.NeedsConfirmation => DialogText.ConfirmDelete(
-                _plan.Terrain.DiggableBlocks, _plan.Terrain.LiquidBlocks, _plan.WallBlocks, "pit"),
+                _plan.Terrain.DeletableBlocks, _plan.Terrain.LiquidBlocks, _plan.WallBlocks, "pit"),
             DeleteOutcome.Started => DialogText.Success("Deleting. This can take a while."),
             _ => null,
         };
@@ -252,6 +252,8 @@ internal sealed class PitDialog
                 $"Only {terrain.LoadedChunks} of {terrain.TotalChunks} chunks are loaded. "
                 + "The rest will be skipped, so move closer first.");
         }
+
+        text += DialogText.DescribeEdge(terrain.EdgeChunks, _settings.AllowDelete);
 
         if (_memory.GetOutside(_deposit.Id, _plan.FullBox).Count > 0)
         {
