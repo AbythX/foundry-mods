@@ -24,6 +24,10 @@ internal static class ChunkGrid
         }
     }
 
+    /// <summary>The chunk of the block, and the ones next to it if the block is at their border.</summary>
+    public static IEnumerable<ChunkPos> GetChunksAround(BlockPos pos, int chunkSize) => GetChunks(
+        new BlockBox(new BlockPos(pos.X - 1, pos.Y, pos.Z - 1), new BlockPos(pos.X + 1, pos.Y, pos.Z + 1)), chunkSize);
+
     /// <summary>The part of the box inside the chunk and the world. Empty if they do not touch.</summary>
     public static BlockBox Clip(BlockBox box, ChunkPos chunk, ITerrain terrain)
     {

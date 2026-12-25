@@ -12,6 +12,7 @@ internal static class LiquidRemover
 {
     public static void BuildWalls(List<LiquidWalls.WallBlock> walls)
     {
+        var changedChunks = new HashSet<ChunkPos>();
         foreach (LiquidWalls.WallBlock wall in walls)
         {
             BlockPos pos = wall.Pos;
@@ -23,6 +24,15 @@ internal static class LiquidRemover
             Empty(pos.X, pos.Y, pos.Z);
             ChunkManager.getChunkIdxAndTerrainArrayIdxFromWorldCoords(pos.X, pos.Y, pos.Z, out ulong chunkId, out uint index);
             ChunkManager.chunks_addTerrainBlock(chunkId, index, wall.Ground);
+            changedChunks.UnionWith(ChunkGrid.GetChunksAround(pos, Chunk.CHUNKSIZE_XZ));
+        }
+
+        // Unlike removing blocks, adding them does not refresh what the player sees. Without this, the walls stay
+        // invisible until something else changes in the chunk.
+        foreach (ChunkPos chunk in changedChunks)
+        {
+            ChunkManager.flagChunkVisualsAsDirty(
+                ChunkManager.calculateChunkIdx(chunk.X, chunk.Z), refreshMesh: true, refreshLighting: true);
         }
     }
 
