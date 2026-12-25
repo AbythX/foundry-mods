@@ -1,0 +1,24 @@
+Copy blast furnaces, hot air stoves, fluid tanks and other modular buildings with the blueprint tool of the game. Without this mod, the tool skips them.
+
+[b]Only the base is copied.[/b] After it is built, configure the modules by hand and start the construction as usual.
+
+[h2]Tested game versions[/h2]
+[list]
+[*][b]0.6.0.29665[/b] (Update 5, Steam beta branch [b]experimental_update5[/b])
+[/list]
+Older game versions may not load the mod. Newer ones should, but are not tested until they are listed here.
+
+[h2]How to use[/h2]
+[olist]
+[*]Select the building with the blueprint tool, alone or together with everything around it.
+[*]Copy and paste as usual. Rotating and saving to the library work too.
+[*]When the base is built, open it, configure the modules and start the construction.
+[/olist]
+
+[h2]Good to know[/h2]
+[list]
+[*]The preview only shows and reserves the space of the base. Leave room for the modules, otherwise you cannot build them.
+[*]Tested with blast furnaces, hot air stoves and fluid tanks. The other modular buildings use the same rule, but are not tested one by one.
+[*]Multiplayer is not tested. The mod only changes what you can select, so other players should not need it.
+[*]There are no settings and no research.
+[/list]

@@ -3,7 +3,7 @@
   "displayName": "Blueprint Modular Bases",
   "description": "Blueprints can include the base of modular buildings, such as blast furnaces, hot air stoves and fluid tanks. Only the base is copied: configure the modules by hand after it is built.",
   "modType": "Client",
-  "thumbnail": "",
+  "thumbnail": "thumbnail.png",
   "assetBundles": [],
   "assemblies": [
     "BlueprintModularBases.dll"

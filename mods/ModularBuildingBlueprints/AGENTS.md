@@ -101,8 +101,8 @@ Do not add an interface, a layer or an option for something that might be needed
 ## This project
 
 Blueprint Modular Bases is a prototype with a single patch, `src/SelectModularBasesPatch.cs`. That is enough for now:
-there is no `Core`, no `Safely` and there are no tests yet. For an example of the full structure, see
-[Excavation Planner](https://github.com/AbythX/foundry-excavation-planner).
+there is no `Core` and no `Safely`, and the patch catches exceptions itself. The game tests check the patched method. For
+an example of the full structure, see [Excavation Planner](https://github.com/AbythX/foundry-excavation-planner).
 
 - When a second game class is added, move the patch to `src/Game/Patches`.
 - Blueprints only include the base of a modular building. The player configures the modules by hand.

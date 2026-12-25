@@ -10,6 +10,8 @@
     <RootNamespace>BlueprintModularBases</RootNamespace>
     <Version>0.1.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- The tests are a separate project. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
 
     <!-- Oldest game version this build is loaded on. The game picks the newest matching version folder. -->
     <MinGameVersion>0.6.0.29665</MinGameVersion>
@@ -25,15 +27,19 @@
     <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="BlueprintModularBases.Game.Tests" />
+  </ItemGroup>
+
   <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(ManagedDir)\Main.dll')"
            Text="FOUNDRY not found in '$(GameDir)'. Set GameDir in Local.props, see README.md." />
   </Target>
 
-  <!-- Creates the mod folder: dotnet build -c Release -t:Package -->
+  <!-- Creates the folder contents for the Steam Workshop: dotnet build -c Release -t:Package -->
   <Target Name="Package" DependsOnTargets="Build">
     <RemoveDir Directories="$(PackageDir)" />
-    <Copy SourceFiles="$(TargetPath);modInfo.json" DestinationFolder="$(PackageDir)\$(VersionFolder)" />
+    <Copy SourceFiles="$(TargetPath);modInfo.json;thumbnail.png" DestinationFolder="$(PackageDir)\$(VersionFolder)" />
     <WriteLinesToFile File="$(PackageDir)\$(VersionFolder)\version.txt" Lines="$(MinGameVersion)" Overwrite="true" />
     <Message Importance="high" Text="Packaged to $(PackageDir)" />
   </Target>
