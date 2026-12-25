@@ -116,7 +116,7 @@ internal sealed class PitDialog
             return;
         }
 
-        _game.SetMiningArea(_plan.Box, true);
+        _game.SetMiningAreas(new[] { _plan.Box }, true);
         _memory.Remember(_deposit.Id, _plan.Box);
         UpdateContent(Colorize("Marked for excavation.", SuccessColor));
     }
@@ -126,12 +126,7 @@ internal sealed class PitDialog
         UpdatePlan();
         if (_plan != null)
         {
-            _game.SetMiningArea(_plan.FullBox, false);
-            foreach (BlockBox box in GetEarlierMarks())
-            {
-                _game.SetMiningArea(box, false);
-            }
-
+            _game.SetMiningAreas(GetEarlierMarks().Prepend(_plan.FullBox).ToList(), false);
             _memory.Forget(_deposit.Id);
         }
 

@@ -102,11 +102,16 @@ internal sealed class FakeGame : IGame
     public bool IsResearchUnlocked { get; set; } = true;
     public List<(BlockBox Box, bool Mark)> Sent { get; } = new();
 
-    public void SetMiningArea(BlockBox box, bool mark) => Sent.Add((box, mark));
-
     public List<(IReadOnlyList<BlockBox> Boxes, bool Mark)> SentAreas { get; } = new();
 
-    public void SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark) => SentAreas.Add((boxes, mark));
+    public void SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark)
+    {
+        SentAreas.Add((boxes, mark));
+        foreach (BlockBox box in boxes)
+        {
+            Sent.Add((box, mark));
+        }
+    }
 
     public int PlayerGroundY { get; set; } = 50;
 

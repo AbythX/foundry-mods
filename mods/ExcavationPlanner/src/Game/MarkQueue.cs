@@ -7,14 +7,14 @@ using UnityEngine;
 namespace ExcavationPlanner.Game;
 
 /// <summary>
-/// Marks many boxes one after another, also while the map is closed. A single queue keeps the order, so that Unmark
+/// Marks boxes one after another, also while the map is closed. Every mark goes through this single queue, so that Unmark
 /// also works while marks are still being added. Lives as long as the loaded world.
 /// </summary>
 internal sealed class MarkQueue : MonoBehaviour
 {
     private const float SecondsBetweenBoxes = 0.1f;
 
-    private readonly Queue<(IGame Game, BlockBox Box, bool Mark)> _boxes = new Queue<(IGame, BlockBox, bool)>();
+    private readonly Queue<(BlockBox Box, bool Mark)> _boxes = new Queue<(BlockBox, bool)>();
     private float _nextTime;
 
     public static MarkQueue Get()
@@ -23,23 +23,38 @@ internal sealed class MarkQueue : MonoBehaviour
         return owner.TryGetComponent(out MarkQueue queue) ? queue : owner.AddComponent<MarkQueue>();
     }
 
-    public void Add(IGame game, IEnumerable<BlockBox> newBoxes, bool mark)
+    public void Add(IEnumerable<BlockBox> boxes, bool mark)
     {
-        foreach (BlockBox box in newBoxes)
+        enabled = true;
+        foreach (BlockBox box in boxes)
         {
-            _boxes.Enqueue((game, box, mark));
+            _boxes.Enqueue((box, mark));
         }
     }
 
     private void Update()
     {
-        if (_boxes.Count == 0 || Time.unscaledTime < _nextTime)
+        if (_boxes.Count == 0)
+        {
+            // Unity does not call this again until something is added.
+            enabled = false;
+            return;
+        }
+
+        if (Time.unscaledTime < _nextTime)
         {
             return;
         }
 
         _nextTime = Time.unscaledTime + SecondsBetweenBoxes;
-        (IGame game, BlockBox box, bool mark) = _boxes.Dequeue();
-        Safely.Run("Marking a chunk", () => game.SetMiningArea(box, mark));
+        (BlockBox box, bool mark) = _boxes.Dequeue();
+        Safely.Run("Marking", () => Send(box, mark));
+    }
+
+    /// <summary>Uses the same event as the vanilla drone controller, so it is synced and saved by the game.</summary>
+    private static void Send(BlockBox box, bool mark)
+    {
+        var area = new AABB3D(box.Min.X, box.Min.Y, box.Min.Z, box.SizeX, box.SizeY, box.SizeZ);
+        GameRoot.addLockstepEvent(new GameRoot.SetMiningAreaEvent(area, mark));
     }
 }

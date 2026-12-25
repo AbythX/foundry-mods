@@ -59,10 +59,10 @@ internal interface IGame
     ITerrain Terrain { get; }
     bool IsResearchUnlocked { get; }
 
-    /// <summary>Adds or removes excavation marks in the box.</summary>
-    void SetMiningArea(BlockBox box, bool mark);
-
-    /// <summary>Same for many boxes. Spreads them over time, because the game checks every block of a box at once.</summary>
+    /// <summary>
+    /// Adds or removes excavation marks in the boxes, in the order of all calls. Spreads them over time, because the game
+    /// checks every block of a box at once.
+    /// </summary>
     void SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark);
 
     /// <summary>Height of the block the player stands on.</summary>

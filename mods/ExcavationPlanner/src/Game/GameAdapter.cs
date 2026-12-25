@@ -13,17 +13,11 @@ internal sealed class GameAdapter : IGame
 
     public bool IsResearchUnlocked => ExcavationResearch.IsUnlocked();
 
-    /// <summary>
-    /// Uses the same event as the vanilla drone controller, so it is synced and saved by the game.
-    /// </summary>
-    public void SetMiningArea(BlockBox box, bool mark)
+    public void SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark)
     {
-        var area = new AABB3D(box.Min.X, box.Min.Y, box.Min.Z, box.SizeX, box.SizeY, box.SizeZ);
-        Debug.Log($"[ExcavationPlanner] {(mark ? "Mark" : "Unmark")} {box}");
-        GameRoot.addLockstepEvent(new GameRoot.SetMiningAreaEvent(area, mark));
+        Debug.Log($"[ExcavationPlanner] {(mark ? "Mark" : "Unmark")} {boxes.Count} boxes, starting with {boxes[0]}");
+        MarkQueue.Get().Add(boxes, mark);
     }
-
-    public void SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark) => MarkQueue.Get().Add(this, boxes, mark);
 
     public int PlayerGroundY
     {

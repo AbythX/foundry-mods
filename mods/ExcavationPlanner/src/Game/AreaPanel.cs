@@ -46,7 +46,7 @@ internal static class AreaPanel
         // The game creates a new map for every loaded world.
         if (s_panel == null)
         {
-            Create(MapFrame.getInstance());
+            CreateOrCleanUp(MapFrame.getInstance());
         }
 
         Close();
@@ -125,6 +125,32 @@ internal static class AreaPanel
         check.transform.parent.parent.gameObject.SetActive(isVisible);
     }
 
+    private static void CreateOrCleanUp(MapFrame map)
+    {
+        try
+        {
+            Create(map);
+        }
+        catch
+        {
+            // Otherwise, every opening of the map would add another button.
+            DestroyIfCreated(s_openButton);
+            DestroyIfCreated(s_panel);
+            DestroyIfCreated(s_highlight != null ? s_highlight.gameObject : null);
+            DestroyIfCreated(s_input);
+            s_panel = null;
+            throw;
+        }
+    }
+
+    private static void DestroyIfCreated(Object target)
+    {
+        if (target != null)
+        {
+            Object.Destroy(target);
+        }
+    }
+
     private static void Create(MapFrame map)
     {
         // The selection belongs to the previous world.
@@ -142,6 +168,7 @@ internal static class AreaPanel
 
         RectTransform root = UiBuilder.CreatePanel("ExcavationPlannerArea", map, Width, bottomCenter);
         root.anchoredPosition = new Vector2(0f, Offset);
+        s_panel = root.gameObject;
         s_baselineValue = ui.CreateStepper(root, "Baseline height (stays, all above is dug)", delta => s_dialog.ChangeBaseline(delta));
         s_liquidsCheck = ui.CreateCheckbox(root, "Delete also removes liquids", () => s_dialog.ToggleDeleteLiquids());
         s_wallsCheck = ui.CreateCheckbox(root, "Keep liquids out with walls", () => s_dialog.ToggleLiquidWalls());
@@ -155,8 +182,6 @@ internal static class AreaPanel
 
         s_highlight = ChunkHighlight.Create(map);
         s_input = AreaInput.Create(map.mapScrollManager, s_highlight);
-        // Last, because it tells that everything was created.
-        s_panel = root.gameObject;
     }
 }
 
