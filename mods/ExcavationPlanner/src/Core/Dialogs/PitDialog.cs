@@ -40,6 +40,16 @@ internal sealed class PitDialog
         /// <summary>Only shown if <see cref="DeleteLiquids"/> is set.</summary>
         public bool BuildLiquidWalls;
         public string DeleteLabel;
+
+        /// <summary>False after a deletion has started, until the player does something else in the panel.</summary>
+        public bool CanDelete;
+        public string MarkLabel;
+
+        /// <summary>Same for marking.</summary>
+        public bool CanMark;
+
+        /// <summary>True while anything is being marked or deleted, also if it was started elsewhere.</summary>
+        public bool ShowCancel;
     }
 
     private readonly IGame _game;
@@ -52,8 +62,10 @@ internal sealed class PitDialog
     private readonly DeletePit _deletePit;
     private PitPlan _plan;
 
-    /// <summary>True after the first click on "Delete". Everything except a second one resets it.</summary>
-    private bool _isDeletePending;
+    private LastAction _lastAction = LastAction.None;
+
+    /// <summary>The summary without the status of the last action.</summary>
+    private string _plainSummary;
 
     public ViewContent Content { get; private set; }
 
@@ -127,12 +139,23 @@ internal sealed class PitDialog
         Refresh();
     }
 
+    /// <summary>More calls do nothing, until the player does something else.</summary>
     public void Mark()
     {
-        bool isMarked = _markPit.Execute(_deposit, out _plan);
-        UpdateContent(isMarked
-            ? DialogText.Success("Marked for excavation.")
-            : DialogText.Warning("Nothing to mark here."));
+        if (!Content.CanMark)
+        {
+            return;
+        }
+
+        WorkProgress progress = _markPit.Execute(_deposit, out _plan);
+        if (progress == null)
+        {
+            UpdateContent(DialogText.Warning("Nothing to mark here."));
+            return;
+        }
+
+        UpdateContent(null, LastAction.Mark(
+            progress, "Marking. Waits for other marks that are still being added.", "Marked for excavation."));
     }
 
     public void Unmark()
@@ -141,23 +164,71 @@ internal sealed class PitDialog
         UpdateContent(DialogText.Success("Marks removed from this area."));
     }
 
-    /// <summary>The first call asks for confirmation, the second one deletes.</summary>
+    /// <summary>
+    /// Shows how far marking or deleting is. Returns true if the buttons or the summary changed.
+    /// </summary>
+    public bool UpdateProgress()
+    {
+        ViewContent content = Content;
+        if (!content.ShowControls)
+        {
+            return false;
+        }
+
+        content.MarkLabel = _lastAction.MarkLabel;
+        content.DeleteLabel = _lastAction.DeleteLabel;
+        content.ShowCancel = _game.IsWorking;
+        bool hasNewLabel = content.MarkLabel != Content.MarkLabel || content.DeleteLabel != Content.DeleteLabel;
+        if (!hasNewLabel && content.ShowCancel == Content.ShowCancel)
+        {
+            return false;
+        }
+
+        if (hasNewLabel)
+        {
+            content.Summary = _plainSummary + "\n" + _lastAction.Status;
+        }
+
+        Content = content;
+        return true;
+    }
+
+    /// <summary>Stops everything that is being marked or deleted, not only what was started here.</summary>
+    public void Cancel()
+    {
+        _game.CancelWork();
+        _plan = _planPit.Execute(_deposit);
+        UpdateContent(DialogText.Cancelled);
+    }
+
+    /// <summary>The first call asks for confirmation, the second one deletes. More calls do nothing.</summary>
     public void Delete()
     {
-        bool isConfirmed = _isDeletePending;
+        if (!Content.CanDelete)
+        {
+            return;
+        }
+
+        bool isConfirmed = _lastAction == LastAction.AskedToDelete;
 
         // Right away, so that an error below cannot leave the next click confirmed.
-        _isDeletePending = false;
-        DeleteOutcome outcome = _deletePit.Execute(_deposit, isConfirmed, out _plan);
+        _lastAction = LastAction.None;
+        DeleteOutcome outcome = _deletePit.Execute(_deposit, isConfirmed, out _plan, out WorkProgress progress);
         string status = outcome switch
         {
             DeleteOutcome.NothingToDelete => DialogText.Warning("Nothing to delete here."),
             DeleteOutcome.NeedsConfirmation => DialogText.ConfirmDelete(
                 _plan.Terrain.DeletableBlocks, _plan.Terrain.LiquidBlocks, _plan.WallBlocks, "pit"),
-            DeleteOutcome.Started => DialogText.Success("Deleting. This can take a while."),
             _ => null,
         };
-        UpdateContent(status, isDeletePending: outcome == DeleteOutcome.NeedsConfirmation);
+        LastAction action = outcome switch
+        {
+            DeleteOutcome.NeedsConfirmation => LastAction.AskedToDelete,
+            DeleteOutcome.Started => LastAction.Delete(
+                progress, "Deleting. This can take a while and stops if you leave the world.", "Finished deleting."),
+            _ => LastAction.None,
+        };
+        UpdateContent(status, action);
     }
 
     /// <summary>The first fixed height is the one of the player. After that, only the player changes it.</summary>
@@ -178,21 +249,23 @@ internal sealed class PitDialog
     }
 
     /// <summary>The status is only shown if the deposit can be excavated.</summary>
-    private void UpdateContent(string status, bool isDeletePending = false)
+    private void UpdateContent(string status, LastAction action = null)
     {
-        _isDeletePending = isDeletePending;
+        _lastAction = action ?? LastAction.None;
+        status ??= _lastAction.Status;
         if (_plan == null)
         {
             Content = new ViewContent { Title = _deposit.Name, Summary = GetHint() };
             return;
         }
 
+        _plainSummary = FormatSummary();
         PitOptions options = Options;
         Content = new ViewContent
         {
             Title = _deposit.Name,
             Details = FormatDetails(),
-            Summary = FormatSummary(status),
+            Summary = status == null ? _plainSummary : _plainSummary + "\n" + status,
             ShowControls = true,
             Margin = options.Margin,
             ExtraDepth = options.ExtraDepth,
@@ -203,7 +276,11 @@ internal sealed class PitDialog
             ShowDelete = _settings.AllowDelete,
             DeleteLiquids = options.DeleteLiquids,
             BuildLiquidWalls = options.BuildLiquidWalls,
-            DeleteLabel = DialogText.GetDeleteLabel(isDeletePending),
+            DeleteLabel = _lastAction.DeleteLabel,
+            CanDelete = _lastAction.CanDelete,
+            MarkLabel = _lastAction.MarkLabel,
+            CanMark = _lastAction.CanMark,
+            ShowCancel = _game.IsWorking,
         };
     }
 
@@ -225,7 +302,7 @@ internal sealed class PitDialog
             + (_deposit.Contents != null ? $", {_deposit.Contents}" : "");
     }
 
-    private string FormatSummary(string status)
+    private string FormatSummary()
     {
         BlockBox box = _plan.Box;
         TerrainScan.Result terrain = _plan.Terrain;
@@ -258,11 +335,6 @@ internal sealed class PitDialog
         if (_memory.GetOutside(_deposit.Id, _plan.FullBox).Count > 0)
         {
             text += "\nUnmark also clears the larger area you marked before.";
-        }
-
-        if (status != null)
-        {
-            text += "\n" + status;
         }
 
         return text;

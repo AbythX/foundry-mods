@@ -3,13 +3,14 @@ namespace ExcavationPlanner.Core.Dialogs;
 /// <summary>Colors and texts that both dialogs use.</summary>
 internal static class DialogText
 {
+    public static string Cancelled =>
+        Warning("Cancelled. What was already marked or deleted stays that way.");
+
     public static string Success(string text) => Colorize(text, "#7CDB8A");
 
     public static string Warning(string text) => Colorize(text, "#FFB347");
 
     public static string Danger(string text) => Colorize(text, "#FF7B6B");
-
-    public static string GetDeleteLabel(bool isDeletePending) => isDeletePending ? "Really delete?" : "Delete";
 
     /// <param name="place">What is dug, for example "pit".</param>
     public static string ConfirmDelete(int blocks, int liquidBlocks, int wallBlocks, string place)

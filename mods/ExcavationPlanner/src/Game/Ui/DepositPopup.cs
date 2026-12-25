@@ -19,7 +19,9 @@ internal sealed class DepositPopup
     private UIButton _topButton;
     private UIButton _playerHeightButton;
     private TMP_InputField _heightInput;
+    private UIButton _markButton;
     private UIButton _deleteButton;
+    private UIButton _cancelButton;
     private Toggle _liquidsCheckbox;
     private Toggle _wallsCheckbox;
     private UIText _summary;
@@ -100,10 +102,30 @@ internal sealed class DepositPopup
             }
 
             _deleteButton.gameObject.SetActive(content.ShowDelete);
-            _deleteButton.tmp_text.text = content.DeleteLabel;
+            RenderActions();
             ShowCheckbox(_liquidsCheckbox, content.ShowDelete, content.DeleteLiquids);
             ShowCheckbox(_wallsCheckbox, content.ShowDelete && content.DeleteLiquids, content.BuildLiquidWalls);
         }
+    }
+
+    private void UpdateProgress()
+    {
+        if (_dialog != null && _dialog.UpdateProgress())
+        {
+            RenderActions();
+        }
+    }
+
+    /// <summary>Only what changes while marking or deleting runs, so that it does not disturb typing a height.</summary>
+    private void RenderActions()
+    {
+        PitDialog.ViewContent content = _dialog.Content;
+        _summary.setText(content.Summary);
+        _markButton.tmp_text.text = content.MarkLabel;
+        _markButton.button.interactable = content.CanMark;
+        _deleteButton.tmp_text.text = content.DeleteLabel;
+        _deleteButton.button.interactable = content.CanDelete;
+        _cancelButton.transform.parent.gameObject.SetActive(content.ShowCancel);
     }
 
     private static void ShowCheckbox(Toggle checkbox, bool isVisible, bool isChecked)
@@ -115,7 +137,7 @@ internal sealed class DepositPopup
     private void Create(MapFrame map)
     {
         var ui = new UiBuilder(Render);
-        _sidebar = MapSidebar.Create("ExcavationPlannerPopup", map, "", Hide);
+        _sidebar = MapSidebar.Create("ExcavationPlannerPopup", map, "", Hide, UpdateProgress);
         _details = UiBuilder.CreateDetails(_sidebar.transform);
 
         RectTransform settings = UiBuilder.CreateRect("Settings", _sidebar.transform);
@@ -137,9 +159,10 @@ internal sealed class DepositPopup
             settings, "Keep liquids out with walls", HelpText.LiquidWalls, () => _dialog.ToggleLiquidWalls());
 
         RectTransform actions = ui.CreateRow(settings);
-        ui.CreateButton(actions, "Mark", HelpText.Mark, () => _dialog.Mark());
+        _markButton = ui.CreateButton(actions, "Mark", HelpText.Mark, () => _dialog.Mark());
         ui.CreateButton(actions, "Unmark", HelpText.UnmarkPit, () => _dialog.Unmark());
         _deleteButton = ui.CreateDeleteButton(actions, HelpText.Delete, () => _dialog.Delete());
+        _cancelButton = ui.CreateButton(ui.CreateRow(settings), "Cancel", HelpText.Cancel, () => _dialog.Cancel());
 
         _summary = UiBuilder.CreateSummary(_sidebar.transform);
     }

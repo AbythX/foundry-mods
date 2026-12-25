@@ -1,4 +1,5 @@
 using ExcavationPlanner.Core.Dialogs;
+using ExcavationPlanner.Core.Shared;
 using ExcavationPlanner.Core.Terrain;
 
 using Xunit;
@@ -146,7 +147,7 @@ public class AreaDialogTests
         var (boxes, mark) = Assert.Single(_game.SentAreas);
         Assert.True(mark);
         Assert.Equal(new[] { Make.Box(-32, 51, 0, -1, 100, 31), Make.Box(0, 51, 0, 31, 100, 31) }, boxes);
-        Assert.Contains("Marking 2 chunks", dialog.Content.Summary);
+        Assert.Contains("Marked 2 chunks", dialog.Content.Summary);
     }
 
     [Fact]
@@ -307,7 +308,135 @@ public class AreaDialogTests
         dialog.Delete();
         Assert.Equal(new[] { Make.Box(-32, 51, 0, -1, 100, 31), Make.Box(0, 51, 0, 31, 100, 31) }, _game.Deleted);
         Assert.Empty(_game.DeletedAreaLiquids);
+        Assert.Equal("Deleted", dialog.Content.DeleteLabel);
+    }
+
+    [Fact]
+    public void MarkIsLockedUntilSomethingElseHappens()
+    {
+        AreaDialog dialog = Open();
+        dialog.Add(At(0, 0), At(0, 0));
+        Assert.Equal(("Mark", true), (dialog.Content.MarkLabel, dialog.Content.CanMark));
+
+        dialog.Mark();
+        dialog.Mark();
+        Assert.Single(_game.Sent);
+        Assert.Equal(("Marked", false), (dialog.Content.MarkLabel, dialog.Content.CanMark));
+        Assert.True(dialog.Content.CanDelete);
+
+        dialog.Toggle(At(1, 0));
+        Assert.Equal(("Mark", true), (dialog.Content.MarkLabel, dialog.Content.CanMark));
+    }
+
+    [Fact]
+    public void CancelStopsEverythingAndUnlocksTheButtons()
+    {
+        AreaDialog dialog = Open();
+        dialog.Add(At(0, 0), At(0, 0));
+        Assert.False(dialog.Content.ShowCancel);
+        _game.Progress = new WorkProgress(2);
+        dialog.Mark();
+        Assert.True(dialog.Content.ShowCancel);
+
+        dialog.Toggle(At(1, 0)); // The work goes on, so it can still be cancelled.
+        Assert.True(dialog.Content.ShowCancel);
+
+        dialog.Cancel();
+        Assert.True(_game.Progress.IsDone);
+        Assert.False(dialog.Content.ShowCancel);
+        Assert.Equal(("Mark", true), (dialog.Content.MarkLabel, dialog.Content.CanMark));
+        Assert.Contains("Cancelled", dialog.Content.Summary);
+    }
+
+    [Fact]
+    public void CancelDisappearsWhenTheWorkIsDone()
+    {
+        AreaDialog dialog = Open();
+        dialog.Add(At(0, 0), At(0, 0));
+        _game.Progress = new WorkProgress(1);
+        dialog.Mark();
+        dialog.Toggle(At(1, 0));
+        string summary = dialog.Content.Summary;
+
+        _game.Progress.Advance();
+        Assert.True(dialog.UpdateProgress());
+        Assert.False(dialog.Content.ShowCancel);
+        Assert.Equal(summary, dialog.Content.Summary);
+    }
+
+    [Fact]
+    public void ButtonsShowTheProgress()
+    {
+        AreaDialog dialog = Open();
+        dialog.Add(At(0, 0), At(0, 0));
+        Assert.False(dialog.UpdateProgress());
+
+        _game.Progress = new WorkProgress(3);
+        dialog.Mark();
+        Assert.Equal("Marking 0%", dialog.Content.MarkLabel);
+        Assert.False(dialog.UpdateProgress());
+        _game.Progress.Advance();
+        Assert.True(dialog.UpdateProgress());
+        Assert.Equal("Marking 33%", dialog.Content.MarkLabel);
+        Assert.DoesNotContain("Marked", dialog.Content.Summary);
+        _game.Progress.Finish();
+        Assert.True(dialog.UpdateProgress());
+        Assert.Equal("Marked", dialog.Content.MarkLabel);
+        Assert.Contains("Marked", dialog.Content.Summary);
+        Assert.DoesNotContain("Marking", dialog.Content.Summary);
+        Assert.False(dialog.UpdateProgress());
+
+        _game.Progress = new WorkProgress(2);
+        dialog.Delete();
+        dialog.Delete();
+        Assert.Equal(("Mark", "Deleting 0%"), (dialog.Content.MarkLabel, dialog.Content.DeleteLabel));
+        _game.Progress.Fail();
+        _game.Progress.Finish();
+        Assert.True(dialog.UpdateProgress());
+        Assert.Equal("Deleted", dialog.Content.DeleteLabel);
+        Assert.Contains("went wrong", dialog.Content.Summary);
+    }
+
+    [Fact]
+    public void OpeningAgainKeepsShowingRunningWork()
+    {
+        AreaDialog dialog = Open();
+        dialog.Add(At(0, 0), At(0, 0));
+        _game.Progress = new WorkProgress(2);
+        dialog.Mark();
+        _game.Progress.Advance();
+
+        dialog.Open();
+        Assert.Equal(("Marking 50%", false), (dialog.Content.MarkLabel, dialog.Content.CanMark));
+        Assert.Contains("Marking 1 chunk,", dialog.Content.Summary);
+
+        _game.Progress.Advance();
+        dialog.Open();
+        Assert.Equal(("Mark", true), (dialog.Content.MarkLabel, dialog.Content.CanMark));
+    }
+
+    [Fact]
+    public void DeleteIsLockedAfterItStartedUntilSomethingElseHappens()
+    {
+        AreaDialog dialog = Open();
+        dialog.Add(At(0, 0), At(0, 0));
+        dialog.Delete();
+        Assert.True(dialog.Content.CanDelete);
+        dialog.Delete();
+        Assert.False(dialog.Content.CanDelete);
+        string summary = dialog.Content.Summary;
+
+        dialog.Delete();
+        dialog.Delete();
+        Assert.Single(_game.Deleted);
+        Assert.Equal("Deleted", dialog.Content.DeleteLabel);
+        Assert.Equal(summary, dialog.Content.Summary);
+
+        dialog.Toggle(At(1, 0));
+        Assert.True(dialog.Content.CanDelete);
         Assert.Equal("Delete", dialog.Content.DeleteLabel);
+        dialog.Delete();
+        Assert.Single(_game.Deleted); // Asks again
     }
 
     [Fact]

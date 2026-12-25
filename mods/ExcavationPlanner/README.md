@@ -88,7 +88,7 @@ Run the game tests after every game update. They do not start the game, so check
    game's own: next to the map, with a close icon at the top right. Escape closes the panel first, then the map. No text is cut off,
    also with several warnings and with the waypoint list open.
 5. The research appears after Construction Industry and unlocks the popup.
-6. Delete (use a copy of the savegame): with "Allow deleting" off in the mod settings, the button and its checkboxes are hidden. With it on, nothing happens before the second click. Ore, veins and buildings stay, trees do not float.
+6. Delete (use a copy of the savegame): with "Allow deleting" off in the mod settings, the button and its checkboxes are hidden. With it on, nothing happens before the second click, also with many fast clicks. After it, the button shows the progress and stays locked until you change something. Mark does the same. "Cancel" only shows while something runs, and stops it, also after changing something or opening another deposit. Unmark is not cancelled. Ore, veins and buildings stay, trees do not float.
 7. Ore vein: the pit reaches the bottom of the world. Without the Mining Force for deep rock, the popup warns about it.
 8. Delete with liquids: a pond inside the pit disappears, also above the ground. Without the checkbox it stays.
 9. Walls: a pit at the edge of a lake stays dry, also with a fixed height below the lake. A machine in the way stays intact.
@@ -96,7 +96,7 @@ Run the game tests after every game update. They do not start the game, so check
 10. Select area: the button only appears after the research, below the other buttons at the top right of the map, and also closes the panel. Drag, Ctrl + drag and click select the chunks under
     the cursor at every zoom level. The highlight follows the map, and dragging or clicking the panel selects nothing.
 11. Area marks: the baseline starts at the ground below the player and stays, everything above is marked. Unmark removes all of it,
-    also right after Mark. A large area causes no long freeze. Buildings above the baseline and unloaded chunks cause warnings.
+    also right after Mark. A large area causes no long freeze, and Mark counts up to 100%, also after closing and opening the map. Buildings above the baseline and unloaded chunks cause warnings.
 12. Area delete (use a copy of the savegame): only visible with "Allow deleting". Terrain disappears chunk by chunk, no trees float,
     also in chunks far away. Lakes across several chunks disappear at once, with walls only around the area, not inside it.
 13. Close the panel: dragging moves the map again, and deposits can be clicked.

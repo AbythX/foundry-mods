@@ -28,8 +28,19 @@ internal sealed class AreaDialog
         /// <summary>Only shown if <see cref="DeleteLiquids"/> is set.</summary>
         public bool BuildLiquidWalls;
         public string DeleteLabel;
+
+        /// <summary>False after a deletion has started, until the player does something else in the panel.</summary>
+        public bool CanDelete;
+        public string MarkLabel;
+
+        /// <summary>Same for marking.</summary>
+        public bool CanMark;
+
+        /// <summary>True while anything is being marked or deleted, also if it was started elsewhere.</summary>
+        public bool ShowCancel;
     }
 
+    private readonly IGame _game;
     private readonly ISettings _settings;
     private readonly ChunkSelection _selection = new ChunkSelection();
     private readonly SelectArea _selectArea;
@@ -38,11 +49,14 @@ internal sealed class AreaDialog
     private readonly UnmarkArea _unmarkArea;
     private readonly DeleteArea _deleteArea;
 
-    /// <summary>True after the first click on "Delete". Everything except a second one resets it.</summary>
-    private bool _isDeletePending;
+    private LastAction _lastAction = LastAction.None;
+
+    /// <summary>The summary without the status of the last action.</summary>
+    private string _plainSummary;
 
     public AreaDialog(IGame game, ISettings settings)
     {
+        _game = game;
         _settings = settings;
         _selectArea = new SelectArea(settings);
         _planArea = new PlanArea(game, settings);
@@ -56,7 +70,7 @@ internal sealed class AreaDialog
 
     /// <summary>
     /// Reads the terrain again, because it may have changed or been loaded since. Without a selection, the baseline
-    /// is the ground below the player.
+    /// is the ground below the player. Still shows the progress if marking or deleting is not finished.
     /// </summary>
     public void Open()
     {
@@ -65,7 +79,7 @@ internal sealed class AreaDialog
             _planArea.SetBaselineToPlayer();
         }
 
-        UpdateContent(null, _planArea.ExecuteAgain(_selection));
+        UpdateContent(null, _planArea.ExecuteAgain(_selection), _lastAction.IsRunning ? _lastAction : null);
     }
 
     public void Add(ChunkPos from, ChunkPos to)
@@ -125,45 +139,100 @@ internal sealed class AreaDialog
         UpdateContent(null);
     }
 
+    /// <summary>More calls do nothing, until the player does something else.</summary>
     public void Mark()
     {
-        bool isMarked = _markArea.Execute(_selection, out AreaScan.Totals totals);
-        string status = isMarked
-            ? DialogText.Success($"Marking {DialogText.FormatChunks(totals.BoxesToDig.Count)}, one after another.")
-            : DialogText.Warning("Nothing to mark here.");
-        UpdateContent(status, totals);
+        if (!Content.CanMark)
+        {
+            return;
+        }
+
+        WorkProgress progress = _markArea.Execute(_selection, out AreaScan.Totals totals);
+        if (progress == null)
+        {
+            UpdateContent(DialogText.Warning("Nothing to mark here."), totals);
+            return;
+        }
+
+        string chunks = DialogText.FormatChunks(totals.BoxesToDig.Count);
+        UpdateContent(null, totals, LastAction.Mark(
+            progress, $"Marking {chunks}, one after another.", $"Marked {chunks} for excavation."));
     }
 
     public void Unmark() => UpdateContent(_unmarkArea.Execute(_selection)
         ? DialogText.Success($"Removing all marks from {DialogText.FormatChunks(_selection.Count)}.")
         : DialogText.Warning("Nothing is selected."));
 
-    /// <summary>The first call asks for confirmation, the second one deletes.</summary>
+    /// <summary>
+    /// Shows how far marking or deleting is. Returns true if the buttons or the summary changed.
+    /// </summary>
+    public bool UpdateProgress()
+    {
+        ViewContent content = Content;
+        content.MarkLabel = _lastAction.MarkLabel;
+        content.DeleteLabel = _lastAction.DeleteLabel;
+        content.ShowCancel = _game.IsWorking;
+        bool hasNewLabel = content.MarkLabel != Content.MarkLabel || content.DeleteLabel != Content.DeleteLabel;
+        if (!hasNewLabel && content.ShowCancel == Content.ShowCancel)
+        {
+            return false;
+        }
+
+        if (hasNewLabel)
+        {
+            content.Summary = _plainSummary + "\n" + _lastAction.Status;
+        }
+
+        Content = content;
+        return true;
+    }
+
+    /// <summary>Stops everything that is being marked or deleted, not only what was started here.</summary>
+    public void Cancel()
+    {
+        _game.CancelWork();
+        UpdateContent(DialogText.Cancelled, _planArea.ExecuteAgain(_selection));
+    }
+
+    /// <summary>The first call asks for confirmation, the second one deletes. More calls do nothing.</summary>
     public void Delete()
     {
-        bool isConfirmed = _isDeletePending;
+        if (!Content.CanDelete)
+        {
+            return;
+        }
+
+        bool isConfirmed = _lastAction == LastAction.AskedToDelete;
 
         // Right away, so that an error below cannot leave the next click confirmed.
-        _isDeletePending = false;
-        DeleteOutcome outcome = _deleteArea.Execute(_selection, isConfirmed, out AreaScan.Totals totals);
+        _lastAction = LastAction.None;
+        DeleteOutcome outcome = _deleteArea.Execute(_selection, isConfirmed, out AreaScan.Totals totals, out WorkProgress progress);
         string status = outcome switch
         {
             DeleteOutcome.NothingToDelete => DialogText.Warning("Nothing to delete here."),
             DeleteOutcome.NeedsConfirmation => DialogText.ConfirmDelete(
                 totals.DeletableBlocks, totals.LiquidBlocks, totals.WallBlocks, "area"),
-            DeleteOutcome.Started => DialogText.Success(
-                "Deleting, chunk by chunk. This can take several minutes and stops if you leave the world."),
             _ => null,
         };
-        UpdateContent(status, totals, isDeletePending: outcome == DeleteOutcome.NeedsConfirmation);
+        LastAction action = outcome switch
+        {
+            DeleteOutcome.NeedsConfirmation => LastAction.AskedToDelete,
+            DeleteOutcome.Started => LastAction.Delete(
+                progress,
+                "Deleting, chunk by chunk. This can take several minutes and stops if you leave the world.",
+                "Finished deleting."),
+            _ => LastAction.None,
+        };
+        UpdateContent(status, totals, action);
     }
 
     private void UpdateContent(string status) => UpdateContent(status, _planArea.Execute(_selection));
 
-    private void UpdateContent(string status, AreaScan.Totals totals, bool isDeletePending = false)
+    private void UpdateContent(string status, AreaScan.Totals totals, LastAction action = null)
     {
-        _isDeletePending = isDeletePending;
-        string summary = _selection.Count == 0
+        _lastAction = action ?? LastAction.None;
+        status ??= _lastAction.Status;
+        _plainSummary = _selection.Count == 0
             ? "Drag over the map to select chunks, or click single ones."
                 + "\nCtrl + drag removes them. Drag with the right mouse button to move the map."
             : FormatSummary(totals);
@@ -171,12 +240,16 @@ internal sealed class AreaDialog
         Content = new ViewContent
         {
             BaselineY = _planArea.BaselineY,
-            Summary = status == null ? summary : summary + "\n" + status,
+            Summary = status == null ? _plainSummary : _plainSummary + "\n" + status,
             SelectedChunks = _selection.Chunks,
             ShowDelete = _settings.AllowDelete,
             DeleteLiquids = _planArea.DeletesLiquids,
             BuildLiquidWalls = _planArea.BuildsWalls,
-            DeleteLabel = DialogText.GetDeleteLabel(isDeletePending),
+            DeleteLabel = _lastAction.DeleteLabel,
+            CanDelete = _lastAction.CanDelete,
+            MarkLabel = _lastAction.MarkLabel,
+            CanMark = _lastAction.CanMark,
+            ShowCancel = _game.IsWorking,
         };
     }
 

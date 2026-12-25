@@ -16,6 +16,7 @@ internal sealed class MapSidebar : MonoBehaviour, IEscapeCloseable
 
     private UIHeaderBar _header;
     private Action _onClose;
+    private Action _onUpdate;
 
     public string Title
     {
@@ -26,7 +27,8 @@ internal sealed class MapSidebar : MonoBehaviour, IEscapeCloseable
 
     /// <summary>Creates a closed panel.</summary>
     /// <param name="onClose">Runs when the player closes the panel, and has to call <see cref="Close"/>.</param>
-    public static MapSidebar Create(string name, MapFrame map, string title, Action onClose)
+    /// <param name="onUpdate">Runs in every frame while the panel is open.</param>
+    public static MapSidebar Create(string name, MapFrame map, string title, Action onClose, Action onUpdate)
     {
         Transform mapView = map.mapScrollManager.transform;
         RectTransform root = UiBuilder.CreateRect(name, mapView.parent);
@@ -42,6 +44,7 @@ internal sealed class MapSidebar : MonoBehaviour, IEscapeCloseable
 
             var sidebar = root.gameObject.AddComponent<MapSidebar>();
             sidebar._onClose = onClose;
+            sidebar._onUpdate = onUpdate;
             sidebar._header = UiBuilder.CreateHeaderBar(root, sidebar.CloseByPlayer);
             sidebar.Title = title;
             return sidebar;
@@ -76,6 +79,14 @@ internal sealed class MapSidebar : MonoBehaviour, IEscapeCloseable
     public void iec_registerFrameClosing() => GlobalStateManager.deRegisterEscapeCloseable(this);
 
     public void iec_triggerFrameClose() => CloseByPlayer();
+
+    private void Update()
+    {
+        if (_onUpdate != null && !Safely.Run("Updating a panel", _onUpdate))
+        {
+            _onUpdate = null; // It would fail and log again in every frame.
+        }
+    }
 
     private void OnEnable() => Safely.Run("Registering a panel", iec_registerFrameOpening);
 

@@ -22,8 +22,12 @@ internal sealed class DeleteArea
 
     /// <param name="isConfirmed">False only asks for confirmation.</param>
     /// <param name="totals">What is in the selected chunks now.</param>
-    public DeleteOutcome Execute(ChunkSelection selection, bool isConfirmed, out AreaScan.Totals totals)
+    /// <param name="progress">How far the deletion is, or null if it has not started.</param>
+    public DeleteOutcome Execute(
+        ChunkSelection selection, bool isConfirmed, out AreaScan.Totals totals, out WorkProgress progress)
     {
+        progress = null;
+
         // The terrain and the setting may have changed since the player saw the plan.
         totals = _planArea.ExecuteAgain(selection);
         if (!_settings.AllowDelete)
@@ -41,6 +45,9 @@ internal sealed class DeleteArea
             return DeleteOutcome.NeedsConfirmation;
         }
 
+        // Liquids disappear at once.
+        progress = new WorkProgress(0);
+
         // First, so that they do not flow into the new pit.
         if (totals.LiquidBlocks > 0 || totals.WallBlocks > 0)
         {
@@ -49,7 +56,7 @@ internal sealed class DeleteArea
 
         if (totals.BoxesToDelete.Count > 0)
         {
-            _game.DeleteTerrain(totals.BoxesToDelete);
+            progress = _game.DeleteTerrain(totals.BoxesToDelete);
         }
 
         return DeleteOutcome.Started;

@@ -49,6 +49,10 @@ internal static class HelpText
         "Removes the terrain for good, without drones. You get no items. Ore, buildings and blocks above your Mining Force "
         + "stay. Asks once before it starts.";
 
+    public const string Cancel =
+        "Stops all marking and deleting that is still running, also from other deposits and areas. Marks that were already "
+        + "added stay until you unmark them. Deleted terrain does not come back.";
+
     public const string SelectArea = "Select chunks on the map and level them down to a baseline height.";
 
     public const string Baseline =

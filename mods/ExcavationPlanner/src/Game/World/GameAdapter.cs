@@ -14,10 +14,19 @@ internal sealed class GameAdapter : IGame
 
     public bool IsResearchUnlocked => ExcavationResearch.IsUnlocked();
 
-    public void SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark)
+    public WorkProgress SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark)
     {
         Debug.Log($"[ExcavationPlanner] {(mark ? "Mark" : "Unmark")} {boxes.Count} boxes, starting with {boxes[0]}");
-        MarkQueue.Get().Add(boxes, mark);
+        return MarkQueue.Get().Add(boxes, mark);
+    }
+
+    public bool IsWorking => MarkQueue.Get().IsMarking || DeletionScheduler.Get().IsDeleting;
+
+    public void CancelWork()
+    {
+        Debug.Log("[ExcavationPlanner] Cancel marking and deleting");
+        MarkQueue.Get().CancelMarks();
+        DeletionScheduler.Get().Cancel();
     }
 
     public int PlayerGroundY
@@ -38,10 +47,10 @@ internal sealed class GameAdapter : IGame
 
     public bool HasBuildings(BlockBox box) => EntityQuery.HasBuildings(box);
 
-    public void DeleteTerrain(IReadOnlyList<BlockBox> boxes)
+    public WorkProgress DeleteTerrain(IReadOnlyList<BlockBox> boxes)
     {
         Debug.Log($"[ExcavationPlanner] Delete {boxes.Count} boxes, starting with {boxes[0]}");
-        DeletionScheduler.Start(Terrain, boxes);
+        return DeletionScheduler.Get().Delete(Terrain, boxes);
     }
 
     public void DeleteLiquids(BlockBox box, bool buildWalls)

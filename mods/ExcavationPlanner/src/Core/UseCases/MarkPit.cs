@@ -17,19 +17,19 @@ internal sealed class MarkPit
         _planPit = planPit;
     }
 
-    /// <summary>Returns false if there is nothing to mark.</summary>
+    /// <summary>Returns null if there is nothing to mark.</summary>
     /// <param name="plan">The pit in the current terrain, or null if the deposit cannot be excavated.</param>
-    public bool Execute(Deposit deposit, out PitPlan plan)
+    public WorkProgress Execute(Deposit deposit, out PitPlan plan)
     {
         // The terrain may have changed since the player saw the plan.
         plan = _planPit.Execute(deposit);
         if (plan == null || plan.Terrain.DiggableBlocks == 0)
         {
-            return false;
+            return null;
         }
 
-        _game.SetMiningAreas(new[] { plan.Box }, true);
+        WorkProgress progress = _game.SetMiningAreas(new[] { plan.Box }, true);
         _memory.Remember(deposit.Id, plan.Box);
-        return true;
+        return progress;
     }
 }

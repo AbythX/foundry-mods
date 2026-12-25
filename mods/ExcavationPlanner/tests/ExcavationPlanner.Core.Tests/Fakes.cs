@@ -115,13 +115,22 @@ internal sealed class FakeGame : IGame
 
     public List<(IReadOnlyList<BlockBox> Boxes, bool Mark)> SentAreas { get; } = new();
 
-    public void SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark)
+    /// <summary>What marking and deleting return. Finished unless a test changes it.</summary>
+    public WorkProgress Progress { get; set; } = new(0);
+
+    public bool IsWorking => !Progress.IsDone;
+
+    public void CancelWork() => Progress.Finish();
+
+    public WorkProgress SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark)
     {
         SentAreas.Add((boxes, mark));
         foreach (BlockBox box in boxes)
         {
             Sent.Add((box, mark));
         }
+
+        return Progress;
     }
 
     public int PlayerGroundY { get; set; } = 50;
@@ -139,7 +148,11 @@ internal sealed class FakeGame : IGame
 
     public List<BlockBox> Deleted { get; } = new();
 
-    public void DeleteTerrain(IReadOnlyList<BlockBox> boxes) => Deleted.AddRange(boxes);
+    public WorkProgress DeleteTerrain(IReadOnlyList<BlockBox> boxes)
+    {
+        Deleted.AddRange(boxes);
+        return Progress;
+    }
 
     public List<(BlockBox Box, bool Walls)> DeletedLiquids { get; } = new();
 

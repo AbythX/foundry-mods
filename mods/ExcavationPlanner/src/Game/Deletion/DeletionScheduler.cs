@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 
+using ExcavationPlanner.Core.Shared;
 using ExcavationPlanner.Core.Terrain;
 using ExcavationPlanner.Game.World;
 
@@ -8,21 +10,49 @@ using UnityEngine;
 
 namespace ExcavationPlanner.Game.Deletion;
 
-/// <summary>Deletes terrain section by section, because the game has to rebuild what changed.</summary>
-internal static class DeletionScheduler
+/// <summary>
+/// Deletes terrain section by section, because the game has to rebuild what changed. Lives as long as the loaded world.
+/// </summary>
+internal sealed class DeletionScheduler : MonoBehaviour
 {
     private const float SecondsBetweenSections = 0.1f;
 
-    /// <summary>One box after another. Stops when the world is closed.</summary>
-    public static void Start(ITerrain terrain, IReadOnlyList<BlockBox> boxes) =>
-        GameRoot.getSingleton().StartCoroutine(SendSections(Split(terrain, boxes).GetEnumerator()));
+    private readonly List<WorkProgress> _running = new List<WorkProgress>();
 
-    private static IEnumerable<BlockBox> Split(ITerrain terrain, IReadOnlyList<BlockBox> boxes)
+    public bool IsDeleting => _running.Count > 0;
+
+    public static DeletionScheduler Get()
+    {
+        GameObject owner = GameRoot.getSingleton().gameObject;
+        return owner.TryGetComponent(out DeletionScheduler scheduler) ? scheduler : owner.AddComponent<DeletionScheduler>();
+    }
+
+    /// <summary>One box after another. Stops when the world is closed.</summary>
+    public WorkProgress Delete(ITerrain terrain, IReadOnlyList<BlockBox> boxes)
+    {
+        var progress = new WorkProgress(boxes.Sum(box => PitSections.Count(terrain, box)));
+        _running.Add(progress);
+        StartCoroutine(SendSections(Split(terrain, boxes, progress).GetEnumerator(), progress));
+        return progress;
+    }
+
+    /// <summary>Stops all deletions before their next section.</summary>
+    public void Cancel()
+    {
+        foreach (WorkProgress progress in _running)
+        {
+            progress.Finish();
+        }
+
+        _running.Clear();
+    }
+
+    private static IEnumerable<BlockBox> Split(ITerrain terrain, IReadOnlyList<BlockBox> boxes, WorkProgress progress)
     {
         foreach (BlockBox box in boxes)
         {
             DeleteDecor(box);
-            foreach (BlockBox section in PitSections.Split(terrain, box))
+            foreach (BlockBox section in PitSections.Split(terrain, box, progress))
             {
                 yield return section;
             }
@@ -40,19 +70,22 @@ internal static class DeletionScheduler
         }
     }
 
-    private static IEnumerator SendSections(IEnumerator<BlockBox> sections)
+    private IEnumerator SendSections(IEnumerator<BlockBox> sections, WorkProgress progress)
     {
         var wait = new WaitForSeconds(SecondsBetweenSections);
-        while (TrySendNext(sections))
+        while (_running.Contains(progress) && TrySendNext(sections, progress))
         {
             yield return wait;
         }
+
+        _running.Remove(progress);
+        progress.Finish();
     }
 
-    private static bool TrySendNext(IEnumerator<BlockBox> sections)
+    private static bool TrySendNext(IEnumerator<BlockBox> sections, WorkProgress progress)
     {
         bool isSent = false;
-        Safely.Run("Deleting terrain", () =>
+        bool hasSucceeded = Safely.Run("Deleting terrain", () =>
         {
             if (sections.MoveNext())
             {
@@ -60,6 +93,11 @@ internal static class DeletionScheduler
                 isSent = true;
             }
         });
+        if (!hasSucceeded)
+        {
+            progress.Fail();
+        }
+
         return isSent;
     }
 }

@@ -22,8 +22,12 @@ internal sealed class DeletePit
 
     /// <param name="isConfirmed">False only asks for confirmation.</param>
     /// <param name="plan">The pit in the current terrain, or null if the deposit cannot be excavated.</param>
-    public DeleteOutcome Execute(Deposit deposit, bool isConfirmed, out PitPlan plan)
+    /// <param name="progress">How far the deletion is, or null if it has not started.</param>
+    public DeleteOutcome Execute(
+        Deposit deposit, bool isConfirmed, out PitPlan plan, out WorkProgress progress)
     {
+        progress = null;
+
         // The terrain and the setting may have changed since the player saw the plan.
         plan = _planPit.Execute(deposit);
         if (!_settings.AllowDelete)
@@ -41,6 +45,9 @@ internal sealed class DeletePit
             return DeleteOutcome.NeedsConfirmation;
         }
 
+        // Liquids disappear at once.
+        progress = new WorkProgress(0);
+
         // First, so that they do not flow into the new pit.
         if (plan.Terrain.LiquidBlocks > 0 || plan.WallBlocks > 0)
         {
@@ -49,7 +56,7 @@ internal sealed class DeletePit
 
         if (plan.Terrain.DeletableBlocks > 0)
         {
-            _game.DeleteTerrain(plan.BoxesToDelete);
+            progress = _game.DeleteTerrain(plan.BoxesToDelete);
         }
 
         return DeleteOutcome.Started;

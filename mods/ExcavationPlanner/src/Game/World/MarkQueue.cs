@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 
+using ExcavationPlanner.Core.Shared;
 using ExcavationPlanner.Core.Terrain;
 
 using UnityEngine;
@@ -14,8 +15,13 @@ internal sealed class MarkQueue : MonoBehaviour
 {
     private const float SecondsBetweenBoxes = 0.1f;
 
-    private readonly Queue<(BlockBox Box, bool Mark)> _boxes = new Queue<(BlockBox, bool)>();
+    private readonly Queue<(BlockBox Box, bool Mark, WorkProgress Progress)> _boxes =
+        new Queue<(BlockBox, bool, WorkProgress)>();
     private float _nextTime;
+    private int _waitingMarks;
+
+    /// <summary>False if only marks are being removed.</summary>
+    public bool IsMarking => _waitingMarks > 0;
 
     public static MarkQueue Get()
     {
@@ -23,13 +29,40 @@ internal sealed class MarkQueue : MonoBehaviour
         return owner.TryGetComponent(out MarkQueue queue) ? queue : owner.AddComponent<MarkQueue>();
     }
 
-    public void Add(IEnumerable<BlockBox> boxes, bool mark)
+    public WorkProgress Add(IReadOnlyList<BlockBox> boxes, bool mark)
     {
         enabled = true;
+        var progress = new WorkProgress(boxes.Count);
         foreach (BlockBox box in boxes)
         {
-            _boxes.Enqueue((box, mark));
+            _boxes.Enqueue((box, mark, progress));
         }
+
+        if (mark)
+        {
+            _waitingMarks += boxes.Count;
+        }
+
+        return progress;
+    }
+
+    /// <summary>Keeps what removes marks.</summary>
+    public void CancelMarks()
+    {
+        for (int i = _boxes.Count; i > 0; i--)
+        {
+            (BlockBox Box, bool Mark, WorkProgress Progress) next = _boxes.Dequeue();
+            if (next.Mark)
+            {
+                next.Progress.Finish();
+            }
+            else
+            {
+                _boxes.Enqueue(next);
+            }
+        }
+
+        _waitingMarks = 0;
     }
 
     private void Update()
@@ -47,8 +80,18 @@ internal sealed class MarkQueue : MonoBehaviour
         }
 
         _nextTime = Time.unscaledTime + SecondsBetweenBoxes;
-        (BlockBox box, bool mark) = _boxes.Dequeue();
-        Safely.Run("Marking", () => Send(box, mark));
+        (BlockBox box, bool mark, WorkProgress progress) = _boxes.Dequeue();
+        if (mark)
+        {
+            _waitingMarks--;
+        }
+
+        if (!Safely.Run("Marking", () => Send(box, mark)))
+        {
+            progress.Fail();
+        }
+
+        progress.Advance();
     }
 
     /// <summary>Uses the same event as the vanilla drone controller, so it is synced and saved by the game.</summary>

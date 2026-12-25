@@ -17,18 +17,17 @@ internal sealed class MarkArea
         _planArea = planArea;
     }
 
-    /// <summary>Returns false if there is nothing to mark.</summary>
+    /// <summary>Returns null if there is nothing to mark.</summary>
     /// <param name="totals">What is in the selected chunks now.</param>
-    public bool Execute(ChunkSelection selection, out AreaScan.Totals totals)
+    public WorkProgress Execute(ChunkSelection selection, out AreaScan.Totals totals)
     {
         // The terrain may have changed since the player saw the plan.
         totals = _planArea.ExecuteAgain(selection);
         if (totals.BoxesToDig.Count == 0)
         {
-            return false;
+            return null;
         }
 
-        _game.SetMiningAreas(totals.BoxesToDig, true);
-        return true;
+        return _game.SetMiningAreas(totals.BoxesToDig, true);
     }
 }

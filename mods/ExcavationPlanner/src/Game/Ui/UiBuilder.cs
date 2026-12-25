@@ -154,12 +154,15 @@ internal sealed class UiBuilder
         float lastClick = float.MinValue;
         return CreateButton(parent, "", tooltip, () =>
         {
-            bool isDoubleClick = Time.unscaledTime - lastClick < MinSecondsToConfirm;
-            lastClick = Time.unscaledTime;
-            if (!isDoubleClick)
+            if (Time.realtimeSinceStartup - lastClick < MinSecondsToConfirm)
             {
-                onClick();
+                return; // Does not restart the wait, or fast clicks would never get through.
             }
+
+            onClick();
+
+            // Afterwards, because counting the blocks of a large area can take longer than a double click.
+            lastClick = Time.realtimeSinceStartup;
         });
     }
 

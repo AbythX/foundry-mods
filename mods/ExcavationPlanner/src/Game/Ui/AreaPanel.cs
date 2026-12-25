@@ -18,7 +18,9 @@ internal sealed class AreaPanel
     private MapSidebar _sidebar;
     private UIText _baselineValue;
     private UIText _summary;
+    private UIButton _markButton;
     private UIButton _deleteButton;
+    private UIButton _cancelButton;
     private Toggle _liquidsCheckbox;
     private Toggle _wallsCheckbox;
     private ChunkHighlight _highlight;
@@ -118,12 +120,31 @@ internal sealed class AreaPanel
 
         AreaDialog.ViewContent content = _dialog.Content;
         _baselineValue.setText(content.BaselineY.ToString());
-        _summary.setText(content.Summary);
-        _deleteButton.tmp_text.text = content.DeleteLabel;
+        RenderActions();
         _deleteButton.gameObject.SetActive(content.ShowDelete);
         ShowCheckbox(_liquidsCheckbox, content.ShowDelete, content.DeleteLiquids);
         ShowCheckbox(_wallsCheckbox, content.DeleteLiquids, content.BuildLiquidWalls);
         _highlight.SetSelected(content.SelectedChunks);
+    }
+
+    private void UpdateProgress()
+    {
+        if (_dialog != null && _dialog.UpdateProgress())
+        {
+            RenderActions();
+        }
+    }
+
+    /// <summary>Only what changes while marking or deleting runs.</summary>
+    private void RenderActions()
+    {
+        AreaDialog.ViewContent content = _dialog.Content;
+        _summary.setText(content.Summary);
+        _markButton.tmp_text.text = content.MarkLabel;
+        _markButton.button.interactable = content.CanMark;
+        _deleteButton.tmp_text.text = content.DeleteLabel;
+        _deleteButton.button.interactable = content.CanDelete;
+        _cancelButton.transform.parent.gameObject.SetActive(content.ShowCancel);
     }
 
     private static void ShowCheckbox(Toggle checkbox, bool isVisible, bool isChecked)
@@ -137,7 +158,7 @@ internal sealed class AreaPanel
         var ui = new UiBuilder(Render);
         _openButton = ui.CreateMapButton(map, "Select area", HelpText.SelectArea, OpenOrClose);
 
-        _sidebar = MapSidebar.Create("ExcavationPlannerArea", map, "Select Area", Close);
+        _sidebar = MapSidebar.Create("ExcavationPlannerArea", map, "Select Area", Close, UpdateProgress);
         Transform root = _sidebar.transform;
         _baselineValue = ui.CreateStepper(root, "Baseline height", HelpText.Baseline, delta => _dialog.ChangeBaseline(delta));
         _liquidsCheckbox = ui.CreateCheckbox(
@@ -145,10 +166,11 @@ internal sealed class AreaPanel
         _wallsCheckbox = ui.CreateCheckbox(
             root, "Keep liquids out with walls", HelpText.LiquidWalls, () => _dialog.ToggleLiquidWalls());
         RectTransform actions = ui.CreateRow(root);
-        ui.CreateButton(actions, "Mark", HelpText.Mark, () => _dialog.Mark());
+        _markButton = ui.CreateButton(actions, "Mark", HelpText.Mark, () => _dialog.Mark());
         ui.CreateButton(actions, "Unmark", HelpText.UnmarkArea, () => _dialog.Unmark());
         _deleteButton = ui.CreateDeleteButton(actions, HelpText.Delete, () => _dialog.Delete());
         ui.CreateButton(actions, "Clear", HelpText.Clear, () => _dialog.Clear());
+        _cancelButton = ui.CreateButton(ui.CreateRow(root), "Cancel", HelpText.Cancel, () => _dialog.Cancel());
         _summary = UiBuilder.CreateSummary(root);
 
         _highlight = ChunkHighlight.Create(map);

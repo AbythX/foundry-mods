@@ -14,7 +14,16 @@ internal interface IGame
     /// Adds or removes excavation marks in the boxes, in the order of all calls. Spreads them over time, because the game
     /// checks every block of a box at once.
     /// </summary>
-    void SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark);
+    WorkProgress SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark);
+
+    /// <summary>True while marks are still being added, or terrain is still being deleted.</summary>
+    bool IsWorking { get; }
+
+    /// <summary>
+    /// Stops all marking and deleting. What is already done stays. Unmarking goes on, because it is what the player wanted
+    /// after the marks.
+    /// </summary>
+    void CancelWork();
 
     /// <summary>Height of the block the player stands on.</summary>
     int PlayerGroundY { get; }
@@ -28,7 +37,7 @@ internal interface IGame
     /// <summary>
     /// Starts to delete everything diggable in the boxes, one after another, and trees and rocks on it. Gives no items.
     /// </summary>
-    void DeleteTerrain(IReadOnlyList<BlockBox> boxes);
+    WorkProgress DeleteTerrain(IReadOnlyList<BlockBox> boxes);
 
     /// <summary>
     /// Deletes all liquids in the box at once. The walls of <see cref="Liquids.LiquidWalls"/> keep the others out.
