@@ -1,7 +1,7 @@
 {
   "identifier": "abythx_TrackBorer",
-  "displayName": "Track Borer (prototype)",
-  "description": "Prototype: a train digs its way forward and lays track in front of itself. Take the tracks along in a cargo wagon. Single player only.",
+  "displayName": "Track Borer",
+  "description": "A train engine with a drill. It digs its way forward and lays track in front of itself, with the tracks from its cargo wagons. Single player only for now.",
   "modType": "Both",
   "thumbnail": "thumbnail.png",
   "assetBundles": [],

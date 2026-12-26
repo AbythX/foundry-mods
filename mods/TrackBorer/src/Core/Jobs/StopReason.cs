@@ -5,6 +5,9 @@ internal enum StopReason
     None,
     Finished,
     Cancelled,
+
+    /// <summary>Somebody changed the speed of the train.</summary>
+    Overruled,
     NoTracks,
     WagonsFull,
     Blocked,

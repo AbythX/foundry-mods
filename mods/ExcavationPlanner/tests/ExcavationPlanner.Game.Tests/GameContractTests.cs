@@ -26,6 +26,9 @@ public class GameContractTests
     public static IEnumerable<object[]> PatchClasses() => PatchChecks.FindPatchClasses(typeof(DepositReader).Assembly);
 
     [Fact]
+    public void NoMethodHasANameOfUnityByAccident() => UnityMessageChecks.AssertNamesAreFree(typeof(DepositReader).Assembly);
+
+    [Fact]
     public void AllPatchesAreFound() => Assert.Equal(4, PatchClasses().Count());
 
     [Theory]

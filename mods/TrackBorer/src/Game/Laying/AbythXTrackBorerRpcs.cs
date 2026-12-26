@@ -14,8 +14,8 @@ namespace TrackBorer.Game.Laying;
 [FoundryRPC]
 internal static class AbythXTrackBorerRpcs
 {
-    /// <summary>Called during the tick, with the number of new pieces and the result of the last one that was tried.</summary>
-    public static event Action<int, LayResult> Finished;
+    /// <summary>Called during the tick, with the engine, the number of new pieces and the result of the last one that was tried.</summary>
+    public static event Action<ulong, int, LayResult> Finished;
 
     /// <param name="endOfTrack">The new pieces are connected to this one, one after the other.</param>
     public static void SendLayTrack(ulong vehicleId, TrackPiece endOfTrack, int pieces) =>
@@ -28,7 +28,7 @@ internal static class AbythXTrackBorerRpcs
         LayResult result = LayResult.Failed;
         Safely.Run("Laying track", () =>
         {
-            if (!TrackPiece.TryRead(endOfTrackId, leavesAtFront != 0, out TrackPiece piece))
+            if (!new Locomotive(vehicleId).IsBorer || !TrackPiece.TryRead(endOfTrackId, leavesAtFront != 0, out TrackPiece piece))
             {
                 return;
             }
@@ -48,6 +48,6 @@ internal static class AbythXTrackBorerRpcs
             }
             while (result == LayResult.Laid && laid < pieces);
         });
-        Safely.Run("Continuing after laying track", () => Finished?.Invoke(laid, result));
+        Safely.Run("Continuing after laying track", () => Finished?.Invoke(vehicleId, laid, result));
     }
 }

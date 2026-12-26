@@ -57,6 +57,17 @@ public class LayingJobTests
         Assert.Equal((StopReason.Finished, 0, true), (job.StopReason, job.Remaining, wasFast));
     }
 
+    /// <summary>It would look wrong if a slow train had a long finished tunnel in front of its drill.</summary>
+    [Theory]
+    [InlineData(WorkingSpeed.Slowest, 9)]
+    [InlineData(WorkingSpeed.Default, 15.5)]
+    public void ASlowTrainDigsCloseToItsFront(int kilometersPerHour, double mostMeters)
+    {
+        var speed = new WorkingSpeed(kilometersPerHour);
+
+        Assert.InRange(speed.GetWantedMeters(speed.MetersPerSecond) + PieceLength, 0, mostMeters);
+    }
+
     /// <summary>The game loads 0 if it cannot read the stored value.</summary>
     [Theory]
     [InlineData(0, WorkingSpeed.Slowest)]
@@ -69,10 +80,10 @@ public class LayingJobTests
     {
         var job = new LayingJob(5, Slow);
 
-        Assert.NotEqual(0, job.Next(5, 0, hasPower: true).PiecesToLay);
-        Assert.Equal(0, job.Next(5, 0, hasPower: true).PiecesToLay);
+        Assert.NotEqual(0, job.Next(3, 0, hasPower: true).PiecesToLay);
+        Assert.Equal(0, job.Next(3, 0, hasPower: true).PiecesToLay);
         job.OnResult(1, LayResult.Laid);
-        Assert.NotEqual(0, job.Next(5, 0, hasPower: true).PiecesToLay);
+        Assert.NotEqual(0, job.Next(3, 0, hasPower: true).PiecesToLay);
     }
 
     [Fact]
@@ -89,7 +100,7 @@ public class LayingJobTests
         Assert.Equal((3, StopReason.Blocked), (job.Remaining, job.StopReason));
     }
 
-    /// <summary>The short distance of the prototype is too short for full speed, but the train must still start and arrive.</summary>
+    /// <summary>100 m are too short for full speed, but the train must still start and arrive.</summary>
     [Fact]
     public void StartsWithLittleTrackEvenIfTheSpeedIsHigh() =>
         Assert.True(new LayingJob(25, new WorkingSpeed(WorkingSpeed.Fastest)).Next(12, 0, hasPower: true).ShouldDrive);
@@ -148,6 +159,18 @@ public class LayingJobTests
         }
 
         Assert.Equal(StopReason.NoPower, job.StopReason);
+    }
+
+    [Fact]
+    public void CountsPiecesThatArriveAfterTheStop()
+    {
+        var job = new LayingJob(5, Slow);
+        job.Next(1, 0, hasPower: true);
+        job.Stop(StopReason.Cancelled);
+
+        job.OnResult(2, LayResult.Laid);
+
+        Assert.Equal((3, StopReason.Cancelled), (job.Remaining, job.StopReason));
     }
 
     [Fact]

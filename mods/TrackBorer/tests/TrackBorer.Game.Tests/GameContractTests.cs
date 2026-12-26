@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -7,7 +8,10 @@ using System.Runtime.CompilerServices;
 using C3.ModKit;
 
 using TrackBorer.Game.Laying;
+using TrackBorer.Game.Ui;
 using TrackBorer.Game.World;
+
+using UnityEngine;
 
 using Xunit;
 
@@ -21,7 +25,7 @@ public class GameContractTests
     public static IEnumerable<object[]> PatchClasses() => PatchChecks.FindPatchClasses(Mod);
 
     [Fact]
-    public void AllPatchesAreFound() => Assert.Single(PatchClasses());
+    public void AllPatchesAreFound() => Assert.Equal(6, PatchClasses().Count());
 
     [Theory]
     [MemberData(nameof(PatchClasses))]
@@ -32,6 +36,46 @@ public class GameContractTests
     [InlineData(TerrainLoader.PushedChunksField, typeof(HashSet<ulong>), false)]
     public void PrivateFieldExists(string name, Type expected, bool isStatic) => Assert.Equal(expected, typeof(ChunkManager)
         .GetField(name, BindingFlags.NonPublic | (isStatic ? BindingFlags.Static : BindingFlags.Instance))?.FieldType);
+
+    [Fact]
+    public void NoMethodHasANameOfUnityByAccident() => UnityMessageChecks.AssertNamesAreFree(Mod);
+
+    [Fact]
+    public void IconListExists() => Assert.Equal(typeof(Dictionary<int, Dictionary<ulong, Sprite>>), typeof(ResourceDB)
+        .GetField(BorerIcon.IconsField, BindingFlags.NonPublic | BindingFlags.Static)?.FieldType);
+
+    [Theory]
+    [InlineData("TrainVehicleTemplate", BorerEngine.OriginalVehicle)]
+    [InlineData("ItemTemplate", BorerEngine.OriginalItem)]
+    [InlineData("ItemTemplate", BorerEngine.DrillShip)]
+    [InlineData("ItemTemplate", BorerEngine.SteelBeams)]
+    [InlineData("ItemTemplate", BorerEngine.Components)]
+    [InlineData("ItemTemplate", LayingPage.Rubble)]
+    [InlineData("CraftingRecipe", BorerEngine.OriginalRecipe)]
+    [InlineData("ResearchTemplate", BorerContent.ParentResearch)]
+    [InlineData("InfoDatabaseTemplate", BorerContent.IconPage)]
+    [InlineData("InfoDatabaseCategoryTemplate", HelpPage.Category)]
+    public void TemplateExists(string type, string identifier) => TemplateChecks.AssertExists(type, identifier);
+
+    /// <summary>The game writes the jobs into the savegame, but only the mod reads them.</summary>
+    [Fact]
+    public void ASavegameBringsTheJobsBack()
+    {
+        const string jobs = "1|7;1.5;2;3;1";
+        BorerSettings.SetJobs(jobs);
+        SaveFileReader savegame = CreateSavegame(new() { [BorerSettings.Jobs.id] = BorerSettings.Jobs.save() });
+        BorerSettings.SetJobs("jobs of another world");
+
+        BorerSettings.LoadJobs(savegame);
+        Assert.Equal(jobs, BorerSettings.Jobs.value);
+
+        BorerSettings.LoadJobs(null);
+        Assert.Equal("", BorerSettings.Jobs.value);
+
+        BorerSettings.SetJobs("jobs of another world");
+        BorerSettings.LoadJobs(CreateSavegame([]));
+        Assert.Equal("", BorerSettings.Jobs.value);
+    }
 
     /// <summary>The game only finds RPCs if class and method have the attribute and at most four parameters.</summary>
     [Fact]
@@ -69,13 +113,21 @@ public class GameContractTests
     [Fact]
     public void SettingsAreUnchangedAndComplete()
     {
-        FieldInfo speed = Assert.Single(typeof(BorerSettings).GetFields());
+        FieldInfo[] settings = typeof(BorerSettings).GetFields();
 
         Assert.Equal("BorerSettings", nameof(BorerSettings));
-        Assert.Equal("speed", speed.GetCustomAttribute<ModSettingIdentifierAttribute>().identifier);
-        Assert.False(string.IsNullOrEmpty(speed.GetCustomAttribute<ModSettingTitleAttribute>()?.title));
-        Assert.False(string.IsNullOrEmpty(speed.GetCustomAttribute<ModSettingDescriptionAttribute>()?.description));
-        Assert.NotNull(speed.GetCustomAttribute<ModSettingRangeAttribute>());
+        Assert.Equal(["speed", "distance", "jobs"],
+            settings.Select(setting => setting.GetCustomAttribute<ModSettingIdentifierAttribute>().identifier));
+        Assert.All(settings, setting =>
+        {
+            Assert.False(string.IsNullOrEmpty(setting.GetCustomAttribute<ModSettingTitleAttribute>()?.title));
+            Assert.False(string.IsNullOrEmpty(setting.GetCustomAttribute<ModSettingDescriptionAttribute>()?.description));
+        });
+        Assert.All(settings.SkipLast(1), setting => Assert.NotNull(setting.GetCustomAttribute<ModSettingRangeAttribute>()));
+
+        // Otherwise the game would show the jobs to the player, or not write them into savegames.
+        Assert.NotNull(settings[2].GetCustomAttribute<ModSettingHiddenAttribute>());
+        Assert.NotNull(settings[2].GetCustomAttribute<ModSettingSaveLockedAttribute>());
     }
 
     [Fact]
@@ -83,5 +135,27 @@ public class GameContractTests
     {
         Assert.Equal("abythx_TrackBorer", ModIdentifier.Read());
         Assert.Equal("AbythXTrackBorerRpcs", nameof(AbythXTrackBorerRpcs));
+        Assert.Equal("abythx_track_borer", BorerEngine.Identifier);
+        Assert.Equal("abythx_trackborer_help", BorerContent.HelpIdentifier);
+    }
+
+    /// <summary>A file with only the entry for mods. Its content comes from the method that the game uses.</summary>
+    private static SaveFileReader CreateSavegame(Dictionary<ulong, string> settings)
+    {
+        using var data = new MemoryStream();
+        typeof(ModDataSerialization).GetMethod("serializeModData", BindingFlags.NonPublic | BindingFlags.Static)
+            .Invoke(null, [new List<Mod>(), settings, data]);
+        var file = new MemoryStream();
+        var writer = new BinaryWriter(file);
+        writer.Write("FOUNDRY"u8);
+        writer.Write(new byte[1 + (4 * 4) + 1 + (2 * 4) + 31]); // Versions, autosave, native data and reserved bytes.
+        writer.Write(1); // Number of entries.
+        writer.Write(5);
+        writer.Write((int)file.Position + 8);
+        writer.Write((int)data.Length);
+        writer.Write(data.ToArray());
+        file.Position = 0;
+        Assert.True(SaveFileReader.TryLoadSaveFileFromStream("test", new BinaryReader(file), out SaveFileReader reader));
+        return reader;
     }
 }

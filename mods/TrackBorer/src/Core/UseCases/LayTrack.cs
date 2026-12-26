@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
+using TrackBorer.Core.Cargo;
 using TrackBorer.Core.Shared;
 
 namespace TrackBorer.Core.UseCases;
@@ -8,9 +9,11 @@ namespace TrackBorer.Core.UseCases;
 /// <summary>Digs the space for one piece of track, stores the rubble and places the track. All or nothing.</summary>
 internal static class LayTrack
 {
+    /// <param name="wagons">In their order behind the engine.</param>
     public static LayResult Execute(ISite site, IReadOnlyList<IWagon> wagons)
     {
-        if (!wagons.Any(wagon => wagon.Count(site.TrackItem) > 0))
+        var roles = new WagonRoles(wagons);
+        if (!roles.ForTracks.Any(wagon => wagon.Count(site.TrackItem) > 0))
         {
             return LayResult.NoTracks;
         }
@@ -31,7 +34,7 @@ internal static class LayTrack
             return LayResult.Blocked;
         }
 
-        if (!TryStore(blocks, wagons))
+        if (!TryStore(blocks, roles.ForRubble))
         {
             return LayResult.WagonsFull;
         }
@@ -43,7 +46,7 @@ internal static class LayTrack
             return LayResult.Failed;
         }
 
-        wagons.First(wagon => wagon.Count(site.TrackItem) > 0).TryRemove(site.TrackItem, 1);
+        roles.ForTracks.First(wagon => wagon.Count(site.TrackItem) > 0).TryRemove(site.TrackItem, 1);
         return LayResult.Laid;
     }
 

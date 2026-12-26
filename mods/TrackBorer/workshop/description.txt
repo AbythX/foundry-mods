@@ -1,4 +1,43 @@
-[b]Prototype, not released yet.[/b] A train digs its way forward and lays track in front of itself.
+A train engine with a drill. It digs its way through the terrain and lays track in front of itself. Put train tracks into its cargo wagons, set a distance and let it work.
 
-[h2]Source code[/h2]
+[h2]Tested game versions[/h2]
+[list]
+[*][b]0.6.0.29665[/b] (Update 5, Steam beta branch [b]experimental_update5[/b])
+[/list]
+Older game versions may not load the mod. Newer ones should, but are not tested until they are listed here.
+
+[h2]Features[/h2]
+[list]
+[*]A new engine with a spinning drill, with its own research and recipe
+[*]Digs tunnels and lays track over open land and valleys, where the track floats
+[*]Takes the tracks from its first cargo wagon and stores the rubble in the others
+[*]Drives back to a train station at the press of a button, where loading stations refill the tracks and take the rubble
+[*]A page on the screen in the cabin to set the distance, start, stop and resume. It shows how far your tracks and the space for rubble last
+[*]Stops with a message before something goes wrong: no tracks, full wagons, no power, or a building, ore, liquid or too hard rock in the way
+[*]Creates unexplored terrain on the way, only in a small strip along the track
+[*]Adjustable speed, from realistic to very fast
+[*]Continues its work after you load a savegame
+[/list]
+
+[h2]How to use[/h2]
+[olist]
+[*]Research [b]Track Borer[/b]. It comes right after Trains. Then craft the engine.
+[*]Place it at the end of a straight and level track with power, with the drill to the open side.
+[*]Couple cargo wagons behind it. Put train tracks into the first one, the others are for the rubble. A single wagon is used for both.
+[*]Set the distance on the screen in the cabin and press [b]Start[/b]. [b]Drive[/b] switches to the normal controls.
+[/olist]
+
+[h2]Good to know[/h2]
+[list]
+[*][b]Single player only for now.[/b]
+[*]The track is always straight and level.
+[*]The engine uses 2,500 kW, more than 8 times as much as a normal one.
+[*]The speed is in the mod settings: 5 to 173 km/h, 15 by default. A fast train has to dig far ahead of its drill, because it needs the distance to brake.
+[*]Trees and small rocks on the way are removed and give no items.
+[*]The station must be on the same straight track behind the train. On the way there, the train ignores signals.
+[*]If the train stops, solve the problem and press [b]Resume[/b].
+[*]Remove the engine before you turn off the mod. Loading a savegame that contains it without the mod is not tested.
+[/list]
+
+[h2]Source code and problems[/h2]
 https://github.com/AbythX/foundry-mods

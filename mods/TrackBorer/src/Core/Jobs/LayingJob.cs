@@ -26,7 +26,7 @@ internal sealed class LayingJob(int pieces, WorkingSpeed speed)
     public const int MostPiecesAtOnce = 10;
 
     /// <summary>Length of the straight track of the game.</summary>
-    private const double MetersPerPiece = 4;
+    public const int MetersPerPiece = 4;
 
     private const int PatienceForPower = 3 * StepsPerSecond;
     private const int PatienceForTerrain = 30 * StepsPerSecond;
@@ -81,12 +81,12 @@ internal sealed class LayingJob(int pieces, WorkingSpeed speed)
     public void OnResult(int laid, LayResult result)
     {
         _isWaitingForResult = false;
+        Remaining -= laid; // Also after a stop, because the last order can still be on its way then.
         if (!IsRunning)
         {
             return;
         }
 
-        Remaining -= laid;
         if (laid > 0)
         {
             _stepsWithoutTerrain = 0;

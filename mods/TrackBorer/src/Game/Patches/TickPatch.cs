@@ -2,7 +2,7 @@ using System;
 
 using HarmonyLib;
 
-using TrackBorer.Game.Ui;
+using TrackBorer.Game.Laying;
 
 namespace TrackBorer.Game.Patches;
 
@@ -10,7 +10,7 @@ namespace TrackBorer.Game.Patches;
 [HarmonyPatch(typeof(GameRoot), "lockstep_tickUpdate", [])]
 internal static class TickPatch
 {
-    private static readonly Action Attach = BorerControl.Attach;
+    private static readonly Action Attach = BorerJobs.Attach;
 
     private static bool s_hasFailed;
 

@@ -21,12 +21,28 @@ public class LayTrackTests
     [Fact]
     public void SplitsTheRubbleBetweenWagons()
     {
-        FakeWagon first = WagonWithTracks(slots: 2, stackSize: 50), second = new(slots: 1, stackSize: 50);
+        FakeWagon tracks = WagonWithTracks(slots: 5), first = new(slots: 1, stackSize: 50), second = new(slots: 1, stackSize: 50);
 
-        Assert.Equal(LayResult.Laid, LayTrack.Execute(new FakeSite().With(FakeSite.Stone, 96), [first, second]));
+        Assert.Equal(LayResult.Laid, LayTrack.Execute(new FakeSite().With(FakeSite.Stone, 96), [tracks, first, second]));
 
+        Assert.Equal((9, 0), (tracks.Count(FakeSite.Track), tracks.Count(FakeSite.Stone)));
         Assert.Equal((50, 46), (first.Count(FakeSite.Stone), second.Count(FakeSite.Stone)));
     }
+
+    [Fact]
+    public void KeepsRubbleOutOfTheWagonForTracks()
+    {
+        FakeWagon tracks = WagonWithTracks(slots: 5);
+        FakeSite site = new FakeSite().With(FakeSite.Stone, 96);
+
+        Assert.Equal(LayResult.WagonsFull, LayTrack.Execute(site, [tracks, new FakeWagon(slots: 0)]));
+
+        AssertUntouched(site, tracks);
+    }
+
+    [Fact]
+    public void TakesTracksOnlyFromTheFirstWagon() =>
+        Assert.Equal(LayResult.NoTracks, LayTrack.Execute(new FakeSite(), [new FakeWagon(5), WagonWithTracks(slots: 5)]));
 
     /// <summary>Both kinds fit alone, but there is only one free slot.</summary>
     [Fact]

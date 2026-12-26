@@ -8,7 +8,7 @@ and `AGENTS.md` and `README.md` in the folder of the mod for its own rules.
 | Path | Content |
 | --- | --- |
 | `mods/<Mod>` | One mod: project file with its version, `modInfo.json`, code, tests, Workshop files, README and backlog |
-| `shared/src/Game` | Code for all mods that uses the game, such as `Safely`, `ModLog` and `HelpPage` |
+| `shared/src/Game` | Code for all mods that uses the game, such as `Safely`, `ModLog`, `HelpPage` and `ResearchNode` |
 | `shared/tests` | Helpers for the game tests of all mods |
 | `.github` | Core tests on GitHub, and the form for reporting problems |
 | `Directory.Build.props`, `Directory.Build.targets` | Build settings, game version, references, `Package` and `Install` for all mods |
@@ -82,6 +82,8 @@ Do not add an interface, a layer or an option for something that might be needed
   runs very often, catch the exception and stop after the first failure.
 - Log with `ModLog`, which adds the name of the mod. Never use `Debug.LogError`: the game sends logged errors, including the
   savegame, to its developers.
+- Unity calls methods of a `MonoBehaviour` by name, such as `Start` or `Reset`. Never give one of these parameters: that logs an
+  error, with the same result.
 - Everything that changes the world goes through lockstep events or RPCs. An RPC runs for every player, so it must only
   depend on the synced game state, never on local settings, the camera or the UI. Check the conditions in the RPC again.
 - Never change blocks or liquids in chunks next to unexplored terrain: the game crashes.

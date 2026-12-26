@@ -46,7 +46,7 @@ for x in (368, 388, 408):
 
 image = image.resize((SIZE, SIZE), Image.LANCZOS)
 draw = ImageDraw.Draw(image)
-for text, y, size, color in (("TRACK BORER", 415, 52, ORANGE), ("PROTOTYPE", 470, 36, WHITE)):
+for text, y, size, color in (("TRACK BORER", 415, 52, ORANGE), ("DIG AND LAY TRACK", 470, 32, WHITE)):
     font = ImageFont.truetype("ariblk.ttf", size)
     draw.text((SIZE // 2, y), text, font=font, fill=color, anchor="mm", stroke_width=5, stroke_fill=(10, 22, 44))
 image.save(Path(__file__).resolve().parent.parent / "thumbnail.png")

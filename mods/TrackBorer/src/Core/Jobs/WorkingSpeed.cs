@@ -22,14 +22,16 @@ internal readonly struct WorkingSpeed(int kilometersPerHour)
     private const double LimitOfTheEngine = 48;
 
     /// <summary>Stays free when the train stops.</summary>
-    private const double Reserve = 3;
+    private const double Reserve = 2;
 
     /// <summary>Until the train reacts. An estimate: the order to brake takes some ticks to arrive.</summary>
     private const double ReactionSeconds = 0.5;
 
-    /// <summary>Enough for two pieces of track, or for two seconds.</summary>
-    private const double ShortestLead = 8;
-    private const double LeadSeconds = 2;
+    /// <summary>
+    /// How much earlier the track is ordered than it is needed. Short while the train is slow, so that the tunnel ends close to
+    /// the drill: one second, and two at the limit of the engine.
+    /// </summary>
+    private const double ShortestLead = 2;
 
     /// <summary>Limited, because the stored setting can have any value.</summary>
     public double MetersPerSecond { get; } =
@@ -45,5 +47,5 @@ internal readonly struct WorkingSpeed(int kilometersPerHour)
 
     /// <summary>Lay more track if there is less than this in front of the train.</summary>
     public double GetWantedMeters(double currentSpeed) =>
-        GetMinimumMeters(currentSpeed) + Math.Max(ShortestLead, currentSpeed * LeadSeconds);
+        GetMinimumMeters(currentSpeed) + Math.Max(ShortestLead, currentSpeed * (1 + (currentSpeed / LimitOfTheEngine)));
 }
