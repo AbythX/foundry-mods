@@ -9,9 +9,10 @@
     <SharedDir>$(MSBuildThisFileDirectory)shared\</SharedDir>
   </PropertyGroup>
 
-  <!-- The name of a project decides what it is: "<Mod>.Core.Tests", "<Mod>.Game.Tests", or the mod itself. -->
+  <!-- The name of a project decides what it is: "<Mod>.Core", "<Mod>.Core.Tests", "<Mod>.Game.Tests", or the mod itself. -->
   <PropertyGroup>
     <ProjectKind>Mod</ProjectKind>
+    <ProjectKind Condition="$(MSBuildProjectName.EndsWith('.Core'))">Core</ProjectKind>
     <ProjectKind Condition="$(MSBuildProjectName.EndsWith('.Core.Tests'))">CoreTests</ProjectKind>
     <ProjectKind Condition="$(MSBuildProjectName.EndsWith('.Game.Tests'))">GameTests</ProjectKind>
   </PropertyGroup>
@@ -22,13 +23,16 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(ProjectKind)' == 'Mod'">
+  <PropertyGroup Condition="'$(ProjectKind)' == 'Mod' Or '$(ProjectKind)' == 'Core'">
     <TargetFramework>netstandard2.1</TargetFramework>
     <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(ProjectKind)' == 'Mod'">
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <!-- The tests are separate projects. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
+    <!-- The tests are separate projects. The core is one too, but the mod also compiles its code, see Directory.Build.targets. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**;src\Core\bin\**;src\Core\obj\**</DefaultItemExcludes>
 
     <!-- Oldest game version the build is loaded on. The game picks the newest matching version folder.
          A mod can set its own values in its project file. -->
@@ -36,13 +40,13 @@
     <VersionFolder>Update5</VersionFolder>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(ProjectKind)' != 'Mod'">
+  <PropertyGroup Condition="'$(ProjectKind)' == 'CoreTests' Or '$(ProjectKind)' == 'GameTests'">
     <TargetFramework>net8.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(ProjectKind)' != 'CoreTests'">
+  <PropertyGroup Condition="'$(ProjectKind)' == 'Mod' Or '$(ProjectKind)' == 'GameTests'">
     <!-- Harmless: the game ships its own copies of these framework assemblies. -->
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>

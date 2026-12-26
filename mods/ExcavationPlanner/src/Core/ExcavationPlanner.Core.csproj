@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Everything is in Directory.Build.props and Directory.Build.targets. -->
+
+</Project>

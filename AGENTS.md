@@ -98,11 +98,13 @@ Do not add an interface, a layer or an option for something that might be needed
 
 ## Build and versions
 
-- The mod targets `netstandard2.1`. The core tests compile `src/Core` again for `net8.0` without game references, so they
-  fail if game types get into it.
+- The mod and its core target `netstandard2.1`. `src/Core` is a project of its own without game references, so it does not
+  compile if game types get into it. Only the core tests reference it.
+- The mod compiles the files of `src/Core` into its own DLL. Do not replace that with a project reference: it would add a
+  second DLL to the mod. The files are hidden in the mod project, so the IDE shows them only in `<Mod>.Core`.
 - Paths of one computer belong in `Local.props`, which is not in Git.
-- The name of a project decides how it is built: `<Mod>`, `<Mod>.Core.Tests` or `<Mod>.Game.Tests`. A new mod also needs an entry
-  in `FoundryMods.slnx` and in `.github/workflows/tests.yml`.
+- The name of a project decides how it is built: `<Mod>`, `<Mod>.Core`, `<Mod>.Core.Tests` or `<Mod>.Game.Tests`. A new mod also
+  needs entries in `FoundryMods.slnx` and in `.github/workflows/tests.yml`.
 - `MinGameVersion` and `VersionFolder` control which game versions load the build. The values for all mods are in
   `Directory.Build.props`, and a mod can set its own in its project file.
 - Every mod has its own version and is released on its own. Tags look like `excavation-planner/v0.3.0`.

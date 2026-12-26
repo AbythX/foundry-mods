@@ -1,11 +1,27 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
+    <File Path="CLAUDE.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="LICENSE" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/workflows/">
+    <File Path=".github/workflows/tests.yml" />
+  </Folder>
   <Folder Name="/ExcavationPlanner/">
     <Project Path="mods/ExcavationPlanner/ExcavationPlanner.csproj" />
+    <Project Path="mods/ExcavationPlanner/src/Core/ExcavationPlanner.Core.csproj" />
     <Project Path="mods/ExcavationPlanner/tests/ExcavationPlanner.Core.Tests/ExcavationPlanner.Core.Tests.csproj" />
     <Project Path="mods/ExcavationPlanner/tests/ExcavationPlanner.Game.Tests/ExcavationPlanner.Game.Tests.csproj" />
   </Folder>
   <Folder Name="/ModularBuildingBlueprints/">
     <Project Path="mods/ModularBuildingBlueprints/ModularBuildingBlueprints.csproj" />
+    <Project Path="mods/ModularBuildingBlueprints/src/Core/ModularBuildingBlueprints.Core.csproj" />
     <Project Path="mods/ModularBuildingBlueprints/tests/ModularBuildingBlueprints.Core.Tests/ModularBuildingBlueprints.Core.Tests.csproj" />
     <Project Path="mods/ModularBuildingBlueprints/tests/ModularBuildingBlueprints.Game.Tests/ModularBuildingBlueprints.Game.Tests.csproj" />
   </Folder>

@@ -11,7 +11,7 @@ See the [README of the repository](../../README.md). Run the commands in this fo
 ## Code structure
 
 The code follows the idea of clean architecture: the rules do not know the game, and the game code only translates.
-`Game` depends on `Core`, never the other way around, and the core tests fail to compile otherwise. A game update should
+`Game` depends on `Core`, never the other way around, and the core project fails to compile otherwise. A game update should
 only require changes in `src/Game`.
 
 | Folder | Content |

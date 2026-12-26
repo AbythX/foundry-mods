@@ -1,7 +1,7 @@
 <Project>
 
   <!-- What every mod and its game tests need from the game. Other assemblies are listed in the project files. -->
-  <ItemGroup Condition="'$(ProjectKind)' != 'CoreTests'">
+  <ItemGroup Condition="'$(ProjectKind)' == 'Mod' Or '$(ProjectKind)' == 'GameTests'">
     <Reference Include="Main" HintPath="$(ManagedDir)\Main.dll" Private="false" />
     <Reference Include="Channel3" HintPath="$(ManagedDir)\Channel3.dll" Private="false" />
     <Reference Include="0Harmony" HintPath="$(ManagedDir)\0Harmony.dll" Private="false" />
@@ -15,9 +15,19 @@
     <InternalsVisibleTo Include="$(AssemblyName).Game.Tests" />
   </ItemGroup>
 
-  <!-- Compiles the core itself, without game references. This fails if game types get into the core. -->
+  <!-- The mod compiles the code of the core itself instead of referencing the project, so it stays one DLL.
+       The files are hidden here, because the IDE already shows them in the core project. -->
+  <ItemGroup Condition="'$(ProjectKind)' == 'Mod'">
+    <Compile Update="src\Core\**\*.cs" Visible="false" />
+  </ItemGroup>
+
+  <!-- The core project has no game references, so it does not compile if game types get into the core. -->
+  <ItemGroup Condition="'$(ProjectKind)' == 'Core'">
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(ProjectKind)' == 'CoreTests'">
-    <Compile Include="..\..\src\Core\**\*.cs" LinkBase="Core" />
+    <ProjectReference Include="..\..\src\Core\*.csproj" />
   </ItemGroup>
 
   <!-- Game assemblies are loaded from the game folder, see GameAssemblies.cs. -->
@@ -28,7 +38,7 @@
     <ProjectReference Include="..\..\*.csproj" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(ProjectKind)' != 'Mod'">
+  <ItemGroup Condition="'$(ProjectKind)' == 'CoreTests' Or '$(ProjectKind)' == 'GameTests'">
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="xunit" Version="2.5.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
@@ -39,13 +49,13 @@
     <InstallDir>$(GameDir)\Mods\$(AssemblyName)</InstallDir>
   </PropertyGroup>
 
-  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences" Condition="'$(ProjectKind)' != 'CoreTests'">
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences" Condition="'$(ProjectKind)' == 'Mod' Or '$(ProjectKind)' == 'GameTests'">
     <Error Condition="!Exists('$(ManagedDir)\Main.dll')"
            Text="FOUNDRY not found in '$(GameDir)'. Set GameDir in Local.props, see README.md." />
   </Target>
 
   <!-- Creates the folder contents for the Steam Workshop: dotnet build -c Release -t:Package
-       The test projects skip this and the next target, so both also work for the whole solution. -->
+       The other projects skip this and the next target, so both also work for the whole solution. -->
   <Target Name="Package" DependsOnTargets="Build" Condition="'$(ProjectKind)' == 'Mod'">
     <RemoveDir Directories="$(PackageDir)" />
     <Copy SourceFiles="$(TargetPath);modInfo.json;thumbnail.png" DestinationFolder="$(PackageDir)\$(VersionFolder)" />
