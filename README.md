@@ -6,6 +6,7 @@ Mods for [FOUNDRY](https://store.steampowered.com/app/983870/).
 | --- | --- |
 | [Excavation Planner](mods/ExcavationPlanner/README.md) | Mark the terrain around ore patches, reservoirs and ore veins, or whole areas of the map, for excavation |
 | [Modular Building Blueprints](mods/ModularBuildingBlueprints/README.md) | Blueprints can include modular buildings with the configuration of their modules |
+| [Track Borer](mods/TrackBorer/README.md) | Prototype: a train digs its way forward and lays track in front of itself |
 
 Every mod has its own version and is published on its own. They share the build and the code in [shared](shared).
 [AGENTS.md](AGENTS.md) explains the structure.

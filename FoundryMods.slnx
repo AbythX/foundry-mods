@@ -29,4 +29,10 @@
     <Project Path="mods/ModularBuildingBlueprints/tests/ModularBuildingBlueprints.Core.Tests/ModularBuildingBlueprints.Core.Tests.csproj" />
     <Project Path="mods/ModularBuildingBlueprints/tests/ModularBuildingBlueprints.Game.Tests/ModularBuildingBlueprints.Game.Tests.csproj" />
   </Folder>
+  <Folder Name="/TrackBorer/">
+    <Project Path="mods/TrackBorer/TrackBorer.csproj" />
+    <Project Path="mods/TrackBorer/src/Core/TrackBorer.Core.csproj" />
+    <Project Path="mods/TrackBorer/tests/TrackBorer.Core.Tests/TrackBorer.Core.Tests.csproj" />
+    <Project Path="mods/TrackBorer/tests/TrackBorer.Game.Tests/TrackBorer.Game.Tests.csproj" />
+  </Folder>
 </Solution>

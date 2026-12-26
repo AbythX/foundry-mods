@@ -1,0 +1,12 @@
+{
+  "identifier": "abythx_TrackBorer",
+  "displayName": "Track Borer (prototype)",
+  "description": "Prototype: a train digs its way forward and lays track in front of itself. Take the tracks along in a cargo wagon. Single player only.",
+  "modType": "Both",
+  "thumbnail": "thumbnail.png",
+  "assetBundles": [],
+  "assemblies": [
+    "TrackBorer.dll"
+  ],
+  "dependsOn": []
+}
