@@ -249,12 +249,49 @@ public class PitDialogTests
         _game.Progress = new WorkProgress(1);
         dialog.Mark();
         dialog.ChangeMargin(1);
-        string summary = dialog.Content.Summary;
 
         _game.Progress.Advance();
         Assert.True(dialog.UpdateProgress());
         Assert.False(dialog.Content.ShowCancel);
-        Assert.Equal(summary, dialog.Content.Summary);
+        Assert.True(dialog.Content.CanMark);
+    }
+
+    // Regression: the first change in the panel hid the progress and unlocked the button.
+    [Fact]
+    public void ProgressStaysVisibleWhileSomethingElseHappens()
+    {
+        PitDialog dialog = Open();
+        WorkProgress deleting = _game.Progress = new WorkProgress(4);
+        dialog.Delete();
+        dialog.Delete();
+        deleting.Advance();
+
+        dialog.ChangeMargin(1);
+        Assert.Equal(("Deleting 25%", false), (dialog.Content.DeleteLabel, dialog.Content.CanDelete));
+        dialog.Delete();
+        Assert.Single(_game.Deleted);
+
+        WorkProgress marking = _game.Progress = new WorkProgress(2);
+        dialog.Mark();
+        deleting.Advance();
+        Assert.True(dialog.UpdateProgress());
+        Assert.Equal(("Marking 0%", "Deleting 50%"), (dialog.Content.MarkLabel, dialog.Content.DeleteLabel));
+        Assert.Contains("Marking", dialog.Content.Summary);
+        Assert.Contains("Deleting", dialog.Content.Summary);
+
+        // Already changed something since, so nothing else is needed to delete again.
+        deleting.Finish();
+        Assert.True(dialog.UpdateProgress());
+        Assert.Equal(("Delete", true), (dialog.Content.DeleteLabel, dialog.Content.CanDelete));
+        Assert.Contains("Finished deleting", dialog.Content.Summary);
+        Assert.False(dialog.Content.CanMark);
+
+        // Progress must not hide or cancel the question.
+        dialog.Delete();
+        marking.Advance();
+        Assert.True(dialog.UpdateProgress());
+        Assert.Equal(("Marking 50%", "Really delete?"), (dialog.Content.MarkLabel, dialog.Content.DeleteLabel));
+        Assert.Contains("Click again to delete", dialog.Content.Summary);
     }
 
     [Fact]

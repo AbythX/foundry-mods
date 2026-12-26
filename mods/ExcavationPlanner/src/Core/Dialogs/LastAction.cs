@@ -4,7 +4,7 @@ namespace ExcavationPlanner.Core.Dialogs;
 
 /// <summary>
 /// The last click on "Mark" or "Delete", and what both buttons show because of it. The clicked button stays locked until
-/// the player does something else in the panel.
+/// the work is done and the player did something else in the panel, see <see cref="ActionButtons"/>.
 /// </summary>
 internal sealed class LastAction
 {
@@ -26,6 +26,7 @@ internal sealed class LastAction
     private readonly WorkProgress _progress;
     private readonly string _runningText;
     private readonly string _doneText;
+    private bool _unlocksWhenDone;
 
     private LastAction(Kind kind, WorkProgress progress, string runningText, string doneText)
     {
@@ -37,18 +38,20 @@ internal sealed class LastAction
 
     public bool IsRunning => _progress != null && !_progress.IsDone;
 
-    public bool CanMark => _kind != Kind.Mark;
+    public bool CanMark => _kind != Kind.Mark || IsUnlocked;
 
-    public bool CanDelete => _kind != Kind.Delete;
+    public bool CanDelete => _kind != Kind.Delete || IsUnlocked;
 
-    public string MarkLabel => _kind == Kind.Mark ? FormatProgress("Marking", "Marked") : "Mark";
+    public string MarkLabel => CanMark ? "Mark" : FormatProgress("Marking", "Marked");
 
     public string DeleteLabel => _kind switch
     {
         Kind.AskedToDelete => "Really delete?",
-        Kind.Delete => FormatProgress("Deleting", "Deleted"),
+        Kind.Delete when !CanDelete => FormatProgress("Deleting", "Deleted"),
         _ => "Delete",
     };
+
+    private bool IsUnlocked => _unlocksWhenDone && !IsRunning;
 
     /// <summary>A sentence about the work, or null if there is none.</summary>
     public string Status
@@ -74,6 +77,9 @@ internal sealed class LastAction
 
     public static LastAction Delete(WorkProgress progress, string runningText, string doneText) =>
         new LastAction(Kind.Delete, progress, runningText, doneText);
+
+    /// <summary>The player already did something else, so the button must not wait for that after the work.</summary>
+    public void UnlockWhenDone() => _unlocksWhenDone = true;
 
     private string FormatProgress(string running, string done) =>
         _progress.IsDone ? done : $"{running} {_progress.Percent}%";

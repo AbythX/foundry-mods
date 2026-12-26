@@ -41,7 +41,7 @@ internal sealed class PitDialog
         public bool BuildLiquidWalls;
         public string DeleteLabel;
 
-        /// <summary>False after a deletion has started, until the player does something else in the panel.</summary>
+        /// <summary>False after a deletion has started, until it is done and the player did something else in the panel.</summary>
         public bool CanDelete;
         public string MarkLabel;
 
@@ -62,10 +62,13 @@ internal sealed class PitDialog
     private readonly DeletePit _deletePit;
     private PitPlan _plan;
 
-    private LastAction _lastAction = LastAction.None;
+    private readonly ActionButtons _buttons = new ActionButtons();
 
-    /// <summary>The summary without the status of the last action.</summary>
+    /// <summary>The summary without any status.</summary>
     private string _plainSummary;
+
+    /// <summary>The answer to what the player did last, or null.</summary>
+    private string _status;
 
     public ViewContent Content { get; private set; }
 
@@ -139,7 +142,7 @@ internal sealed class PitDialog
         Refresh();
     }
 
-    /// <summary>More calls do nothing, until the player does something else.</summary>
+    /// <summary>More calls do nothing while <see cref="ViewContent.CanMark"/> is false.</summary>
     public void Mark()
     {
         if (!Content.CanMark)
@@ -175,8 +178,10 @@ internal sealed class PitDialog
             return false;
         }
 
-        content.MarkLabel = _lastAction.MarkLabel;
-        content.DeleteLabel = _lastAction.DeleteLabel;
+        content.MarkLabel = _buttons.MarkLabel;
+        content.CanMark = _buttons.CanMark;
+        content.DeleteLabel = _buttons.DeleteLabel;
+        content.CanDelete = _buttons.CanDelete;
         content.ShowCancel = _game.IsWorking;
         bool hasNewLabel = content.MarkLabel != Content.MarkLabel || content.DeleteLabel != Content.DeleteLabel;
         if (!hasNewLabel && content.ShowCancel == Content.ShowCancel)
@@ -186,7 +191,7 @@ internal sealed class PitDialog
 
         if (hasNewLabel)
         {
-            content.Summary = _plainSummary + "\n" + _lastAction.Status;
+            content.Summary = _buttons.AddStatus(_plainSummary, _status);
         }
 
         Content = content;
@@ -209,10 +214,10 @@ internal sealed class PitDialog
             return;
         }
 
-        bool isConfirmed = _lastAction == LastAction.AskedToDelete;
+        bool isConfirmed = _buttons.IsLast(LastAction.AskedToDelete);
 
         // Right away, so that an error below cannot leave the next click confirmed.
-        _lastAction = LastAction.None;
+        _buttons.Update(LastAction.None);
         DeleteOutcome outcome = _deletePit.Execute(_deposit, isConfirmed, out _plan, out WorkProgress progress);
         string status = outcome switch
         {
@@ -251,8 +256,8 @@ internal sealed class PitDialog
     /// <summary>The status is only shown if the deposit can be excavated.</summary>
     private void UpdateContent(string status, LastAction action = null)
     {
-        _lastAction = action ?? LastAction.None;
-        status ??= _lastAction.Status;
+        _buttons.Update(action ?? LastAction.None);
+        _status = status;
         if (_plan == null)
         {
             Content = new ViewContent { Title = _deposit.Name, Summary = GetHint() };
@@ -265,7 +270,7 @@ internal sealed class PitDialog
         {
             Title = _deposit.Name,
             Details = FormatDetails(),
-            Summary = status == null ? _plainSummary : _plainSummary + "\n" + status,
+            Summary = _buttons.AddStatus(_plainSummary, _status),
             ShowControls = true,
             Margin = options.Margin,
             ExtraDepth = options.ExtraDepth,
@@ -276,10 +281,10 @@ internal sealed class PitDialog
             ShowDelete = _settings.AllowDelete,
             DeleteLiquids = options.DeleteLiquids,
             BuildLiquidWalls = options.BuildLiquidWalls,
-            DeleteLabel = _lastAction.DeleteLabel,
-            CanDelete = _lastAction.CanDelete,
-            MarkLabel = _lastAction.MarkLabel,
-            CanMark = _lastAction.CanMark,
+            DeleteLabel = _buttons.DeleteLabel,
+            CanDelete = _buttons.CanDelete,
+            MarkLabel = _buttons.MarkLabel,
+            CanMark = _buttons.CanMark,
             ShowCancel = _game.IsWorking,
         };
     }

@@ -29,7 +29,7 @@ internal sealed class AreaDialog
         public bool BuildLiquidWalls;
         public string DeleteLabel;
 
-        /// <summary>False after a deletion has started, until the player does something else in the panel.</summary>
+        /// <summary>False after a deletion has started, until it is done and the player did something else in the panel.</summary>
         public bool CanDelete;
         public string MarkLabel;
 
@@ -49,10 +49,13 @@ internal sealed class AreaDialog
     private readonly UnmarkArea _unmarkArea;
     private readonly DeleteArea _deleteArea;
 
-    private LastAction _lastAction = LastAction.None;
+    private readonly ActionButtons _buttons = new ActionButtons();
 
-    /// <summary>The summary without the status of the last action.</summary>
+    /// <summary>The summary without any status.</summary>
     private string _plainSummary;
+
+    /// <summary>The answer to what the player did last, or null.</summary>
+    private string _status;
 
     public AreaDialog(IGame game, ISettings settings)
     {
@@ -79,7 +82,7 @@ internal sealed class AreaDialog
             _planArea.SetBaselineToPlayer();
         }
 
-        UpdateContent(null, _planArea.ExecuteAgain(_selection), _lastAction.IsRunning ? _lastAction : null);
+        UpdateContent(null, _planArea.ExecuteAgain(_selection));
     }
 
     public void Add(ChunkPos from, ChunkPos to)
@@ -139,7 +142,7 @@ internal sealed class AreaDialog
         UpdateContent(null);
     }
 
-    /// <summary>More calls do nothing, until the player does something else.</summary>
+    /// <summary>More calls do nothing while <see cref="ViewContent.CanMark"/> is false.</summary>
     public void Mark()
     {
         if (!Content.CanMark)
@@ -169,8 +172,10 @@ internal sealed class AreaDialog
     public bool UpdateProgress()
     {
         ViewContent content = Content;
-        content.MarkLabel = _lastAction.MarkLabel;
-        content.DeleteLabel = _lastAction.DeleteLabel;
+        content.MarkLabel = _buttons.MarkLabel;
+        content.CanMark = _buttons.CanMark;
+        content.DeleteLabel = _buttons.DeleteLabel;
+        content.CanDelete = _buttons.CanDelete;
         content.ShowCancel = _game.IsWorking;
         bool hasNewLabel = content.MarkLabel != Content.MarkLabel || content.DeleteLabel != Content.DeleteLabel;
         if (!hasNewLabel && content.ShowCancel == Content.ShowCancel)
@@ -180,7 +185,7 @@ internal sealed class AreaDialog
 
         if (hasNewLabel)
         {
-            content.Summary = _plainSummary + "\n" + _lastAction.Status;
+            content.Summary = _buttons.AddStatus(_plainSummary, _status);
         }
 
         Content = content;
@@ -202,10 +207,10 @@ internal sealed class AreaDialog
             return;
         }
 
-        bool isConfirmed = _lastAction == LastAction.AskedToDelete;
+        bool isConfirmed = _buttons.IsLast(LastAction.AskedToDelete);
 
         // Right away, so that an error below cannot leave the next click confirmed.
-        _lastAction = LastAction.None;
+        _buttons.Update(LastAction.None);
         DeleteOutcome outcome = _deleteArea.Execute(_selection, isConfirmed, out AreaScan.Totals totals, out WorkProgress progress);
         string status = outcome switch
         {
@@ -230,8 +235,8 @@ internal sealed class AreaDialog
 
     private void UpdateContent(string status, AreaScan.Totals totals, LastAction action = null)
     {
-        _lastAction = action ?? LastAction.None;
-        status ??= _lastAction.Status;
+        _buttons.Update(action ?? LastAction.None);
+        _status = status;
         _plainSummary = _selection.Count == 0
             ? "Drag over the map to select chunks, or click single ones."
                 + "\nCtrl + drag removes them. Drag with the right mouse button to move the map."
@@ -240,15 +245,15 @@ internal sealed class AreaDialog
         Content = new ViewContent
         {
             BaselineY = _planArea.BaselineY,
-            Summary = status == null ? _plainSummary : _plainSummary + "\n" + status,
+            Summary = _buttons.AddStatus(_plainSummary, _status),
             SelectedChunks = _selection.Chunks,
             ShowDelete = _settings.AllowDelete,
             DeleteLiquids = _planArea.DeletesLiquids,
             BuildLiquidWalls = _planArea.BuildsWalls,
-            DeleteLabel = _lastAction.DeleteLabel,
-            CanDelete = _lastAction.CanDelete,
-            MarkLabel = _lastAction.MarkLabel,
-            CanMark = _lastAction.CanMark,
+            DeleteLabel = _buttons.DeleteLabel,
+            CanDelete = _buttons.CanDelete,
+            MarkLabel = _buttons.MarkLabel,
+            CanMark = _buttons.CanMark,
             ShowCancel = _game.IsWorking,
         };
     }

@@ -88,7 +88,7 @@ Run the game tests after every game update. They do not start the game, so check
    game's own: next to the map, with a close icon at the top right. Escape closes the panel first, then the map. No text is cut off,
    also with several warnings and with the waypoint list open.
 5. The research appears after Construction Industry and unlocks the popup.
-6. Delete (use a copy of the savegame): with "Allow deleting" off in the mod settings, the button and its checkboxes are hidden. With it on, nothing happens before the second click, also with many fast clicks. After it, the button shows the progress and stays locked until you change something. Mark does the same. "Cancel" only shows while something runs, and stops it, also after changing something or opening another deposit. Unmark is not cancelled. Ore, veins and buildings stay, trees do not float.
+6. Delete (use a copy of the savegame): with "Allow deleting" off in the mod settings, the button and its checkboxes are hidden. With it on, nothing happens before the second click, also with many fast clicks. After it, the button shows the progress and stays locked until it is done, also if you select other chunks or change something meanwhile. Mark does the same. "Cancel" only shows while something runs, and stops it, also after changing something or opening another deposit. Unmark is not cancelled. Ore, veins and buildings stay, trees do not float.
 7. Ore vein: the pit reaches the bottom of the world. Without the Mining Force for deep rock, the popup warns about it.
 8. Delete with liquids: a pond inside the pit disappears, also above the ground. Without the checkbox it stays.
 9. Walls: a pit at the edge of a lake stays dry, also with a fixed height below the lake. A machine in the way stays intact.
