@@ -24,7 +24,7 @@ Older game versions may not load the mod. Newer ones should, but are not tested 
 [*]Research [b]Excavation Planning[/b]. It comes right after Construction Industry.
 [*]Open the map and click an ore patch, reservoir or ore vein.
 [*]Set the size of the pit in the panel next to the map and press [b]Mark[/b]. Hold the cursor over an option to see what it does.
-[*]For larger areas, press [b]Select area[/b] at the top right of the map. Drag to select chunks, Ctrl + drag to remove them, and drag with the right mouse button to move the map. Then set the baseline height and press [b]Mark[/b].
+[*]For larger areas, press [b]Select area[/b] at the bottom right of the map. Drag to select chunks, Ctrl + drag to remove them, and drag with the right mouse button to move the map. Then set the baseline height and press [b]Mark[/b].
 [/olist]
 
 [h2]Options[/h2]

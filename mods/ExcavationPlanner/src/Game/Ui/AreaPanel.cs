@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace ExcavationPlanner.Game.Ui;
 
 /// <summary>
-/// View of the <see cref="AreaDialog"/>: a button at the top right of the map that opens a panel. While the panel
+/// View of the <see cref="AreaDialog"/>: a button at the bottom right of the map that opens a panel. While the panel
 /// is open, the mouse selects chunks.
 /// </summary>
 internal sealed class AreaPanel

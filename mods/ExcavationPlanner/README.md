@@ -78,7 +78,7 @@ Run the game tests after every game update. They do not start the game, so check
 8. Delete with liquids: a pond inside the pit disappears, also above the ground. Without the checkbox it stays.
 9. Walls: a pit at the edge of a lake stays dry, also with a fixed height below the lake. A machine in the way stays intact.
    Delete the terrain first, then turn on liquids and walls and delete again: the walls are visible right away.
-10. Select area: the button only appears after the research, below the other buttons at the top right of the map, and also closes the panel. Drag, Ctrl + drag and click select the chunks under
+10. Select area: the button only appears after the research, with the other buttons at the bottom right of the map, and also closes the panel. Drag, Ctrl + drag and click select the chunks under
     the cursor at every zoom level. The highlight follows the map, and dragging or clicking the panel selects nothing.
 11. Area marks: the baseline starts at the ground below the player and stays, everything above is marked. Unmark removes all of it,
     also right after Mark. A large area causes no long freeze, and Mark counts up to 100%, also after closing and opening the map. Buildings above the baseline and unloaded chunks cause warnings.

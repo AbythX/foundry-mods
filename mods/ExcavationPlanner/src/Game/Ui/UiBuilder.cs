@@ -71,7 +71,7 @@ internal sealed class UiBuilder(Action onClicked)
     }
 
     /// <summary>
-    /// Adds a button below "Resource Information" and "Train Overview" at the top right of the map, by copying one.
+    /// Adds a button next to "Resource Information" and "Train Overview" at the bottom right of the map, by copying one.
     /// </summary>
     public UIButton CreateMapButton(MapFrame map, string label, string tooltip, Action onClick)
     {

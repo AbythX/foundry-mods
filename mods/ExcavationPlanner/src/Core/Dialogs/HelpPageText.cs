@@ -19,7 +19,7 @@ internal static class HelpPageText
             + "then press <b>Mark</b>. The ore, reservoir or vein itself stays.\n\n"
             + "<b>Unmark</b> removes all marks in the pit, also those you made by hand."),
         ("In selected chunks",
-            "Press <b>Select area</b> at the top right of the map. Drag to select chunks, Ctrl + drag to remove them, and drag with "
+            "Press <b>Select area</b> at the bottom right of the map. Drag to select chunks, Ctrl + drag to remove them, and drag with "
             + "the right mouse button to move the map.\n\n"
             + "Then set the baseline height and press <b>Mark</b>. " + HelpText.Baseline),
         ("Trees and rocks",
