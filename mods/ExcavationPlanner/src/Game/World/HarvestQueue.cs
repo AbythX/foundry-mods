@@ -107,7 +107,7 @@ internal sealed class HarvestQueue : MonoBehaviour
 
         if ((result != Harvested && result != HarvestedWithSpecialDrop) || entry.Attempts == MaxAttempts)
         {
-            Debug.LogWarning($"[ExcavationPlanner] Could not harvest entity {entry.EntityId}, result {result}, "
+            ModLog.Warning($"Could not harvest entity {entry.EntityId}, result {result}, "
                 + $"attempts {entry.Attempts}");
             entry.Progress.Fail();
             entry.Progress.Advance();

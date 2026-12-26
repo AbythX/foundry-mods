@@ -1,21 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <LangVersion>latest</LangVersion>
-    <IsPackable>false</IsPackable>
-    <IsTestProject>true</IsTestProject>
-  </PropertyGroup>
-
-  <!-- Compiles the core itself, without game references. This fails if game types get into the core. -->
-  <ItemGroup>
-    <Compile Include="..\..\src\Core\**\*.cs" LinkBase="Core" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
-    <PackageReference Include="xunit" Version="2.5.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
-  </ItemGroup>
+  <!-- Everything is in Directory.Build.props and Directory.Build.targets. -->
 
 </Project>

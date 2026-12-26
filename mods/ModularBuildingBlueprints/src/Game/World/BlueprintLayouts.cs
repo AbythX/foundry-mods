@@ -58,11 +58,11 @@ internal static class BlueprintLayouts
         byte[] edited = Editor.AddData(blueprint, BlueprintSystem.LabelId(Label).value, Label, layouts);
         if (BlueprintSystem.blueprintSystem_loadBlueprintFromBytes(characterHash, edited, (uint)edited.Length) == IOBool.iofalse)
         {
-            Debug.LogWarning("[ModularBuildingBlueprints] The game did not accept the modules. Only the bases are copied.");
+            ModLog.Warning("The game did not accept the modules. Only the bases are copied.");
             return;
         }
 
-        Debug.Log("[ModularBuildingBlueprints] Added the modules of " + layouts.Count + " buildings to the blueprint.");
+        ModLog.Info("Added the modules of " + layouts.Count + " buildings to the blueprint.");
     }
 
     /// <summary>Returns null if there is nothing to construct after the ghost is built.</summary>
@@ -76,7 +76,7 @@ internal static class BlueprintLayouts
         bool alreadyExists = layout != null && ModularBases.FindAt(ghost.position, ghost.buildableObjectTemplate.id) != 0;
         if (ghost.buildableObjectTemplate.isModularBuilding)
         {
-            Debug.Log("[ModularBuildingBlueprints] Drone builds a base at " + ghost.position + ", modules: "
+            ModLog.Info("Drone builds a base at " + ghost.position + ", modules: "
                 + (layout == null ? "none stored" : layout.Modules.Count.ToString()) + (alreadyExists ? ", already exists" : ""));
         }
 
@@ -100,7 +100,7 @@ internal static class BlueprintLayouts
         InfoMessageSystem.addSingleTextInfoMessage(check == LayoutCheck.NotUnlocked
             ? "Modules not started: some of them are not researched yet. Configure the building by hand."
             : "Modules not started: the copied configuration does not fit. Configure the building by hand.");
-        Debug.LogWarning("[ModularBuildingBlueprints] Modules not started at " + position + ": " + check + ", entity " + entityId);
+        ModLog.Warning("Modules not started at " + position + ": " + check + ", entity " + entityId);
     }
 
     /// <summary>Call this after every tick.</summary>
@@ -117,7 +117,7 @@ internal static class BlueprintLayouts
         {
             Starting.Add(entityId);
             ModularBases.Construct(entityId, layout);
-            Debug.Log("[ModularBuildingBlueprints] Sent the start of the construction, entity " + entityId);
+            ModLog.Info("Sent the start of the construction, entity " + entityId);
         }
     }
 
@@ -132,11 +132,11 @@ internal static class BlueprintLayouts
         string problem = ModularBases.WhyNotStarted(entityId);
         if (problem == null)
         {
-            Debug.Log("[ModularBuildingBlueprints] Construction of the modules started, entity " + entityId);
+            ModLog.Info("Construction of the modules started, entity " + entityId);
             return;
         }
 
         InfoMessageSystem.addSingleTextInfoMessage("Modules not started: " + problem + ".");
-        Debug.LogWarning("[ModularBuildingBlueprints] Modules not started, entity " + entityId + ": " + problem);
+        ModLog.Warning("Modules not started, entity " + entityId + ": " + problem);
     }
 }

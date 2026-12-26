@@ -123,7 +123,7 @@ internal static class DepositReader
     {
         BlockBox marker = deposit.Box;
         bool isUsed = deposit.TryUseLiveBox(live);
-        Debug.Log($"[ExcavationPlanner] {deposit.Name}: marker box {marker}, live box {live}, "
+        ModLog.Info($"{deposit.Name}: marker box {marker}, live box {live}, "
             + (isUsed ? "using live box" : "using marker box"));
     }
 

@@ -6,24 +6,7 @@ See [workshop/description.txt](workshop/description.txt) for the player document
 
 ## Build
 
-Requires the .NET SDK and an installed copy of the game. If the game is not in the default Steam folder,
-create `Local.props` next to the project file (it is ignored by Git):
-
-```xml
-<Project>
-  <PropertyGroup>
-    <GameDir>X:\SteamLibrary\steamapps\common\FOUNDRY</GameDir>
-  </PropertyGroup>
-</Project>
-```
-
-| Command | Result |
-| --- | --- |
-| `dotnet build -c Release` | Compiles the mod |
-| `dotnet build -c Release -t:Package` | Creates the Workshop files in `dist/ExcavationPlanner` |
-| `dotnet build -c Release -t:Install` | Packages the mod and copies it into the game's `Mods` folder |
-
-The game loads mods only at startup.
+See the [README of the repository](../../README.md). Run the commands in this folder to build only this mod.
 
 ## Code structure
 
@@ -64,7 +47,7 @@ only require changes in `src/Game`.
   it is allowed belong there, texts and clicks belong in the dialogs. Use cases do not know the dialogs.
 - Code style is in `.editorconfig` (the .NET defaults). Violations such as missing curly brackets fail the build.
   `dotnet format ExcavationPlanner.csproj --severity error` fixes most of them.
-- Code that Unity or Harmony calls must not throw: use `Safely.Run`. Never use `Debug.LogError`, because the game sends
+- Code that Unity or Harmony calls must not throw: use `Safely.Run`. Log with `ModLog`, never with `Debug.LogError`, because the game sends
   logged errors, including the savegame, to its developers.
 - Everything that changes the world goes through lockstep events or RPCs, and must only depend on the synced game state.
 - Never change blocks or liquids in chunks next to unexplored terrain: the game crashes. `WorldEdge` finds them. Check it in
@@ -114,7 +97,7 @@ Run the game tests after every game update. They do not start the game, so check
 ## Game versions
 
 The game loads the subfolder with the newest `version.txt` that is not newer than the game itself.
-`MinGameVersion` and `VersionFolder` in the project file control this. Going by the code of the game, older versions do not load the mod (not tested).
+`MinGameVersion` and `VersionFolder` in `Directory.Build.props` control this, or in the project file for only this mod. Going by the code of the game, older versions do not load the mod (not tested).
 
 The players see the tested versions at the top of `workshop/description.txt`. Add a version there only after the game tests
 and the checklist above passed on it, and update the description on the Workshop too.
@@ -124,7 +107,7 @@ and the checklist above passed on it, and update the description on the Workshop
 1. Install **FOUNDRY: Mod Kit** from the Tools section of the Steam library. It needs Unity 2022.3.51f1.
 2. Close the game, run the `Package` target and start the Workshop Uploader from the Mod Kit.
 3. Create the item. (The official guide does not describe updating an existing item.)
-4. Copy the contents of `dist/ExcavationPlanner` into the item's folder (**Browse Files**).
+4. Copy the contents of `dist/ExcavationPlanner` in the root of the repository into the item's folder (**Browse Files**).
 5. Fill in the description from `workshop/description.txt`, add `thumbnail.png` as preview, and submit.
 
 Official guides: <https://modkit.foundry-game.com/>
@@ -137,4 +120,4 @@ Official guides: <https://modkit.foundry-game.com/>
 
 ## License
 
-[MIT](LICENSE)
+[MIT](../../LICENSE)

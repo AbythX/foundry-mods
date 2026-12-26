@@ -1,0 +1,65 @@
+<Project>
+
+  <!-- What every mod and its game tests need from the game. Other assemblies are listed in the project files. -->
+  <ItemGroup Condition="'$(ProjectKind)' != 'CoreTests'">
+    <Reference Include="Main" HintPath="$(ManagedDir)\Main.dll" Private="false" />
+    <Reference Include="Channel3" HintPath="$(ManagedDir)\Channel3.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(ManagedDir)\0Harmony.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- Shared code is compiled into every mod. A shared DLL would be loaded once per mod, maybe in different versions. -->
+  <ItemGroup Condition="'$(ProjectKind)' == 'Mod'">
+    <Compile Include="$(SharedDir)src\Game\**\*.cs" LinkBase="Shared" />
+    <Using Include="FoundryMods.Shared.Game" />
+    <InternalsVisibleTo Include="$(AssemblyName).Game.Tests" />
+  </ItemGroup>
+
+  <!-- Compiles the core itself, without game references. This fails if game types get into the core. -->
+  <ItemGroup Condition="'$(ProjectKind)' == 'CoreTests'">
+    <Compile Include="..\..\src\Core\**\*.cs" LinkBase="Core" />
+  </ItemGroup>
+
+  <!-- Game assemblies are loaded from the game folder, see GameAssemblies.cs. -->
+  <ItemGroup Condition="'$(ProjectKind)' == 'GameTests'">
+    <AssemblyMetadata Include="ManagedDir" Value="$(ManagedDir)" />
+    <Compile Include="$(SharedDir)tests\**\*.cs" LinkBase="Shared" />
+    <Using Include="FoundryMods.Shared.Tests" />
+    <ProjectReference Include="..\..\*.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(ProjectKind)' != 'Mod'">
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="xunit" Version="2.5.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(ProjectKind)' == 'Mod'">
+    <PackageDir>$(MSBuildThisFileDirectory)dist\$(AssemblyName)</PackageDir>
+    <InstallDir>$(GameDir)\Mods\$(AssemblyName)</InstallDir>
+  </PropertyGroup>
+
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences" Condition="'$(ProjectKind)' != 'CoreTests'">
+    <Error Condition="!Exists('$(ManagedDir)\Main.dll')"
+           Text="FOUNDRY not found in '$(GameDir)'. Set GameDir in Local.props, see README.md." />
+  </Target>
+
+  <!-- Creates the folder contents for the Steam Workshop: dotnet build -c Release -t:Package
+       The test projects skip this and the next target, so both also work for the whole solution. -->
+  <Target Name="Package" DependsOnTargets="Build" Condition="'$(ProjectKind)' == 'Mod'">
+    <RemoveDir Directories="$(PackageDir)" />
+    <Copy SourceFiles="$(TargetPath);modInfo.json;thumbnail.png" DestinationFolder="$(PackageDir)\$(VersionFolder)" />
+    <WriteLinesToFile File="$(PackageDir)\$(VersionFolder)\version.txt" Lines="$(MinGameVersion)" Overwrite="true" />
+    <Message Importance="high" Text="Packaged to $(PackageDir)" />
+  </Target>
+
+  <!-- Installs the package into the local game: dotnet build -c Release -t:Install -->
+  <Target Name="Install" DependsOnTargets="Package" Condition="'$(ProjectKind)' == 'Mod'">
+    <ItemGroup>
+      <PackageFile Include="$(PackageDir)\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PackageFile)" DestinationFiles="@(PackageFile->'$(InstallDir)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Message Importance="high" Text="Installed to $(InstallDir)" />
+  </Target>
+
+</Project>

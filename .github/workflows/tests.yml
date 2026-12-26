@@ -8,10 +8,14 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mod: [ExcavationPlanner, ModularBuildingBlueprints]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
       # The game tests need an installed copy of the game, so they only run locally.
-      - run: dotnet test tests/ExcavationPlanner.Core.Tests
+      - run: dotnet test mods/${{ matrix.mod }}/tests/${{ matrix.mod }}.Core.Tests

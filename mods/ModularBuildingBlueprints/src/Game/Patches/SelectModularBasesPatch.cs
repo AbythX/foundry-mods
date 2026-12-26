@@ -4,8 +4,6 @@ using ModularBuildingBlueprints.Game.World;
 
 using HarmonyLib;
 
-using UnityEngine;
-
 namespace ModularBuildingBlueprints.Game.Patches;
 
 /// <summary>
@@ -33,7 +31,7 @@ internal static class SelectModularBasesPatch
             // Runs for every building in the selected area, so stop after the first failure instead of filling the log.
             // Not an error: the game sends logged errors to its developers.
             s_hasFailed = true;
-            Debug.LogWarning($"[ModularBuildingBlueprints] Disabled until the game is restarted: {exception}");
+            ModLog.Warning($"Disabled until the game is restarted: {exception}");
         }
     }
 }

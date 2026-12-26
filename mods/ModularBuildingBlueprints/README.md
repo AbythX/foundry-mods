@@ -6,8 +6,8 @@ furnaces, hot air stoves and fluid tanks, with the configuration of their module
 See [workshop/description.txt](workshop/description.txt) for the player documentation and [BACKLOG.md](BACKLOG.md) for
 ideas.
 
-**Status: prototype. Copying the bases was tested in the game on December 25, 2026. Copying the modules is new in 0.2.0 and
-was not tested in the game yet.**
+**Status: copying modular buildings with their modules was tested in the game, also rotated. Not every step under
+"Test in the game" was checked yet.**
 
 ## How it works
 
@@ -22,24 +22,7 @@ the native code. If it is not exactly as expected, the blueprint stays as it is 
 
 ## Build
 
-Requires the .NET SDK and an installed copy of the game. If the game is not in the default Steam folder,
-create `Local.props` next to the project file (it is ignored by Git):
-
-```xml
-<Project>
-  <PropertyGroup>
-    <GameDir>X:\SteamLibrary\steamapps\common\FOUNDRY</GameDir>
-  </PropertyGroup>
-</Project>
-```
-
-| Command | Result |
-| --- | --- |
-| `dotnet build -c Release` | Compiles the mod |
-| `dotnet build -c Release -t:Package` | Creates the Workshop files in `dist/ModularBuildingBlueprints` |
-| `dotnet build -c Release -t:Install` | Packages the mod and copies it into the game's `Mods` folder |
-
-The game loads mods only at startup.
+See the [README of the repository](../../README.md). Run the commands in this folder to build only this mod.
 
 ## Tests
 
@@ -79,7 +62,7 @@ builds the base, the modules must be configured by hand.
 ## Publishing
 
 1. Close the game and run the `Package` target.
-2. Create the item with the Workshop Uploader of **FOUNDRY: Mod Kit**, and copy the contents of `dist/ModularBuildingBlueprints`
+2. Create the item with the Workshop Uploader of **FOUNDRY: Mod Kit**, and copy the contents of `dist/ModularBuildingBlueprints` in the root of the repository
    into its folder.
 3. Use `workshop/description.txt` as description and `thumbnail.png` as preview.
 
@@ -88,4 +71,4 @@ Do not change `identifier` in `modInfo.json` after the release: the game would t
 
 ## License
 
-[MIT](LICENSE)
+[MIT](../../LICENSE)

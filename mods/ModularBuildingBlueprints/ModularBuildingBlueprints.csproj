@@ -1,57 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Everything else is in Directory.Build.props and Directory.Build.targets. -->
   <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
-    <LangVersion>latest</LangVersion>
-    <Nullable>disable</Nullable>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- Harmless: the game ships its own copies of these framework assemblies. -->
-    <NoWarn>$(NoWarn);MSB3277</NoWarn>
-    <AssemblyName>ModularBuildingBlueprints</AssemblyName>
-    <RootNamespace>ModularBuildingBlueprints</RootNamespace>
     <Version>0.2.0</Version>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <!-- The tests are separate projects. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
-
-    <!-- Oldest game version this build is loaded on. The game picks the newest matching version folder. -->
-    <MinGameVersion>0.6.0.29665</MinGameVersion>
-    <VersionFolder>Update5</VersionFolder>
-    <PackageDir>$(MSBuildProjectDirectory)\dist\ModularBuildingBlueprints</PackageDir>
-    <InstallDir>$(GameDir)\Mods\ModularBuildingBlueprints</InstallDir>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Reference Include="Main" HintPath="$(ManagedDir)\Main.dll" Private="false" />
-    <Reference Include="Channel3" HintPath="$(ManagedDir)\Channel3.dll" Private="false" />
-    <Reference Include="0Harmony" HintPath="$(ManagedDir)\0Harmony.dll" Private="false" />
-    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <InternalsVisibleTo Include="ModularBuildingBlueprints.Game.Tests" />
-  </ItemGroup>
-
-  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
-    <Error Condition="!Exists('$(ManagedDir)\Main.dll')"
-           Text="FOUNDRY not found in '$(GameDir)'. Set GameDir in Local.props, see README.md." />
-  </Target>
-
-  <!-- Creates the folder contents for the Steam Workshop: dotnet build -c Release -t:Package -->
-  <Target Name="Package" DependsOnTargets="Build">
-    <RemoveDir Directories="$(PackageDir)" />
-    <Copy SourceFiles="$(TargetPath);modInfo.json;thumbnail.png" DestinationFolder="$(PackageDir)\$(VersionFolder)" />
-    <WriteLinesToFile File="$(PackageDir)\$(VersionFolder)\version.txt" Lines="$(MinGameVersion)" Overwrite="true" />
-    <Message Importance="high" Text="Packaged to $(PackageDir)" />
-  </Target>
-
-  <!-- Installs the package into the local game: dotnet build -c Release -t:Install -->
-  <Target Name="Install" DependsOnTargets="Package">
-    <ItemGroup>
-      <PackageFile Include="$(PackageDir)\**\*" />
-    </ItemGroup>
-    <Copy SourceFiles="@(PackageFile)" DestinationFiles="@(PackageFile->'$(InstallDir)\%(RecursiveDir)%(Filename)%(Extension)')" />
-    <Message Importance="high" Text="Installed to $(InstallDir)" />
-  </Target>
 
 </Project>

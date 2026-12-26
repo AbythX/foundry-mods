@@ -1,27 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <LangVersion>latest</LangVersion>
-    <IsPackable>false</IsPackable>
-    <IsTestProject>true</IsTestProject>
-    <NoWarn>$(NoWarn);MSB3277</NoWarn>
-  </PropertyGroup>
-
-  <!-- Game assemblies are loaded from the game folder, see GameAssemblies.cs. -->
-  <ItemGroup>
-    <AssemblyMetadata Include="ManagedDir" Value="$(ManagedDir)" />
-    <ProjectReference Include="..\..\ModularBuildingBlueprints.csproj" />
-    <Reference Include="Main" HintPath="$(ManagedDir)\Main.dll" Private="false" />
-    <Reference Include="Channel3" HintPath="$(ManagedDir)\Channel3.dll" Private="false" />
-    <Reference Include="0Harmony" HintPath="$(ManagedDir)\0Harmony.dll" Private="false" />
-    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
-    <PackageReference Include="xunit" Version="2.5.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
-  </ItemGroup>
+  <!-- Everything is in Directory.Build.props and Directory.Build.targets. -->
 
 </Project>

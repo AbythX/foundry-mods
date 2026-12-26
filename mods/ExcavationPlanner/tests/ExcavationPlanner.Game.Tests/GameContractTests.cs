@@ -11,8 +11,6 @@ using ExcavationPlanner.Game.Deletion;
 using ExcavationPlanner.Game.Ui;
 using ExcavationPlanner.Game.World;
 
-using HarmonyLib;
-
 using Xunit;
 
 namespace ExcavationPlanner.Game.Tests;
@@ -25,24 +23,15 @@ public class GameContractTests
 {
     private const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-    public static IEnumerable<object[]> PatchClasses() =>
-        typeof(DepositReader).Assembly.GetTypes()
-            .Where(type => type.GetCustomAttributes<HarmonyPatch>().Any())
-            .Select(type => new object[] { type.Name });
+    public static IEnumerable<object[]> PatchClasses() => PatchChecks.FindPatchClasses(typeof(DepositReader).Assembly);
 
     [Fact]
     public void AllPatchesAreFound() => Assert.Equal(4, PatchClasses().Count());
 
     [Theory]
     [MemberData(nameof(PatchClasses))]
-    public void PatchedMethodExistsOnce(string patchClass)
-    {
-        HarmonyMethod target = typeof(DepositReader).Assembly.GetTypes().Single(type => type.Name == patchClass)
-            .GetCustomAttribute<HarmonyPatch>().info;
-
-        Assert.Single(target.declaringType.GetMethods(AnyInstance | BindingFlags.Static | BindingFlags.DeclaredOnly),
-            method => method.Name == target.methodName);
-    }
+    public void PatchFitsTheGame(string patchClass) =>
+        PatchChecks.AssertFitsTheGame(typeof(DepositReader).Assembly, patchClass);
 
     [Theory]
     [InlineData(typeof(FastMapMarkers.MarkerEntry), "_bufferIndex", typeof(int))]

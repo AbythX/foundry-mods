@@ -30,7 +30,7 @@ internal static class ExcavationResearch
         if (!AssetManager.tryGetAsset(ParentIdentifier, out ResearchTemplate parent))
         {
             // Not LogError: the game sends logged errors, including the savegame, to its developers.
-            Debug.LogWarning("[ExcavationPlanner] Research '" + ParentIdentifier + "' not found, feature stays unlocked.");
+            ModLog.Warning("Research '" + ParentIdentifier + "' not found, feature stays unlocked.");
             return;
         }
 
@@ -62,6 +62,6 @@ internal static class ExcavationResearch
         research.input_data = inputs;
 
         AssetManager.registerAsset(research, enableAssetOverwriting: false);
-        Debug.Log("[ExcavationPlanner] Registered research '" + Identifier + "'");
+        ModLog.Info("Registered research '" + Identifier + "'");
     }
 }

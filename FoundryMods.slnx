@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/ExcavationPlanner/">
+    <Project Path="mods/ExcavationPlanner/ExcavationPlanner.csproj" />
+    <Project Path="mods/ExcavationPlanner/tests/ExcavationPlanner.Core.Tests/ExcavationPlanner.Core.Tests.csproj" />
+    <Project Path="mods/ExcavationPlanner/tests/ExcavationPlanner.Game.Tests/ExcavationPlanner.Game.Tests.csproj" />
+  </Folder>
+  <Folder Name="/ModularBuildingBlueprints/">
+    <Project Path="mods/ModularBuildingBlueprints/ModularBuildingBlueprints.csproj" />
+    <Project Path="mods/ModularBuildingBlueprints/tests/ModularBuildingBlueprints.Core.Tests/ModularBuildingBlueprints.Core.Tests.csproj" />
+    <Project Path="mods/ModularBuildingBlueprints/tests/ModularBuildingBlueprints.Game.Tests/ModularBuildingBlueprints.Game.Tests.csproj" />
+  </Folder>
+</Solution>

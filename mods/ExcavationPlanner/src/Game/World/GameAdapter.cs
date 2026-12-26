@@ -16,7 +16,7 @@ internal sealed class GameAdapter : IGame
 
     public WorkProgress SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark)
     {
-        Debug.Log($"[ExcavationPlanner] {(mark ? "Mark" : "Unmark")} {boxes.Count} boxes, starting with {boxes[0]}");
+        ModLog.Info($"{(mark ? "Mark" : "Unmark")} {boxes.Count} boxes, starting with {boxes[0]}");
         return MarkQueue.Get().Add(boxes, mark);
     }
 
@@ -24,7 +24,7 @@ internal sealed class GameAdapter : IGame
 
     public void CancelWork()
     {
-        Debug.Log("[ExcavationPlanner] Cancel marking, harvesting and deleting");
+        ModLog.Info("Cancel marking, harvesting and deleting");
         MarkQueue.Get().CancelMarks();
         HarvestQueue.Get().Cancel();
         DeletionScheduler.Get().Cancel();
@@ -52,26 +52,26 @@ internal sealed class GameAdapter : IGame
 
     public WorkProgress Harvest(IReadOnlyList<ulong> treesAndRocks)
     {
-        Debug.Log($"[ExcavationPlanner] Harvest {treesAndRocks.Count} trees and rocks");
+        ModLog.Info($"Harvest {treesAndRocks.Count} trees and rocks");
         return HarvestQueue.Get().Add(treesAndRocks);
     }
 
     public WorkProgress DeleteTerrain(IReadOnlyList<BlockBox> boxes, IReadOnlyList<ulong> treesAndRocks)
     {
-        Debug.Log($"[ExcavationPlanner] Delete {boxes.Count} boxes{(boxes.Count > 0 ? $", starting with {boxes[0]}" : "")}, "
+        ModLog.Info($"Delete {boxes.Count} boxes{(boxes.Count > 0 ? $", starting with {boxes[0]}" : "")}, "
             + $"and {treesAndRocks.Count} trees and rocks");
         return DeletionScheduler.Get().Delete(Terrain, boxes, treesAndRocks);
     }
 
     public void DeleteLiquids(BlockBox box, bool buildWalls)
     {
-        Debug.Log($"[ExcavationPlanner] Delete liquids {box}{(buildWalls ? " with walls" : "")}");
+        ModLog.Info($"Delete liquids {box}{(buildWalls ? " with walls" : "")}");
         DeletionRpcs.SendDeleteLiquids(box, buildWalls);
     }
 
     public void DeleteLiquids(IReadOnlyList<ChunkPos> chunks, int minY, bool buildWalls)
     {
-        Debug.Log($"[ExcavationPlanner] Delete liquids in {chunks.Count} chunks from height {minY}"
+        ModLog.Info($"Delete liquids in {chunks.Count} chunks from height {minY}"
             + (buildWalls ? " with walls" : ""));
         DeletionRpcs.SendDeleteLiquids(chunks, minY, buildWalls);
     }

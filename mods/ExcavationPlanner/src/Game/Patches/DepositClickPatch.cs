@@ -6,8 +6,6 @@ using ExcavationPlanner.Game.World;
 
 using HarmonyLib;
 
-using UnityEngine;
-
 namespace ExcavationPlanner.Game.Patches;
 
 /// <summary>
@@ -37,7 +35,7 @@ internal static class DepositClickPatch
         {
             // An exception here would break the game's markers. Give up after the first one: this runs per marker.
             s_hasFailed = true;
-            Debug.LogWarning("[ExcavationPlanner] Could not make markers clickable: " + ex);
+            ModLog.Warning("Could not make markers clickable: " + ex);
         }
     }
 
