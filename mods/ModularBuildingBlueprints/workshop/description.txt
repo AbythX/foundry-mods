@@ -22,7 +22,7 @@ Older game versions may not load the mod. Newer ones should, but are not tested 
 [*]The operating mode of a blast furnace is not copied.
 [*]Tested with blast furnaces, hot air stoves and fluid tanks. The other modular buildings use the same rule, but are not tested one by one.
 [*]Multiplayer is not tested. Other players should not need the mod, but only your own drones start the modules.
-[*]There are no settings and no research.
+[*]There are no settings and no research. The help of the game has a page about this mod.
 [/list]
 
 [h2]Source code and problems[/h2]

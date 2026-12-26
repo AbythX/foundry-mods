@@ -13,9 +13,11 @@ namespace ExcavationPlanner.Game.Deletion;
 /// <summary>
 /// Network messages for deleting. The RPCs run in the simulation of every player at the same tick, so they must only
 /// depend on the synced game state.
+/// The game finds them by the names of class and method, without the namespace. The name of the author keeps them apart from
+/// other mods, because the game logs an error for duplicates.
 /// </summary>
 [FoundryRPC]
-internal static class DeletionRpcs
+internal static class AbythXDeletionRpcs
 {
     private static readonly TerrainAdapter Terrain = new();
 

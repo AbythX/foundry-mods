@@ -66,13 +66,13 @@ internal sealed class GameAdapter : IGame
     public void DeleteLiquids(BlockBox box, bool buildWalls)
     {
         ModLog.Info($"Delete liquids {box}{(buildWalls ? " with walls" : "")}");
-        DeletionRpcs.SendDeleteLiquids(box, buildWalls);
+        AbythXDeletionRpcs.SendDeleteLiquids(box, buildWalls);
     }
 
     public void DeleteLiquids(IReadOnlyList<ChunkPos> chunks, int minY, bool buildWalls)
     {
         ModLog.Info($"Delete liquids in {chunks.Count} chunks from height {minY}"
             + (buildWalls ? " with walls" : ""));
-        DeletionRpcs.SendDeleteLiquids(chunks, minY, buildWalls);
+        AbythXDeletionRpcs.SendDeleteLiquids(chunks, minY, buildWalls);
     }
 }

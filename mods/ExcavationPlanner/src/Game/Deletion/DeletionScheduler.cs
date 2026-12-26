@@ -60,7 +60,7 @@ internal sealed class DeletionScheduler : MonoBehaviour
             {
                 for (int i = first; i < Math.Min(first + TreesAndRocksPerStep, entityIds.Count); i++)
                 {
-                    DeletionRpcs.SendDeleteDecor(entityIds[i]);
+                    AbythXDeletionRpcs.SendDeleteDecor(entityIds[i]);
                 }
             };
             progress.Advance();
@@ -74,7 +74,7 @@ internal sealed class DeletionScheduler : MonoBehaviour
             DeleteDecor(box);
             foreach (BlockBox section in PitSections.Split(terrain, box, progress))
             {
-                yield return () => DeletionRpcs.SendDeleteBlocks(section);
+                yield return () => AbythXDeletionRpcs.SendDeleteBlocks(section);
             }
         }
     }
@@ -86,7 +86,7 @@ internal sealed class DeletionScheduler : MonoBehaviour
         var area = BlockBox.FromSize(box.Min, box.SizeX, box.SizeY + 1, box.SizeZ);
         foreach (ulong entityId in EntityQuery.FindDecor(area))
         {
-            DeletionRpcs.SendDeleteDecor(entityId);
+            AbythXDeletionRpcs.SendDeleteDecor(entityId);
         }
     }
 

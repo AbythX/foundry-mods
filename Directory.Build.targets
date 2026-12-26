@@ -33,7 +33,9 @@
   <!-- Game assemblies are loaded from the game folder, see GameAssemblies.cs. -->
   <ItemGroup Condition="'$(ProjectKind)' == 'GameTests'">
     <AssemblyMetadata Include="ManagedDir" Value="$(ManagedDir)" />
+    <AssemblyMetadata Include="ModDir" Value="$(MSBuildProjectDirectory)\..\.." />
     <Compile Include="$(SharedDir)tests\**\*.cs" LinkBase="Shared" />
+    <Using Include="FoundryMods.Shared.Game" />
     <Using Include="FoundryMods.Shared.Tests" />
     <ProjectReference Include="..\..\*.csproj" />
   </ItemGroup>

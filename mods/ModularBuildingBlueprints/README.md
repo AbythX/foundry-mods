@@ -46,7 +46,8 @@ Use a copy of your save.
    base can be configured by hand.
 6. Paste it exactly over the finished furnace. The furnace must not change.
 7. Repeat the copy with a hot air stove and a fluid tank, and with a base that has no modules.
-8. Search `Player.log` for `[ModularBuildingBlueprints]`. There should be no warnings.
+8. Open the help of the game. The page "Modular Building Blueprints" is under General and is not marked as unread.
+9. Search `Player.log` for `[ModularBuildingBlueprints]`. There should be no warnings.
 
 Not tested yet: the other modular buildings, and multiplayer. Going by the code of the game, everything the mod sends is an
 event of the game, so only the player who copies and builds should need the mod. If the drone of a player without the mod
@@ -57,7 +58,8 @@ builds the base, the modules must be configured by hand.
 - The preview reserves only the space of the base. Leave room for the modules.
 - If the space is blocked, the construction does not start. The mod shows the reason, but does not try again.
 - The operating mode of a blast furnace is not copied.
-- Blueprints from before version 0.2.0 only have the base. Copy the building again.
+- Blueprints made with a test build from before 2026-12-26 only have the base, because the label of the stored modules was
+  renamed before the release. Copy the building again.
 
 ## Publishing
 
@@ -67,7 +69,9 @@ builds the base, the modules must be configured by hand.
 3. Use `workshop/description.txt` as description and `thumbnail.png` as preview. Keep the link to the repository, so that
    players find the code and can report problems.
 
-Do not change `identifier` in `modInfo.json` after the release: the game would treat it as a different mod.
+Do not change these after the release: `identifier` in `modInfo.json`, because the game would treat it as a different mod, the
+label in `BlueprintLayouts`, because existing blueprints would lose their modules, and the identifier of the help page in
+`ContentPatch`.
 `python tools/make_thumbnail.py` draws the thumbnail again.
 
 ## License

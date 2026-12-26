@@ -101,12 +101,27 @@ public class GameContractTests
     {
         var cache = new RPCMethodCache();
 
-        cache.ProcessAssembly(typeof(DeletionRpcs).Assembly, typeof(DeletionRpcs).Assembly.GetTypes());
+        cache.ProcessAssembly(typeof(AbythXDeletionRpcs).Assembly, typeof(AbythXDeletionRpcs).Assembly.GetTypes());
 
         Assert.Equal(
             ["DeleteAreaLiquidsRpc", "DeleteBlocksRpc", "DeleteDecorRpc", "DeleteLiquidsRpc"],
             cache.GetRPCMethodToIdDict().Keys.Select(method => method.Name).OrderBy(name => name, StringComparer.Ordinal));
     }
+
+    /// <summary>Savegames contain these. The author in front keeps them apart from other mods.</summary>
+    [Fact]
+    public void IdentifiersAreUnchanged()
+    {
+        Assert.Equal("abythx_ExcavationPlanner", ModIdentifier.Read());
+        Assert.Equal("abythx_excavation_planning", ExcavationResearch.Identifier);
+        Assert.Equal("abythx_excavationplanner_help", ExcavationHelp.Identifier);
+        Assert.Equal("AbythXDeletionRpcs", nameof(AbythXDeletionRpcs));
+    }
+
+    [Theory]
+    [InlineData("InfoDatabaseCategoryTemplate", HelpPage.Category)]
+    [InlineData("InfoDatabaseTemplate", ExcavationHelp.IconPage)]
+    public void HelpTemplateExists(string type, string identifier) => TemplateChecks.AssertExists(type, identifier);
 
     /// <summary>Saved settings are found by the class name and these identifiers.</summary>
     [Fact]

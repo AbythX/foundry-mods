@@ -13,10 +13,13 @@ namespace ExcavationPlanner.Game.World;
 /// <summary>Adds the "Excavation Planning" research, which unlocks both panels on the map.</summary>
 internal static class ExcavationResearch
 {
-    // Stored in savegames, so it keeps the name from before the mod was renamed. Never change it.
-    private const string Identifier = "excavationmarker_excavation_planning";
+    /// <summary>Stored in savegames: never change it after the release.</summary>
+    public const string Identifier = "abythx_excavation_planning";
+
     private const string ParentIdentifier = "_base_construction_drone_ports"; // Construction Industry
     private const int Cost = 100;
+
+    public static bool IsRegistered => AssetManager.tryGetAsset(Identifier, out ResearchTemplate _);
 
     public static bool IsUnlocked()
     {

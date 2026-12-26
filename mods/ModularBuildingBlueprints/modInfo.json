@@ -1,5 +1,5 @@
 {
-  "identifier": "ModularBuildingBlueprints",
+  "identifier": "abythx_ModularBuildingBlueprints",
   "displayName": "Modular Building Blueprints",
   "description": "Blueprints can include modular buildings, such as blast furnaces, hot air stoves and fluid tanks, with the configuration of their modules.",
   "modType": "Client",

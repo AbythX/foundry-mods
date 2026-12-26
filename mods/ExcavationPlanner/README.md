@@ -18,7 +18,7 @@ only require changes in `src/Game`.
 | --- | --- |
 | `src/Core` | All rules and texts. Uses no game, Unity or Harmony types. |
 | `src/Core/UseCases` | What the player can do with the mod, one class per use case. Start reading here. |
-| `src/Core/Dialogs` | State and texts of the popup and the area panel. They call the use cases. `HelpText` explains every option, in the panels and in the mod settings. |
+| `src/Core/Dialogs` | State and texts of the popup and the area panel. They call the use cases. `HelpText` explains every option, in the panels and in the mod settings, `HelpPageText` is the page in the help of the game. |
 | `src/Core/Terrain` | Blocks, chunks and fast scans of the terrain |
 | `src/Core/Liquids` | Where walls are needed, and where liquid can flow in |
 | `src/Core/Deposits` | Ore patches, reservoirs and ore veins: pit size and remembered marks |
@@ -27,7 +27,7 @@ only require changes in `src/Game`.
 | `src/Game` | Adapters for the game. `ModServices` creates the implementations of the interfaces. |
 | `src/Game/Patches` | Harmony patches. They only pass calls on. |
 | `src/Game/Ui` | Panels and mouse input on the map, connected by `MapUi`. `UiBuilder` uses the UI prefabs of the game. |
-| `src/Game/World` | Reads the world, places marks, stores settings and adds the research |
+| `src/Game/World` | Reads the world, places marks, stores settings, and adds the research and the help page |
 | `src/Game/Deletion` | Deletes terrain and liquids for all players |
 
 ### Use cases
@@ -71,7 +71,8 @@ Run the game tests after every game update. They do not start the game, so check
 4. Click a panel on the map that covers a marker, for example the layers. The popup stays closed. Both panels look like the
    game's own: next to the map, with a close icon at the top right. Escape closes the panel first, then the map. No text is cut off,
    also with several warnings and with the waypoint list open.
-5. The research appears after Construction Industry and unlocks the popup.
+5. The research appears after Construction Industry and unlocks the popup. It also shows a notification and unlocks the page
+   "Excavation Planner" under General in the help of the game. In a savegame where it is already finished, the page is there after loading.
 6. Delete (use a copy of the savegame): with "Allow deleting" off in the mod settings, the button and its checkboxes are hidden. With it on, nothing happens before the second click, also with many fast clicks. After it, the button shows the progress and stays locked until it is done, also if you select other chunks or change something meanwhile. Mark does the same. "Cancel" only shows while something runs, and stops it, also after changing something or opening another deposit. Unmark is not cancelled. Ore, veins and buildings stay, trees do not float.
 7. Ore vein: the pit reaches the bottom of the world. Without the Mining Force for deep rock, the popup warns about it.
 8. Delete with liquids: a pond inside the pit disappears, also above the ground. Without the checkbox it stays.
@@ -119,6 +120,7 @@ Official guides: <https://modkit.foundry-game.com/>
 - `identifier` in `modInfo.json`: the game would treat it as a different mod.
 - The class name and the identifiers in `src/Game/World/PitSettings.cs`: players would lose their settings.
 - The research identifier in `src/Game/World/ExcavationResearch.cs`: players would lose the finished research.
+- The identifier of the help page in `src/Game/World/ExcavationHelp.cs`: the page would be unread again.
 
 ## License
 

@@ -8,7 +8,7 @@ and `AGENTS.md` and `README.md` in the folder of the mod for its own rules.
 | Path | Content |
 | --- | --- |
 | `mods/<Mod>` | One mod: project file with its version, `modInfo.json`, code, tests, Workshop files, README and backlog |
-| `shared/src/Game` | Code for all mods that uses the game, such as `Safely` and `ModLog` |
+| `shared/src/Game` | Code for all mods that uses the game, such as `Safely`, `ModLog` and `HelpPage` |
 | `shared/tests` | Helpers for the game tests of all mods |
 | `.github` | Core tests on GitHub, and the form for reporting problems |
 | `Directory.Build.props`, `Directory.Build.targets` | Build settings, game version, references, `Package` and `Install` for all mods |
@@ -112,8 +112,11 @@ Do not add an interface, a layer or an option for something that might be needed
 - `MinGameVersion` and `VersionFolder` control which game versions load the build. The values for all mods are in
   `Directory.Build.props`, and a mod can set its own in its project file.
 - Every mod has its own version and is released on its own. Tags look like `excavation-planner/v0.3.0`.
-- Never change after a release: `identifier` in `modInfo.json`, and the identifiers of settings and research. Players
-  would lose their data.
+- Every name that the game shares between all mods starts with the author, so that it cannot clash with another mod: `abythx_`
+  for the `identifier` in `modInfo.json`, research, help pages and labels in blueprints, and `AbythX` for classes with RPCs. The
+  game finds RPCs without the namespace, and logs an error for duplicates.
+- Never change these names after a release, nor the identifiers of settings. Players would lose their data. The game tests
+  check them.
 
 ## Before you are done
 

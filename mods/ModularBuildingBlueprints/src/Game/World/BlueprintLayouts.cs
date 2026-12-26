@@ -13,7 +13,7 @@ namespace ModularBuildingBlueprints.Game.World;
 internal static class BlueprintLayouts
 {
     /// <summary>Part of the blueprints of the players: never change it.</summary>
-    public const string Label = "modularbuildingblueprints.layout";
+    public const string Label = "abythx_modularbuildingblueprints.layout";
 
     private static readonly BlueprintEditor Editor = new(new GameCompression());
     private static readonly ModuleCatalog Catalog = new();

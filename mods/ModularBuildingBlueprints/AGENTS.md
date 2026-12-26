@@ -2,7 +2,7 @@
 
 The general rules are in `AGENTS.md` in the root of the repository. This file only has what is special about this mod.
 
-Modular Building Blueprints uses the full structure, but has no use cases, dialogs or `ModServices`: there is no panel, and
+Modular Building Blueprints uses the full structure, but has no use cases, dialogs or `ModServices`: there is no panel, only a page in the help of the game (`src/Core/Help`), and
 `src/Game/World/BlueprintLayouts.cs` connects the patches with the rules.
 
 - Blueprints of the players contain the label in `BlueprintLayouts` and the bytes of `ModuleLayout`. Never change either in a

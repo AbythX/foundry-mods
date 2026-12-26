@@ -15,7 +15,7 @@ Older game versions may not load the mod. Newer ones should, but are not tested 
 [*]Harvests trees and rocks that are in the way of a selected area, and gives you the items
 [*]Removes marks with one click
 [*]Optional, off by default: delete the terrain instead, with its own button and a confirmation. It can also remove liquids and build walls that keep new ones out
-[*]Looks like the rest of the map, and explains every option in a tooltip
+[*]Looks like the rest of the map, explains every option in a tooltip, and has its own page in the help of the game
 [*]Remembers your last settings
 [/list]
 

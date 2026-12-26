@@ -1,5 +1,5 @@
 {
-  "identifier": "ExcavationPlanner",
+  "identifier": "abythx_ExcavationPlanner",
   "displayName": "Excavation Planner",
   "description": "Click an ore patch, reservoir or ore vein on the map and mark the terrain around it for your drones and construction ships. Or select chunks and level them down to a baseline height, and harvest the trees and rocks in the way. Size, depth and height are adjustable. Deleting terrain and liquids right away can be turned on in the mod settings. Multiplayer: the server and all players need the mod. Requires the \"Excavation Planning\" research.",
   "modType": "Both",

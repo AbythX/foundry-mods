@@ -20,12 +20,24 @@ public class GameContractTests
     public static IEnumerable<object[]> PatchClasses() => PatchChecks.FindPatchClasses(typeof(SelectModularBasesPatch).Assembly);
 
     [Fact]
-    public void AllPatchesAreFound() => Assert.Equal(6, PatchClasses().Count());
+    public void AllPatchesAreFound() => Assert.Equal(7, PatchClasses().Count());
 
     [Theory]
     [MemberData(nameof(PatchClasses))]
     public void PatchFitsTheGame(string patchClass) =>
         PatchChecks.AssertFitsTheGame(typeof(SelectModularBasesPatch).Assembly, patchClass);
+
+    /// <summary>Savegames and blueprints contain these. The author in front keeps them apart from other mods.</summary>
+    [Fact]
+    public void IdentifiersAreUnchanged()
+    {
+        Assert.Equal("abythx_ModularBuildingBlueprints", ModIdentifier.Read());
+        Assert.Equal("abythx_modularbuildingblueprints.layout", BlueprintLayouts.Label);
+        Assert.Equal("abythx_modularbuildingblueprints_help", ContentPatch.HelpPageIdentifier);
+    }
+
+    [Fact]
+    public void HelpCategoryExists() => TemplateChecks.AssertExists("InfoDatabaseCategoryTemplate", HelpPage.Category);
 
     /// <summary>The description promises all modular buildings, but the game can exclude single ones.</summary>
     [Fact]
