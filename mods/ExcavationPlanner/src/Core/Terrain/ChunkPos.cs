@@ -3,16 +3,10 @@ using System;
 namespace ExcavationPlanner.Core.Terrain;
 
 /// <summary>Chunk coordinates. One chunk covers the full height of the world.</summary>
-internal readonly struct ChunkPos : IEquatable<ChunkPos>
+internal readonly struct ChunkPos(int x, int z) : IEquatable<ChunkPos>
 {
-    public readonly int X;
-    public readonly int Z;
-
-    public ChunkPos(int x, int z)
-    {
-        X = x;
-        Z = z;
-    }
+    public readonly int X = x;
+    public readonly int Z = z;
 
     /// <summary>The part of the chunk between two heights, both inclusive.</summary>
     public BlockBox GetBox(ITerrain terrain, int minY, int maxY)

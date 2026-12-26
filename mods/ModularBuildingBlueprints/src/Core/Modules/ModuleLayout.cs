@@ -6,14 +6,12 @@ using ModularBuildingBlueprints.Core.Shared;
 namespace ModularBuildingBlueprints.Core.Modules;
 
 /// <summary>The modules of a building. The first one is always the base.</summary>
-internal sealed class ModuleLayout
+internal sealed class ModuleLayout(Module[] modules)
 {
     /// <summary>Stored in blueprints of the players: never change the meaning of an existing number.</summary>
     private const byte FormatVersion = 1;
 
-    private readonly Module[] _modules;
-
-    public ModuleLayout(Module[] modules) => _modules = modules;
+    private readonly Module[] _modules = modules;
 
     public IReadOnlyList<Module> Modules => _modules;
 

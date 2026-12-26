@@ -87,7 +87,7 @@ public class LiquidWallsTests
 
         _terrain.SetLiquid(4, 11, 7, 255);
 
-        Assert.Equal(new[] { FakeTerrain.Dirt, FakeTerrain.Dirt }, LiquidWalls.Find(_terrain, Pit).Select(wall => wall.Ground));
+        Assert.Equal([FakeTerrain.Dirt, FakeTerrain.Dirt], LiquidWalls.Find(_terrain, Pit).Select(wall => wall.Ground));
     }
 
     [Fact]
@@ -130,14 +130,14 @@ public class LiquidWallsTests
         AddLake(); // Only in chunk 0, 0
 
         // The lake is inside the area.
-        Assert.Empty(LiquidWalls.Find(_terrain, new[] { new ChunkPos(0, 0), new ChunkPos(-1, 0) }, 8));
+        Assert.Empty(LiquidWalls.Find(_terrain, [new ChunkPos(0, 0), new ChunkPos(-1, 0)], 8));
 
         // One side, 32 blocks wide and 10 high.
-        Assert.Equal(32 * 10, LiquidWalls.Find(_terrain, new[] { new ChunkPos(-1, 0) }, 8).Count);
+        Assert.Equal(32 * 10, LiquidWalls.Find(_terrain, [new ChunkPos(-1, 0)], 8).Count);
 
         // Two sides around an inner corner. The corner block belongs to both, but is only built once.
         var walls = LiquidWalls.Find(
-            _terrain, new[] { new ChunkPos(-1, 0), new ChunkPos(0, -1), new ChunkPos(-1, -1) }, 8);
+            _terrain, [new ChunkPos(-1, 0), new ChunkPos(0, -1), new ChunkPos(-1, -1)], 8);
         Assert.Equal((32 + 32 - 1) * 10, walls.Count);
     }
 

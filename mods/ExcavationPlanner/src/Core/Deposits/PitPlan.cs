@@ -62,7 +62,7 @@ internal sealed class PitPlan
         int wallBlocks = options.BuildLiquidWalls ? LiquidWalls.Find(terrain, fullBox).Count : 0;
         var box = new BlockBox(min, max);
         IReadOnlyList<BlockBox> boxesToDelete = scan.EdgeChunks == 0
-            ? new List<BlockBox> { box }
+            ? [box]
             : WorldEdge.GetInnerChunks(terrain, box).ConvertAll(chunk => ChunkGrid.Clip(box, chunk, terrain));
         return new PitPlan(box, fullBox, boxesToDelete, scan, wallBlocks);
     }

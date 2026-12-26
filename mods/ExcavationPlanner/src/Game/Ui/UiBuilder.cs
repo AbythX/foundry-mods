@@ -14,7 +14,8 @@ namespace ExcavationPlanner.Game.Ui;
 /// <summary>
 /// Creates the controls for panels on the map from the prefabs of the game, so that they look, sound and react the same.
 /// </summary>
-internal sealed class UiBuilder
+/// <param name="onClicked">Runs after every click on a control and every typed value, to show the new state.</param>
+internal sealed class UiBuilder(Action onClicked)
 {
     public const string ButtonPrefab = "UI/UISystem/UIButton";
     public const string CheckboxPrefab = "UI/UISystem/UIToggle_Checkmark";
@@ -35,13 +36,7 @@ internal sealed class UiBuilder
     /// <summary>An accidental double click must not confirm anything.</summary>
     private const float MinSecondsToConfirm = 0.5f;
 
-    private readonly Action _onClicked;
-
-    /// <param name="onClicked">Runs after every click on a control and every typed value, to show the new state.</param>
-    public UiBuilder(Action onClicked)
-    {
-        _onClicked = onClicked;
-    }
+    private readonly Action _onClicked = onClicked;
 
     /// <summary>For cleaning up after an error, so also accepts null.</summary>
     public static void DestroyIfCreated(Object target)

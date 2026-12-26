@@ -28,7 +28,7 @@ public class BlueprintEditorTests
     [Fact]
     public void AddsDataToTheRightBuildingsAndKeepsTheRest()
     {
-        TestBlueprint result = Edit(new() { [12] = new byte[] { 4, 5, 6 }, [13] = new byte[] { 7 } });
+        TestBlueprint result = Edit(new() { [12] = [4, 5, 6], [13] = [7] });
 
         Assert.Equal(
             new[] { "11 recipe=01-02 color=03", "12 own.data=04-05-06", "13 color= own.data=07" },
@@ -41,12 +41,12 @@ public class BlueprintEditorTests
     {
         _blueprint.Buildings.RemoveAll(building => building.Data.Count > 0);
 
-        Assert.Equal("12 own.data=01", Describe(Edit(new() { [12] = new byte[] { 1 } }).Buildings.Single()));
+        Assert.Equal("12 own.data=01", Describe(Edit(new() { [12] = [1] }).Buildings.Single()));
     }
 
     [Fact]
     public void RejectsUnknownBuildings() =>
-        Assert.Throws<InvalidDataException>(() => Edit(new() { [99] = new byte[] { 1 } }));
+        Assert.Throws<InvalidDataException>(() => Edit(new() { [99] = [1] }));
 
     [Theory]
     [InlineData(3)]
@@ -64,7 +64,7 @@ public class BlueprintEditorTests
         int labelsSize = 4 + (12 + "recipe".Length) + (12 + "color".Length);
         for (int length = 0; length < complete.Length - labelsSize + 4; length++)
         {
-            Assert.Throws<InvalidDataException>(() => Edit(complete.Take(length).ToArray(), new() { [12] = new byte[1] }));
+            Assert.Throws<InvalidDataException>(() => Edit([.. complete.Take(length)], new() { [12] = new byte[1] }));
         }
     }
 

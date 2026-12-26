@@ -12,22 +12,22 @@ namespace ExcavationPlanner.Core.Deposits;
 /// </summary>
 internal sealed class MarkMemory
 {
-    private readonly Dictionary<ulong, List<BlockBox>> _boxes = new Dictionary<ulong, List<BlockBox>>();
+    private readonly Dictionary<ulong, List<BlockBox>> _boxes = [];
 
     /// <summary>The boxes marked since the deposit was last unmarked.</summary>
     public IReadOnlyList<BlockBox> Get(ulong deposit) =>
-        _boxes.TryGetValue(deposit, out List<BlockBox> found) ? found : (IReadOnlyList<BlockBox>)Array.Empty<BlockBox>();
+        _boxes.TryGetValue(deposit, out List<BlockBox> found) ? found : [];
 
     /// <summary>Marked boxes that the given one does not fully cover, for example after reducing the margin.</summary>
     public IReadOnlyList<BlockBox> GetOutside(ulong deposit, BlockBox box) =>
-        Get(deposit).Where(marked => !box.Contains(marked, tolerance: 0)).ToList();
+        [.. Get(deposit).Where(marked => !box.Contains(marked, tolerance: 0))];
 
     /// <summary>Keeps only boxes that are not inside another one.</summary>
     public void Remember(ulong deposit, BlockBox box)
     {
         if (!_boxes.TryGetValue(deposit, out List<BlockBox> known))
         {
-            _boxes[deposit] = known = new List<BlockBox>();
+            _boxes[deposit] = known = [];
         }
 
         if (known.Exists(other => other.Contains(box, tolerance: 0)))

@@ -1,6 +1,6 @@
-using ModularBuildingBlueprints.Game.World;
-
 using HarmonyLib;
+
+using ModularBuildingBlueprints.Game.World;
 
 namespace ModularBuildingBlueprints.Game.Patches;
 

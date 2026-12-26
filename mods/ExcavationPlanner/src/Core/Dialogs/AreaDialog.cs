@@ -47,7 +47,7 @@ internal sealed class AreaDialog
 
     private readonly IGame _game;
     private readonly ISettings _settings;
-    private readonly ChunkSelection _selection = new ChunkSelection();
+    private readonly ChunkSelection _selection = new();
     private readonly SelectArea _selectArea;
     private readonly PlanArea _planArea;
     private readonly MarkArea _markArea;
@@ -55,7 +55,7 @@ internal sealed class AreaDialog
     private readonly HarvestArea _harvestArea;
     private readonly DeleteArea _deleteArea;
 
-    private readonly ActionButtons _buttons = new ActionButtons();
+    private readonly ActionButtons _buttons = new();
 
     /// <summary>The summary without any status.</summary>
     private string _plainSummary;

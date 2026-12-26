@@ -19,7 +19,7 @@ internal sealed class DeletionScheduler : MonoBehaviour
     private const float SecondsBetweenSteps = 0.1f;
     private const int TreesAndRocksPerStep = 20;
 
-    private readonly List<WorkProgress> _running = new List<WorkProgress>();
+    private readonly List<WorkProgress> _running = [];
 
     public bool IsDeleting => _running.Count > 0;
 

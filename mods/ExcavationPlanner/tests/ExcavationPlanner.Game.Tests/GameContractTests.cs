@@ -54,7 +54,7 @@ public class GameContractTests
 
         // The length in front of the path makes sure that it is not only the start of a longer one.
         byte[] name = Encoding.ASCII.GetBytes(path.ToLowerInvariant());
-        byte[] entry = BitConverter.GetBytes(name.Length).Concat(name).ToArray();
+        byte[] entry = [.. BitConverter.GetBytes(name.Length), .. name];
         Assert.True(resources.AsSpan().IndexOf(entry) >= 0);
     }
 
@@ -104,7 +104,7 @@ public class GameContractTests
         cache.ProcessAssembly(typeof(DeletionRpcs).Assembly, typeof(DeletionRpcs).Assembly.GetTypes());
 
         Assert.Equal(
-            new[] { "DeleteAreaLiquidsRpc", "DeleteBlocksRpc", "DeleteDecorRpc", "DeleteLiquidsRpc" },
+            ["DeleteAreaLiquidsRpc", "DeleteBlocksRpc", "DeleteDecorRpc", "DeleteLiquidsRpc"],
             cache.GetRPCMethodToIdDict().Keys.Select(method => method.Name).OrderBy(name => name, StringComparer.Ordinal));
     }
 
@@ -114,7 +114,7 @@ public class GameContractTests
     {
         Assert.Equal("PitSettings", nameof(PitSettings));
         Assert.Equal(
-            new[] { "allowDelete", "deleteLiquids", "digToSurface", "extraDepth", "liquidWalls", "margin", "maxAreaChunks", "reservoirExtraDepth", "topHeight", "veinExtraDepth" },
+            ["allowDelete", "deleteLiquids", "digToSurface", "extraDepth", "liquidWalls", "margin", "maxAreaChunks", "reservoirExtraDepth", "topHeight", "veinExtraDepth"],
             typeof(PitSettings).GetFields()
                 .Select(field => field.GetCustomAttribute<ModSettingIdentifierAttribute>().identifier).OrderBy(name => name, StringComparer.Ordinal));
     }

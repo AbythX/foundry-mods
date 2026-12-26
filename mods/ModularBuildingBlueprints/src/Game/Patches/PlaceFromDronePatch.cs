@@ -1,7 +1,7 @@
+using HarmonyLib;
+
 using ModularBuildingBlueprints.Core.Modules;
 using ModularBuildingBlueprints.Game.World;
-
-using HarmonyLib;
 
 using UnityEngine;
 

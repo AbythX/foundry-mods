@@ -13,9 +13,9 @@ jobs:
       matrix:
         mod: [ExcavationPlanner, ModularBuildingBlueprints]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
+          global-json-file: global.json
       # The game tests need an installed copy of the game, so they only run locally.
-      - run: dotnet test mods/${{ matrix.mod }}/tests/${{ matrix.mod }}.Core.Tests
+      - run: dotnet test --project mods/${{ matrix.mod }}/tests/${{ matrix.mod }}.Core.Tests

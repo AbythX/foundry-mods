@@ -11,7 +11,7 @@ namespace ExcavationPlanner.Core.Dialogs;
 internal sealed class ActionButtons
 {
     /// <summary>What still runs, and at the end the last action of the player.</summary>
-    private readonly List<LastAction> _actions = new List<LastAction>();
+    private readonly List<LastAction> _actions = [];
 
     public bool CanMark => _actions.All(action => action.CanMark);
 
@@ -26,7 +26,7 @@ internal sealed class ActionButtons
     public string DeleteLabel => GetLabel(action => action.DeleteLabel);
 
     /// <summary>True if this is what the player did last.</summary>
-    public bool IsLast(LastAction action) => _actions.Count > 0 && _actions[_actions.Count - 1] == action;
+    public bool IsLast(LastAction action) => _actions.Count > 0 && _actions[^1] == action;
 
     /// <summary>The player did something. Forgets everything before it that does not run anymore.</summary>
     /// <param name="action"><see cref="LastAction.None"/> for everything except these buttons.</param>

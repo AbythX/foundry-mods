@@ -14,7 +14,7 @@ internal sealed class MapUi
     private readonly MapFrame _map;
 
     /// <summary>Marks of another world may not exist in this one.</summary>
-    private readonly MarkMemory _memory = new MarkMemory();
+    private readonly MarkMemory _memory = new();
 
     /// <summary>Both are null until they are needed, or if they could not be created.</summary>
     private DepositPopup _popup;

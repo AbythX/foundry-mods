@@ -99,6 +99,8 @@ Do not add an interface, a layer or an option for something that might be needed
 
 ## Build and versions
 
+- The code is C# 15, and the tests run on .NET 11. The mods must stay on `netstandard2.1`, because the game loads them in Unity.
+  Only use language features that need no newer runtime: some compile, but could fail in the game.
 - The mod and its core target `netstandard2.1`. `src/Core` is a project of its own without game references, so it does not
   compile if game types get into it. Only the core tests reference it.
 - The mod compiles the files of `src/Core` into its own DLL. Do not replace that with a project reference: it would add a

@@ -20,11 +20,11 @@ internal sealed class ChunkHighlight : MaskableGraphic
     /// <summary>Unity hides graphics whose rectangle is outside of the map, so it covers everything.</summary>
     private const float Size = 200000f;
 
-    private static readonly Color32 SelectedColor = new Color32(255, 190, 60, 110);
-    private static readonly Color32 AddColor = new Color32(120, 220, 140, 110);
-    private static readonly Color32 RemoveColor = new Color32(255, 110, 95, 130);
+    private static readonly Color32 SelectedColor = new(255, 190, 60, 110);
+    private static readonly Color32 AddColor = new(120, 220, 140, 110);
+    private static readonly Color32 RemoveColor = new(255, 110, 95, 130);
 
-    private IReadOnlyList<ChunkPos> _selected = Array.Empty<ChunkPos>();
+    private IReadOnlyList<ChunkPos> _selected = [];
     private (ChunkPos From, ChunkPos To, bool IsRemoving)? _drag;
     private MapFrame _map;
     private MapTile _tile;

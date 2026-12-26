@@ -16,11 +16,11 @@ internal sealed class FakeTerrain : ITerrain
     public const byte HardRock = 3;
     public const byte Building = 200;
 
-    private readonly Dictionary<(int, int), byte[]> _chunks = new();
+    private readonly Dictionary<(int, int), byte[]> _chunks = [];
 
-    private readonly Dictionary<(int, int), byte[]> _liquids = new();
+    private readonly Dictionary<(int, int), byte[]> _liquids = [];
 
-    public List<byte> DiggableLookups { get; } = new();
+    public List<byte> DiggableLookups { get; } = [];
 
     public int ChunkSize => 32;
     public int Height => 256;
@@ -112,9 +112,9 @@ internal sealed class FakeGame : IGame
     public FakeTerrain Terrain { get; } = new();
     ITerrain IGame.Terrain => Terrain;
     public bool IsResearchUnlocked { get; set; } = true;
-    public List<(BlockBox Box, bool Mark)> Sent { get; } = new();
+    public List<(BlockBox Box, bool Mark)> Sent { get; } = [];
 
-    public List<(IReadOnlyList<BlockBox> Boxes, bool Mark)> SentAreas { get; } = new();
+    public List<(IReadOnlyList<BlockBox> Boxes, bool Mark)> SentAreas { get; } = [];
 
     /// <summary>What marking and deleting return. Finished unless a test changes it.</summary>
     public WorkProgress Progress { get; set; } = new(0);
@@ -147,10 +147,10 @@ internal sealed class FakeGame : IGame
         return Building is BlockPos pos && box.Contains(new BlockBox(pos, pos), tolerance: 0);
     }
 
-    public List<BlockBox> Deleted { get; } = new();
+    public List<BlockBox> Deleted { get; } = [];
 
     /// <summary>Boxes of trees and rocks by their ID.</summary>
-    public Dictionary<ulong, BlockBox> TreesAndRocks { get; } = new();
+    public Dictionary<ulong, BlockBox> TreesAndRocks { get; } = [];
 
     public IReadOnlyList<ulong> FindTreesAndRocks(BlockBox box) => TreesAndRocks
         .Where(entry => entry.Value.Min.X <= box.Max.X && entry.Value.Max.X >= box.Min.X
@@ -158,7 +158,7 @@ internal sealed class FakeGame : IGame
             && entry.Value.Min.Z <= box.Max.Z && entry.Value.Max.Z >= box.Min.Z)
         .Select(entry => entry.Key).ToList();
 
-    public List<ulong> Harvested { get; } = new();
+    public List<ulong> Harvested { get; } = [];
 
     public WorkProgress Harvest(IReadOnlyList<ulong> treesAndRocks)
     {
@@ -166,7 +166,7 @@ internal sealed class FakeGame : IGame
         return Progress;
     }
 
-    public List<ulong> DeletedTreesAndRocks { get; } = new();
+    public List<ulong> DeletedTreesAndRocks { get; } = [];
 
     public WorkProgress DeleteTerrain(IReadOnlyList<BlockBox> boxes, IReadOnlyList<ulong> treesAndRocks)
     {
@@ -175,11 +175,11 @@ internal sealed class FakeGame : IGame
         return Progress;
     }
 
-    public List<(BlockBox Box, bool Walls)> DeletedLiquids { get; } = new();
+    public List<(BlockBox Box, bool Walls)> DeletedLiquids { get; } = [];
 
     public void DeleteLiquids(BlockBox box, bool buildWalls) => DeletedLiquids.Add((box, buildWalls));
 
-    public List<(IReadOnlyList<ChunkPos> Chunks, int MinY, bool Walls)> DeletedAreaLiquids { get; } = new();
+    public List<(IReadOnlyList<ChunkPos> Chunks, int MinY, bool Walls)> DeletedAreaLiquids { get; } = [];
 
     public void DeleteLiquids(IReadOnlyList<ChunkPos> chunks, int minY, bool buildWalls) =>
         DeletedAreaLiquids.Add((chunks, minY, buildWalls));

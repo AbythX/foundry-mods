@@ -19,7 +19,7 @@ internal static class EntityQuery
         ulong* results = StreamingSystem.buildingManager_queryAABB3D(area, out int count);
 
         // Copied first, because the game owns the buffer.
-        var entityIds = new List<ulong>(count);
+        List<ulong> entityIds = [with(capacity: count)];
         for (int i = 0; i < count; i++)
         {
             entityIds.Add(results[i]);

@@ -32,10 +32,9 @@ public class GameContractTests
     public void AllModularBasesCanBeCopied()
     {
         string folder = Path.Combine(GameAssemblies.Folder, "..", "StreamingAssets", "Templates", "BuildableObjectTemplate");
-        List<string[]> bases = Directory.GetFiles(folder, "*.yaml")
+        List<string[]> bases = [.. Directory.GetFiles(folder, "*.yaml")
             .Select(file => File.ReadAllLines(file).Select(line => line.Trim()).ToArray())
-            .Where(lines => lines.Contains("isModularBuilding: True") && lines.Contains("modularBuildingType: Base"))
-            .ToList();
+            .Where(lines => lines.Contains("isModularBuilding: True") && lines.Contains("modularBuildingType: Base"))];
 
         Assert.NotEmpty(bases);
         Assert.All(bases, lines => Assert.Contains("canBeCopiedByBlueprintController: True", lines));
@@ -46,7 +45,7 @@ public class GameContractTests
     [InlineData(500_000)]
     public void CompressionOfTheGameWorks(int size)
     {
-        byte[] data = Enumerable.Range(0, size).Select(index => (byte)(index * index % 251)).ToArray();
+        byte[] data = [.. Enumerable.Range(0, size).Select(index => (byte)(index * index % 251))];
         var compression = new GameCompression();
 
         byte[] compressed = compression.Compress(data);

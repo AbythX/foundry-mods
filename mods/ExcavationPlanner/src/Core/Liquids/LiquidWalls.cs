@@ -23,18 +23,12 @@ internal static class LiquidWalls
         All = MinX | MaxX | MinZ | MaxZ,
     }
 
-    public readonly struct WallBlock
+    public readonly struct WallBlock(BlockPos pos, byte ground)
     {
-        public readonly BlockPos Pos;
+        public readonly BlockPos Pos = pos;
 
         /// <summary>Block type of the ground below.</summary>
-        public readonly byte Ground;
-
-        public WallBlock(BlockPos pos, byte ground)
-        {
-            Pos = pos;
-            Ground = ground;
-        }
+        public readonly byte Ground = ground;
     }
 
     /// <summary>
@@ -152,7 +146,7 @@ internal static class LiquidWalls
         BlockPos max = box.Max;
         var strips = new List<BlockBox>
         {
-            new BlockBox(new BlockPos(min.X, max.Y + 1, min.Z), new BlockPos(max.X, max.Y + 1, max.Z)),
+            new(new BlockPos(min.X, max.Y + 1, min.Z), new BlockPos(max.X, max.Y + 1, max.Z)),
         };
 
         if ((sides & Sides.MinX) != 0)
@@ -223,7 +217,7 @@ internal static class LiquidWalls
         byte anyGround = walls.Find(wall => wall.Ground != 0).Ground;
         if (anyGround == 0)
         {
-            return new List<WallBlock>();
+            return [];
         }
 
         for (int i = 0; i < walls.Count; i++)

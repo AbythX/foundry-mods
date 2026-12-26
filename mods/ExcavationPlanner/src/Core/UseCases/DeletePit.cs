@@ -9,18 +9,11 @@ namespace ExcavationPlanner.Core.UseCases;
 /// The player deletes the terrain in the pit around a deposit right away, optionally with liquids and with walls against
 /// new ones. Only if the mod settings allow it, and only after a confirmation.
 /// </summary>
-internal sealed class DeletePit
+internal sealed class DeletePit(IGame game, ISettings settings, PlanPit planPit)
 {
-    private readonly IGame _game;
-    private readonly ISettings _settings;
-    private readonly PlanPit _planPit;
-
-    public DeletePit(IGame game, ISettings settings, PlanPit planPit)
-    {
-        _game = game;
-        _settings = settings;
-        _planPit = planPit;
-    }
+    private readonly IGame _game = game;
+    private readonly ISettings _settings = settings;
+    private readonly PlanPit _planPit = planPit;
 
     /// <param name="isConfirmed">False only asks for confirmation.</param>
     /// <param name="plan">The pit in the current terrain, or null if the deposit cannot be excavated.</param>
@@ -58,7 +51,7 @@ internal sealed class DeletePit
 
         if (plan.Terrain.DeletableBlocks > 0)
         {
-            progress = _game.DeleteTerrain(plan.BoxesToDelete, Array.Empty<ulong>());
+            progress = _game.DeleteTerrain(plan.BoxesToDelete, []);
         }
 
         return DeleteOutcome.Started;

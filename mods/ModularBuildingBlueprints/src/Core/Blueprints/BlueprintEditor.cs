@@ -21,7 +21,7 @@ namespace ModularBuildingBlueprints.Core.Blueprints;
 ///          then for each: index of the label (2), size (4), data
 /// </code>
 /// </remarks>
-internal sealed class BlueprintEditor
+internal sealed class BlueprintEditor(ICompression compression)
 {
     private const uint Magic = 0x42504C54;
     private const ushort SupportedVersion = 4;
@@ -29,9 +29,7 @@ internal sealed class BlueprintEditor
     private const int BoundsSize = 24;
     private const int BuildingSizeWithoutId = 8 + 12 + 1 + 16;
 
-    private readonly ICompression _compression;
-
-    public BlueprintEditor(ICompression compression) => _compression = compression;
+    private readonly ICompression _compression = compression;
 
     /// <summary>Returns the new blueprint. Throws <see cref="InvalidDataException"/> if the format is not known.</summary>
     /// <param name="blueprint">The blueprint as the game serializes it.</param>

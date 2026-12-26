@@ -43,7 +43,7 @@ public class PitSectionsTests
     [Fact]
     public void GoFromTopToBottom()
     {
-        int[] tops = PitSections.Split(_terrain, Make.Box(0, 81, 0, 5, 100, 5)).Select(section => section.Max.Y).ToArray();
+        int[] tops = [.. PitSections.Split(_terrain, Make.Box(0, 81, 0, 5, 100, 5)).Select(section => section.Max.Y)];
 
         Assert.Equal(new[] { 100, 92, 84 }, tops);
     }

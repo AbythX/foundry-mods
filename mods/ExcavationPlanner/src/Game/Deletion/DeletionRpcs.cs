@@ -17,7 +17,7 @@ namespace ExcavationPlanner.Game.Deletion;
 [FoundryRPC]
 internal static class DeletionRpcs
 {
-    private static readonly TerrainAdapter Terrain = new TerrainAdapter();
+    private static readonly TerrainAdapter Terrain = new();
 
     /// <summary>The section must be inside a single chunk.</summary>
     public static void SendDeleteBlocks(BlockBox section) =>
@@ -142,7 +142,7 @@ internal static class DeletionRpcs
         }
 
         ReadOnlySpan<int> coordinates = MemoryMarshal.Cast<byte, int>(copy);
-        var chunks = new List<ChunkPos>(coordinates.Length / 2);
+        List<ChunkPos> chunks = [with(capacity: coordinates.Length / 2)];
         for (int i = 0; i + 1 < coordinates.Length; i += 2)
         {
             chunks.Add(new ChunkPos(coordinates[i], coordinates[i + 1]));
@@ -151,5 +151,5 @@ internal static class DeletionRpcs
         return chunks;
     }
 
-    private static Vector3Int ToVector(BlockPos pos) => new Vector3Int(pos.X, pos.Y, pos.Z);
+    private static Vector3Int ToVector(BlockPos pos) => new(pos.X, pos.Y, pos.Z);
 }

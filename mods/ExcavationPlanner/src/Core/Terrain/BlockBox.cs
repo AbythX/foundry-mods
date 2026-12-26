@@ -1,36 +1,23 @@
 namespace ExcavationPlanner.Core.Terrain;
 
 /// <summary>Block position in world coordinates. Y is up.</summary>
-internal readonly struct BlockPos
+internal readonly struct BlockPos(int x, int y, int z)
 {
-    public readonly int X;
-    public readonly int Y;
-    public readonly int Z;
-
-    public BlockPos(int x, int y, int z)
-    {
-        X = x;
-        Y = y;
-        Z = z;
-    }
+    public readonly int X = x;
+    public readonly int Y = y;
+    public readonly int Z = z;
 
     public override string ToString() => $"({X}, {Y}, {Z})";
 }
 
 /// <summary>Box of blocks. Both corners are inclusive.</summary>
-internal readonly struct BlockBox
+internal readonly struct BlockBox(BlockPos min, BlockPos max)
 {
-    public readonly BlockPos Min;
-    public readonly BlockPos Max;
-
-    public BlockBox(BlockPos min, BlockPos max)
-    {
-        Min = min;
-        Max = max;
-    }
+    public readonly BlockPos Min = min;
+    public readonly BlockPos Max = max;
 
     public static BlockBox FromSize(BlockPos min, int sizeX, int sizeY, int sizeZ) =>
-        new BlockBox(min, new BlockPos(min.X + sizeX - 1, min.Y + sizeY - 1, min.Z + sizeZ - 1));
+        new(min, new BlockPos(min.X + sizeX - 1, min.Y + sizeY - 1, min.Z + sizeZ - 1));
 
     public int SizeX => Max.X - Min.X + 1;
     public int SizeY => Max.Y - Min.Y + 1;

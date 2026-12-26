@@ -7,18 +7,11 @@ namespace ExcavationPlanner.Core.UseCases;
 /// The player sees what is above the baseline in the selected chunks, before anything is changed. Keeps the baseline and
 /// what it has read, because there can be thousands of chunks.
 /// </summary>
-internal sealed class PlanArea
+internal sealed class PlanArea(IGame game, ISettings settings)
 {
-    private readonly IGame _game;
-    private readonly ISettings _settings;
-    private readonly AreaScan _scan;
-
-    public PlanArea(IGame game, ISettings settings)
-    {
-        _game = game;
-        _settings = settings;
-        _scan = new AreaScan(game);
-    }
+    private readonly IGame _game = game;
+    private readonly ISettings _settings = settings;
+    private readonly AreaScan _scan = new(game);
 
     /// <summary>The highest layer that stays. Everything above it is dug.</summary>
     public int BaselineY => _scan.BaselineY;

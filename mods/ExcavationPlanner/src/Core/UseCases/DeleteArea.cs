@@ -7,18 +7,11 @@ namespace ExcavationPlanner.Core.UseCases;
 /// The player deletes everything above the baseline in the selected chunks right away, with trees and rocks, optionally with liquids and with
 /// walls against new ones. Only if the mod settings allow it, and only after a confirmation.
 /// </summary>
-internal sealed class DeleteArea
+internal sealed class DeleteArea(IGame game, ISettings settings, PlanArea planArea)
 {
-    private readonly IGame _game;
-    private readonly ISettings _settings;
-    private readonly PlanArea _planArea;
-
-    public DeleteArea(IGame game, ISettings settings, PlanArea planArea)
-    {
-        _game = game;
-        _settings = settings;
-        _planArea = planArea;
-    }
+    private readonly IGame _game = game;
+    private readonly ISettings _settings = settings;
+    private readonly PlanArea _planArea = planArea;
 
     /// <param name="isConfirmed">False only asks for confirmation.</param>
     /// <param name="totals">What is in the selected chunks now.</param>

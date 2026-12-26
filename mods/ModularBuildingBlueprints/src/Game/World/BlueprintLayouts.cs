@@ -19,12 +19,12 @@ internal static class BlueprintLayouts
     private static readonly ModuleCatalog Catalog = new();
 
     /// <summary>Bases that were built in the current tick.</summary>
-    private static readonly List<(ulong EntityId, ModuleLayout Layout)> Built = new();
+    private static readonly List<(ulong EntityId, ModuleLayout Layout)> Built = [];
 
     /// <summary>Bases whose start event was sent, but not processed yet.</summary>
-    private static readonly HashSet<ulong> Starting = new();
+    private static readonly HashSet<ulong> Starting = [];
 
-    private static Dictionary<ulong, byte[]> s_copied = new();
+    private static Dictionary<ulong, byte[]> s_copied = [];
 
     /// <summary>Remembers the layouts until the game has created the blueprint.</summary>
     public static void Collect(IEnumerable<ulong> selectedEntities)
@@ -46,7 +46,7 @@ internal static class BlueprintLayouts
         }
 
         Dictionary<ulong, byte[]> layouts = s_copied;
-        s_copied = new();
+        s_copied = [];
         byte* serialized = BlueprintSystem.blueprintSystem_serializeCurrentBlueprint(characterHash, out uint size);
         if (serialized == null)
         {
@@ -111,7 +111,7 @@ internal static class BlueprintLayouts
             return;
         }
 
-        (ulong EntityId, ModuleLayout Layout)[] bases = Built.ToArray();
+        (ulong EntityId, ModuleLayout Layout)[] bases = [.. Built];
         Built.Clear();
         foreach ((ulong entityId, ModuleLayout layout) in bases)
         {

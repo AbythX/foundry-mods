@@ -62,7 +62,7 @@ internal sealed class PitDialog
     private readonly DeletePit _deletePit;
     private PitPlan _plan;
 
-    private readonly ActionButtons _buttons = new ActionButtons();
+    private readonly ActionButtons _buttons = new();
 
     /// <summary>The summary without any status.</summary>
     private string _plainSummary;

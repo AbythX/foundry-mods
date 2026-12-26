@@ -10,14 +10,9 @@ namespace ExcavationPlanner.Core.UseCases;
 /// The player removes all marks from the selected chunks. At any height, because the baseline may have been lower when the
 /// marks were made.
 /// </summary>
-internal sealed class UnmarkArea
+internal sealed class UnmarkArea(IGame game)
 {
-    private readonly IGame _game;
-
-    public UnmarkArea(IGame game)
-    {
-        _game = game;
-    }
+    private readonly IGame _game = game;
 
     /// <summary>Returns false if nothing is selected.</summary>
     public bool Execute(ChunkSelection selection)
@@ -29,7 +24,7 @@ internal sealed class UnmarkArea
 
         ITerrain terrain = _game.Terrain;
         _game.SetMiningAreas(
-            selection.Chunks.Select(chunk => chunk.GetBox(terrain, 0, terrain.Height - 1)).ToList(), false);
+            [.. selection.Chunks.Select(chunk => chunk.GetBox(terrain, 0, terrain.Height - 1))], false);
         return true;
     }
 }

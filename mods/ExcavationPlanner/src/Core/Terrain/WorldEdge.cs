@@ -31,5 +31,5 @@ internal static class WorldEdge
     /// too, because the game only looks two blocks further.
     /// </summary>
     public static List<ChunkPos> GetInnerChunks(ITerrain terrain, BlockBox box) =>
-        ChunkGrid.GetChunks(box, terrain.ChunkSize).Where(chunk => !IsAtEdge(terrain, chunk)).ToList();
+        [.. ChunkGrid.GetChunks(box, terrain.ChunkSize).Where(chunk => !IsAtEdge(terrain, chunk))];
 }

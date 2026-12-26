@@ -17,7 +17,7 @@ where to find the log of the game.
 
 ## Build
 
-Requires the .NET SDK (9.0.200 or newer for `FoundryMods.slnx`) and an installed copy of the game. If the game is not in the
+Requires the .NET SDK 11 or newer, see `global.json`, and an installed copy of the game. If the game is not in the
 default Steam folder, create `Local.props` next to this file (it is ignored by Git):
 
 ```xml

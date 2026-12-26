@@ -6,16 +6,10 @@ namespace ExcavationPlanner.Core.UseCases;
 /// <summary>
 /// The player marks everything above the baseline in the selected chunks, so that drones and ships dig it.
 /// </summary>
-internal sealed class MarkArea
+internal sealed class MarkArea(IGame game, PlanArea planArea)
 {
-    private readonly IGame _game;
-    private readonly PlanArea _planArea;
-
-    public MarkArea(IGame game, PlanArea planArea)
-    {
-        _game = game;
-        _planArea = planArea;
-    }
+    private readonly IGame _game = game;
+    private readonly PlanArea _planArea = planArea;
 
     /// <summary>Returns null if there is nothing to mark.</summary>
     /// <param name="totals">What is in the selected chunks now.</param>

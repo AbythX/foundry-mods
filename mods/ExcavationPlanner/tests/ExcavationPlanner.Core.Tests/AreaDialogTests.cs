@@ -37,7 +37,7 @@ public class AreaDialogTests
         dialog.Add(At(1, 0), At(-1, -1));
 
         Assert.Equal(
-            new[] { At(-1, -1), At(0, -1), At(1, -1), At(-1, 0), At(0, 0), At(1, 0) }, dialog.Content.SelectedChunks);
+            [At(-1, -1), At(0, -1), At(1, -1), At(-1, 0), At(0, 0), At(1, 0)], dialog.Content.SelectedChunks);
         Assert.Contains("6 chunks", dialog.Content.Summary);
         Assert.Contains($"Blocks to dig: {6 * 50 * Layer:N0}", dialog.Content.Summary);
     }
@@ -52,7 +52,7 @@ public class AreaDialogTests
         dialog.Toggle(At(0, 0));
         dialog.Toggle(At(3, 3));
 
-        Assert.Equal(new[] { At(3, 3) }, dialog.Content.SelectedChunks);
+        Assert.Equal([At(3, 3)], dialog.Content.SelectedChunks);
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class AreaDialogTests
 
         var (boxes, mark) = Assert.Single(_game.SentAreas);
         Assert.True(mark);
-        Assert.Equal(new[] { Make.Box(-32, 51, 0, -1, 100, 31), Make.Box(0, 51, 0, 31, 100, 31) }, boxes);
+        Assert.Equal([Make.Box(-32, 51, 0, -1, 100, 31), Make.Box(0, 51, 0, 31, 100, 31)], boxes);
         Assert.Contains("Marked 2 chunks", dialog.Content.Summary);
     }
 
@@ -161,7 +161,7 @@ public class AreaDialogTests
 
         dialog.Mark();
 
-        Assert.Equal(new[] { Make.Box(0, 51, 0, 31, 120, 31) }, Assert.Single(_game.SentAreas).Boxes);
+        Assert.Equal([Make.Box(0, 51, 0, 31, 120, 31)], Assert.Single(_game.SentAreas).Boxes);
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public class AreaDialogTests
 
         var (boxes, mark) = Assert.Single(_game.SentAreas);
         Assert.False(mark);
-        Assert.Equal(new[] { Make.Box(0, 0, 0, 31, 255, 31) }, boxes);
+        Assert.Equal([Make.Box(0, 0, 0, 31, 255, 31)], boxes);
     }
 
     [Fact]
@@ -528,7 +528,7 @@ public class AreaDialogTests
         dialog.Delete();
 
         var (chunks, minY, walls) = Assert.Single(_game.DeletedAreaLiquids);
-        Assert.Equal(new[] { At(0, 0) }, chunks);
+        Assert.Equal([At(0, 0)], chunks);
         Assert.Equal((51, false), (minY, walls));
     }
 

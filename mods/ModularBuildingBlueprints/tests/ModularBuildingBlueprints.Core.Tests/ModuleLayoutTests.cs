@@ -30,8 +30,8 @@ public class ModuleLayoutTests
         byte[] data = Furnace.ToBytes();
 
         Assert.Null(ModuleLayout.FromBytes(null));
-        Assert.All(Enumerable.Range(0, data.Length), length => Assert.Null(ModuleLayout.FromBytes(data.Take(length).ToArray())));
-        Assert.Null(ModuleLayout.FromBytes(data.Append((byte)0).ToArray()));
+        Assert.All(Enumerable.Range(0, data.Length), length => Assert.Null(ModuleLayout.FromBytes([.. data.Take(length)])));
+        Assert.Null(ModuleLayout.FromBytes([.. data, (byte)0]));
         data[0]++;
         Assert.Null(ModuleLayout.FromBytes(data));
     }

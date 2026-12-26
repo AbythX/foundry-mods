@@ -8,16 +8,10 @@ namespace ExcavationPlanner.Core.UseCases;
 /// nothing to dig. Drones cannot do it, because the game only has marks for blocks. Only after a confirmation, because it
 /// happens right away.
 /// </summary>
-internal sealed class HarvestArea
+internal sealed class HarvestArea(IGame game, PlanArea planArea)
 {
-    private readonly IGame _game;
-    private readonly PlanArea _planArea;
-
-    public HarvestArea(IGame game, PlanArea planArea)
-    {
-        _game = game;
-        _planArea = planArea;
-    }
+    private readonly IGame _game = game;
+    private readonly PlanArea _planArea = planArea;
 
     /// <param name="isConfirmed">False only asks for confirmation.</param>
     /// <param name="totals">What is in the selected chunks now.</param>

@@ -18,7 +18,8 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <LangVersion>latest</LangVersion>
+    <!-- Newer than the default for netstandard2.1, which Microsoft does not support officially. See AGENTS.md. -->
+    <LangVersion>15.0</LangVersion>
     <!-- Code style violations fail the build, see .editorconfig. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
@@ -41,7 +42,8 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(ProjectKind)' == 'CoreTests' Or '$(ProjectKind)' == 'GameTests'">
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>

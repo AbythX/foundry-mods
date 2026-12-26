@@ -24,7 +24,7 @@ internal sealed class HarvestQueue : MonoBehaviour
     private const uint HarvestedWithSpecialDrop = 1;
     private const uint InventoryFull = 3;
 
-    private readonly Queue<Entry> _entries = new Queue<Entry>();
+    private readonly Queue<Entry> _entries = new();
     private float _nextTime;
 
     public bool IsHarvesting => _entries.Count > 0;

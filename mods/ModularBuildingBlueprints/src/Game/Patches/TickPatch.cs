@@ -1,13 +1,13 @@
 using System;
 
-using ModularBuildingBlueprints.Game.World;
-
 using HarmonyLib;
+
+using ModularBuildingBlueprints.Game.World;
 
 namespace ModularBuildingBlueprints.Game.Patches;
 
 /// <summary>Events that are added during a tick get lost, so send them after it. The native method has the same name.</summary>
-[HarmonyPatch(typeof(GameRoot), "lockstep_tickUpdate", new Type[0])]
+[HarmonyPatch(typeof(GameRoot), "lockstep_tickUpdate", [])]
 internal static class TickPatch
 {
     private static readonly Action SendStarts = BlueprintLayouts.SendStarts;

@@ -28,8 +28,8 @@ See the [README of the repository](../../README.md). Run the commands in this fo
 
 | Command | Checks |
 | --- | --- |
-| `dotnet test tests/ModularBuildingBlueprints.Core.Tests` | The rules: changing a blueprint, and storing and checking modules. Needs no game. |
-| `dotnet test tests/ModularBuildingBlueprints.Game.Tests` | That the mod still fits the installed game. Run it after every game update. |
+| `dotnet test --project tests/ModularBuildingBlueprints.Core.Tests` | The rules: changing a blueprint, and storing and checking modules. Needs no game. |
+| `dotnet test --project tests/ModularBuildingBlueprints.Game.Tests` | That the mod still fits the installed game. Run it after every game update. |
 
 Neither starts the game. They cannot check that the game accepts a changed blueprint.
 

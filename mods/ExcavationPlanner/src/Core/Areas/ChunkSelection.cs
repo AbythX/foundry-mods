@@ -17,7 +17,7 @@ internal sealed class ChunkSelection
     public const int DefaultLimit = 256;
     public const int HighestLimit = 4096;
 
-    private readonly HashSet<ChunkPos> _chunks = new HashSet<ChunkPos>();
+    private readonly HashSet<ChunkPos> _chunks = [];
 
     /// <summary>Null after a change, until somebody asks for it.</summary>
     private List<ChunkPos> _sorted;
@@ -26,7 +26,7 @@ internal sealed class ChunkSelection
 
     /// <summary>Row by row, so that neighbors are marked one after another.</summary>
     public IReadOnlyList<ChunkPos> Chunks =>
-        _sorted ??= _chunks.OrderBy(chunk => chunk.Z).ThenBy(chunk => chunk.X).ToList();
+        _sorted ??= [.. _chunks.OrderBy(chunk => chunk.Z).ThenBy(chunk => chunk.X)];
 
     public bool Contains(ChunkPos chunk) => _chunks.Contains(chunk);
 

@@ -42,15 +42,15 @@ internal static class ExcavationResearch
         research.description = "Plan excavations on the map: click an ore patch, reservoir or ore vein to mark the terrain around it for your drones and construction ships, or select chunks and level them down to a baseline height.";
         research.icon_identifier = "mining_controller_rt";
         research.flags = 0;
-        research.list_researchDependencies_str = new List<string> { ParentIdentifier };
-        research.list_craftingUnlocks_str = new List<string>();
-        research.list_blastFurnaceModes_str = new List<string>();
-        research.list_alots_str = new List<string>();
-        research.list_oreScannerUnlocks_str = new List<string>();
-        research.list_skyPlatformItemVisibility_str = new List<string>();
-        research.list_shippingPadItemVisibility_str = new List<string>();
-        research.list_galacticMarketItemVisibility_str = new List<string>();
-        research.list_mapLayerIdsToUnlock_str = new List<string>();
+        research.list_researchDependencies_str = [ParentIdentifier];
+        research.list_craftingUnlocks_str = [];
+        research.list_blastFurnaceModes_str = [];
+        research.list_alots_str = [];
+        research.list_oreScannerUnlocks_str = [];
+        research.list_skyPlatformItemVisibility_str = [];
+        research.list_shippingPadItemVisibility_str = [];
+        research.list_galacticMarketItemVisibility_str = [];
+        research.list_mapLayerIdsToUnlock_str = [];
 
         var inputs = new ResearchTemplate.ResearchTemplateItemInput[parent.input_data.Length];
         for (int i = 0; i < inputs.Length; i++)

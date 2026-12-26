@@ -6,7 +6,7 @@ namespace ExcavationPlanner.Core.UseCases;
 /// <summary>
 /// The player clicks an ore patch, reservoir or ore vein and sees which pit the settings give, before anything is changed.
 /// </summary>
-internal sealed class PlanPit
+internal sealed class PlanPit(IGame game, ISettings settings)
 {
     /// <summary>Why there is no pit for a deposit.</summary>
     public enum Blocker
@@ -16,14 +16,8 @@ internal sealed class PlanPit
         ResearchMissing,
     }
 
-    private readonly IGame _game;
-    private readonly ISettings _settings;
-
-    public PlanPit(IGame game, ISettings settings)
-    {
-        _game = game;
-        _settings = settings;
-    }
+    private readonly IGame _game = game;
+    private readonly ISettings _settings = settings;
 
     /// <summary>Reads the current terrain. Returns null if <see cref="GetBlocker"/> finds a reason against it.</summary>
     public PitPlan Execute(Deposit deposit) => GetBlocker(deposit) == Blocker.None

@@ -11,17 +11,17 @@ namespace ModularBuildingBlueprints.Core.Tests;
 /// <summary>Reverses the bytes and adds one, so that a missing or wrong call is noticed.</summary>
 internal sealed class FakeCompression : ICompression
 {
-    public byte[] Compress(byte[] data) => Enumerable.Reverse(data).Append((byte)99).ToArray();
+    public byte[] Compress(byte[] data) => [.. Enumerable.Reverse(data), (byte)99];
 
     public byte[] Decompress(byte[] data, int size) =>
-        data.Length == size + 1 ? Enumerable.Reverse(data.Take(size)).ToArray() : throw new InvalidDataException();
+        data.Length == size + 1 ? [.. Enumerable.Reverse(data.Take(size))] : throw new InvalidDataException();
 }
 
 internal sealed class FakeCatalog : IModuleCatalog
 {
-    public HashSet<(ulong Parent, uint Point, ulong Module)> Fitting { get; } = new();
+    public HashSet<(ulong Parent, uint Point, ulong Module)> Fitting { get; } = [];
 
-    public HashSet<ulong> Locked { get; } = new();
+    public HashSet<ulong> Locked { get; } = [];
 
     public bool CanAttach(ulong parentType, uint attachmentPoint, ulong moduleType) =>
         Fitting.Contains((parentType, attachmentPoint, moduleType));
@@ -32,9 +32,9 @@ internal sealed class FakeCatalog : IModuleCatalog
 /// <summary>Writes and reads blueprints like the native code of the game.</summary>
 internal sealed class TestBlueprint
 {
-    public List<(ulong EntityId, List<(string Label, byte[] Data)> Data)> Buildings { get; } = new();
+    public List<(ulong EntityId, List<(string Label, byte[] Data)> Data)> Buildings { get; } = [];
 
-    public byte[] Rest { get; private set; } = { 7, 8, 9 };
+    public byte[] Rest { get; private set; } = [7, 8, 9];
 
     public static ulong Hash(string label) => (ulong)label.Length * 1000 + label[0];
 
@@ -96,7 +96,7 @@ internal sealed class TestBlueprint
 
     public byte[] Write(ICompression compression, ushort version = 4)
     {
-        List<string> labels = Buildings.SelectMany(building => building.Data.Select(data => data.Label)).Distinct().ToList();
+        List<string> labels = [.. Buildings.SelectMany(building => building.Data.Select(data => data.Label)).Distinct()];
         byte[] content = Build(writer =>
         {
             writer.Write(new byte[24]);

@@ -20,7 +20,7 @@ public class MarkMemoryTests
         _memory.Remember(1, Large);
         _memory.Remember(1, Small);
 
-        Assert.Equal(new[] { Large }, _memory.Get(1));
+        Assert.Equal([Large], _memory.Get(1));
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public class MarkMemoryTests
         _memory.Remember(1, Large);
         _memory.Remember(1, Tall);
 
-        Assert.Equal(new[] { Large, Tall }, _memory.Get(1));
+        Assert.Equal([Large, Tall], _memory.Get(1));
     }
 
     [Fact]
@@ -41,6 +41,6 @@ public class MarkMemoryTests
         _memory.Forget(1);
 
         Assert.Empty(_memory.Get(1));
-        Assert.Equal(new[] { Large }, _memory.Get(2));
+        Assert.Equal([Large], _memory.Get(2));
     }
 }

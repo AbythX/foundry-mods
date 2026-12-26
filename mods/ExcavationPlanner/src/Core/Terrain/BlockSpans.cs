@@ -20,7 +20,7 @@ internal static class BlockSpans
             }
         }
 
-        foreach (byte block in blocks.Slice(groups.Length * sizeof(ulong)))
+        foreach (byte block in blocks[(groups.Length * sizeof(ulong))..])
         {
             if (block != 0)
             {
@@ -51,7 +51,7 @@ internal static class BlockSpans
             }
         }
 
-        foreach (byte block in blocks.Slice(groups.Length * sizeof(ulong)))
+        foreach (byte block in blocks[(groups.Length * sizeof(ulong))..])
         {
             counts[block]++;
         }

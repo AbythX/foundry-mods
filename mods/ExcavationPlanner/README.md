@@ -58,8 +58,8 @@ only require changes in `src/Game`.
 
 | Command | Checks | Needs the game |
 | --- | --- | --- |
-| `dotnet test tests/ExcavationPlanner.Core.Tests` | The rules in `src/Core`. Also runs on GitHub for every push. | No |
-| `dotnet test tests/ExcavationPlanner.Game.Tests` | Patched methods, private fields and constants still exist in the installed game | Yes |
+| `dotnet test --project tests/ExcavationPlanner.Core.Tests` | The rules in `src/Core`. Also runs on GitHub for every push. | No |
+| `dotnet test --project tests/ExcavationPlanner.Game.Tests` | Patched methods, private fields and constants still exist in the installed game | Yes |
 
 Run the game tests after every game update. They do not start the game, so check these by hand before a release:
 

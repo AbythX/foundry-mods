@@ -15,8 +15,7 @@ internal sealed class MarkQueue : MonoBehaviour
 {
     private const float SecondsBetweenBoxes = 0.1f;
 
-    private readonly Queue<(BlockBox Box, bool Mark, WorkProgress Progress)> _boxes =
-        new Queue<(BlockBox, bool, WorkProgress)>();
+    private readonly Queue<(BlockBox Box, bool Mark, WorkProgress Progress)> _boxes = new();
     private float _nextTime;
     private int _waitingMarks;
 

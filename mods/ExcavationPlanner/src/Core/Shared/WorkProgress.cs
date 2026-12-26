@@ -1,16 +1,11 @@
 namespace ExcavationPlanner.Core.Shared;
 
 /// <summary>How far something is that the game does over time. The adapter updates it, the dialogs show it.</summary>
-internal sealed class WorkProgress
+/// <param name="steps">0 if there is nothing to wait for.</param>
+internal sealed class WorkProgress(int steps)
 {
-    private readonly int _steps;
+    private readonly int _steps = steps;
     private int _doneSteps;
-
-    /// <param name="steps">0 if there is nothing to wait for.</param>
-    public WorkProgress(int steps)
-    {
-        _steps = steps;
-    }
 
     /// <summary>Rounded down, so it is only 100 after the last step.</summary>
     public int Percent => IsDone ? 100 : (int)(100L * _doneSteps / _steps);

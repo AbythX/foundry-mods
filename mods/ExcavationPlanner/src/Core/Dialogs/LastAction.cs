@@ -19,13 +19,13 @@ internal sealed class LastAction
     }
 
     /// <summary>The player did something else since.</summary>
-    public static readonly LastAction None = new LastAction(Kind.None, null, null, null);
+    public static readonly LastAction None = new(Kind.None, null, null, null);
 
     /// <summary>The next click on "Delete" confirms.</summary>
-    public static readonly LastAction AskedToDelete = new LastAction(Kind.AskedToDelete, null, null, null);
+    public static readonly LastAction AskedToDelete = new(Kind.AskedToDelete, null, null, null);
 
     /// <summary>The next click on "Harvest" confirms.</summary>
-    public static readonly LastAction AskedToHarvest = new LastAction(Kind.AskedToHarvest, null, null, null);
+    public static readonly LastAction AskedToHarvest = new(Kind.AskedToHarvest, null, null, null);
 
     private readonly Kind _kind;
     private readonly WorkProgress _progress;
@@ -93,13 +93,13 @@ internal sealed class LastAction
     }
 
     public static LastAction Mark(WorkProgress progress, string runningText, string doneText) =>
-        new LastAction(Kind.Mark, progress, runningText, doneText);
+        new(Kind.Mark, progress, runningText, doneText);
 
     public static LastAction Harvest(WorkProgress progress, string runningText, string doneText) =>
-        new LastAction(Kind.Harvest, progress, runningText, doneText);
+        new(Kind.Harvest, progress, runningText, doneText);
 
     public static LastAction Delete(WorkProgress progress, string runningText, string doneText) =>
-        new LastAction(Kind.Delete, progress, runningText, doneText);
+        new(Kind.Delete, progress, runningText, doneText);
 
     /// <summary>The player already did something else, so the button must not wait for that after the work.</summary>
     public void UnlockWhenDone() => _unlocksWhenDone = true;

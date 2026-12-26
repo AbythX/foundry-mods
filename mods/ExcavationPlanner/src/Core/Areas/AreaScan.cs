@@ -12,29 +12,23 @@ namespace ExcavationPlanner.Core.Areas;
 /// What is above the baseline in the selected chunks. Remembers everything until <see cref="Reset"/>, so that a click only
 /// reads what it changed: there can be thousands of chunks.
 /// </summary>
-internal sealed class AreaScan
+internal sealed class AreaScan(IGame game)
 {
-    private readonly IGame _game;
+    private readonly IGame _game = game;
 
     /// <summary>The value is null for chunks that are not loaded.</summary>
-    private readonly Dictionary<ChunkPos, ChunkLayers> _layers = new Dictionary<ChunkPos, ChunkLayers>();
+    private readonly Dictionary<ChunkPos, ChunkLayers> _layers = [];
 
     /// <summary>Whether there are buildings above the current baseline.</summary>
-    private readonly Dictionary<ChunkPos, bool> _buildings = new Dictionary<ChunkPos, bool>();
+    private readonly Dictionary<ChunkPos, bool> _buildings = [];
 
     /// <summary>Trees and rocks that reach above the current baseline.</summary>
-    private readonly Dictionary<ChunkPos, IReadOnlyList<ulong>> _treesAndRocks =
-        new Dictionary<ChunkPos, IReadOnlyList<ulong>>();
+    private readonly Dictionary<ChunkPos, IReadOnlyList<ulong>> _treesAndRocks = [];
 
-    private readonly Dictionary<ChunkPos, bool> _edges = new Dictionary<ChunkPos, bool>();
+    private readonly Dictionary<ChunkPos, bool> _edges = [];
 
     private BlockTypes _types;
     private bool _countLiquids;
-
-    public AreaScan(IGame game)
-    {
-        _game = game;
-    }
 
     /// <summary>The highest layer that stays. Everything above it is dug.</summary>
     public int BaselineY { get; private set; }
@@ -189,14 +183,14 @@ internal sealed class AreaScan
         public int EdgeChunks;
 
         /// <summary>IDs of what reaches above the baseline. Without those in <see cref="EdgeChunks"/>, to be safe.</summary>
-        public readonly List<ulong> TreesAndRocks = new List<ulong>();
+        public readonly List<ulong> TreesAndRocks = [];
 
-        public readonly List<ChunkPos> ChunksToDelete = new List<ChunkPos>();
+        public readonly List<ChunkPos> ChunksToDelete = [];
 
         /// <summary>One box per chunk with something to dig.</summary>
-        public readonly List<BlockBox> BoxesToDig = new List<BlockBox>();
+        public readonly List<BlockBox> BoxesToDig = [];
 
         /// <summary>The same without <see cref="EdgeChunks"/>.</summary>
-        public readonly List<BlockBox> BoxesToDelete = new List<BlockBox>();
+        public readonly List<BlockBox> BoxesToDelete = [];
     }
 }
