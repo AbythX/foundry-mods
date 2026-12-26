@@ -5,7 +5,7 @@ using System.Linq;
 namespace ExcavationPlanner.Core.Dialogs;
 
 /// <summary>
-/// What the buttons for marking and deleting show. Work that is still running keeps its button locked and its
+/// What the buttons for marking, harvesting and deleting show. Work that is still running keeps its button locked and its
 /// progress visible, whatever else the player does in the panel.
 /// </summary>
 internal sealed class ActionButtons
@@ -15,9 +15,13 @@ internal sealed class ActionButtons
 
     public bool CanMark => _actions.All(action => action.CanMark);
 
+    public bool CanHarvest => _actions.All(action => action.CanHarvest);
+
     public bool CanDelete => _actions.All(action => action.CanDelete);
 
     public string MarkLabel => GetLabel(action => action.MarkLabel);
+
+    public string HarvestLabel => GetLabel(action => action.HarvestLabel);
 
     public string DeleteLabel => GetLabel(action => action.DeleteLabel);
 

@@ -19,6 +19,7 @@ internal sealed class AreaPanel
     private UIText _baselineValue;
     private UIText _summary;
     private UIButton _markButton;
+    private UIButton _harvestButton;
     private UIButton _deleteButton;
     private UIButton _cancelButton;
     private Toggle _liquidsCheckbox;
@@ -135,13 +136,15 @@ internal sealed class AreaPanel
         }
     }
 
-    /// <summary>Only what changes while marking or deleting runs.</summary>
+    /// <summary>Only what changes while marking, harvesting or deleting runs.</summary>
     private void RenderActions()
     {
         AreaDialog.ViewContent content = _dialog.Content;
         _summary.setText(content.Summary);
         _markButton.tmp_text.text = content.MarkLabel;
         _markButton.button.interactable = content.CanMark;
+        _harvestButton.tmp_text.text = content.HarvestLabel;
+        _harvestButton.button.interactable = content.CanHarvest;
         _deleteButton.tmp_text.text = content.DeleteLabel;
         _deleteButton.button.interactable = content.CanDelete;
         _cancelButton.transform.parent.gameObject.SetActive(content.ShowCancel);
@@ -168,8 +171,9 @@ internal sealed class AreaPanel
         RectTransform actions = ui.CreateRow(root);
         _markButton = ui.CreateButton(actions, "Mark", HelpText.Mark, () => _dialog.Mark());
         ui.CreateButton(actions, "Unmark", HelpText.UnmarkArea, () => _dialog.Unmark());
-        _deleteButton = ui.CreateDeleteButton(actions, HelpText.Delete, () => _dialog.Delete());
+        _deleteButton = ui.CreateConfirmButton(actions, HelpText.Delete, () => _dialog.Delete());
         ui.CreateButton(actions, "Clear", HelpText.Clear, () => _dialog.Clear());
+        _harvestButton = ui.CreateConfirmButton(ui.CreateRow(root), HelpText.Harvest, () => _dialog.Harvest());
         _cancelButton = ui.CreateButton(ui.CreateRow(root), "Cancel", HelpText.Cancel, () => _dialog.Cancel());
         _summary = UiBuilder.CreateSummary(root);
 

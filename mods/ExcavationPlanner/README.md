@@ -55,6 +55,7 @@ only require changes in `src/Game`.
 | See what would be dug, before anything changes | `PlanPit` | `PlanArea` |
 | Mark it for drones and ships | `MarkPit` | `MarkArea` |
 | Remove the marks | `UnmarkPit` | `UnmarkArea` |
+| Harvest trees and rocks above the baseline | | `HarvestArea` |
 | Delete the terrain right away | `DeletePit` | `DeleteArea` |
 
 ### Rules for changes
@@ -99,12 +100,16 @@ Run the game tests after every game update. They do not start the game, so check
     also right after Mark. A large area causes no long freeze, and Mark counts up to 100%, also after closing and opening the map. Buildings above the baseline and unloaded chunks cause warnings.
 12. Area delete (use a copy of the savegame): only visible with "Allow deleting". Terrain disappears chunk by chunk, no trees float,
     also in chunks far away. Lakes across several chunks disappear at once, with walls only around the area, not inside it.
-13. Close the panel: dragging moves the map again, and deposits can be clicked.
-14. Mark a large area, then unmark a deposit inside it right away. No marks are left around the deposit.
-15. Leave the world and load another one: the popup and the area panel work, and nothing is selected.
-16. Edge of the explored map (use a copy of the savegame): select chunks next to unexplored terrain, also one that only
-    touches it at a corner. The panel warns about them, and Delete skips them without a crash, with and without liquids and walls.
-17. Multiplayer: marks, deleted terrain, deleted liquids and walls appear for all players, without a desync.
+    Trees and rocks above the baseline disappear too, also in chunks without anything to dig.
+13. Harvest (use a copy of the savegame): in a forest whose ground is below the baseline, the panel counts the trees and rocks that reach
+    above it. After the second click they disappear, also far away, and the items are in the inventory. Lower ones stay. With a full
+    inventory it stops with a warning, and goes on after making room. Cancel stops it.
+14. Close the panel: dragging moves the map again, and deposits can be clicked.
+15. Mark a large area, then unmark a deposit inside it right away. No marks are left around the deposit.
+16. Leave the world and load another one: the popup and the area panel work, and nothing is selected.
+17. Edge of the explored map (use a copy of the savegame): select chunks next to unexplored terrain, also one that only touches it at a corner. The panel warns about
+    them, and Delete skips them without a crash, with and without liquids and walls.
+18. Multiplayer: marks, harvested trees, deleted terrain, deleted liquids and walls appear for all players, without a desync.
 
 ## Game versions
 

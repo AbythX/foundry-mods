@@ -32,7 +32,7 @@ internal sealed class UiBuilder
     private const float StepButtonWidth = 42f;
     private const float ValueWidth = 64f;
 
-    /// <summary>An accidental double click must not confirm a deletion.</summary>
+    /// <summary>An accidental double click must not confirm anything.</summary>
     private const float MinSecondsToConfirm = 0.5f;
 
     private readonly Action _onClicked;
@@ -148,8 +148,8 @@ internal sealed class UiBuilder
         return row;
     }
 
-    /// <summary>Creates a button that ignores double clicks.</summary>
-    public UIButton CreateDeleteButton(Transform parent, string tooltip, Action onClick)
+    /// <summary>Creates a button that needs a second click to confirm, and ignores double clicks.</summary>
+    public UIButton CreateConfirmButton(Transform parent, string tooltip, Action onClick)
     {
         float lastClick = float.MinValue;
         return CreateButton(parent, "", tooltip, () =>

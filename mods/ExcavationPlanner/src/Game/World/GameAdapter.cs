@@ -20,12 +20,13 @@ internal sealed class GameAdapter : IGame
         return MarkQueue.Get().Add(boxes, mark);
     }
 
-    public bool IsWorking => MarkQueue.Get().IsMarking || DeletionScheduler.Get().IsDeleting;
+    public bool IsWorking => MarkQueue.Get().IsMarking || HarvestQueue.Get().IsHarvesting || DeletionScheduler.Get().IsDeleting;
 
     public void CancelWork()
     {
-        Debug.Log("[ExcavationPlanner] Cancel marking and deleting");
+        Debug.Log("[ExcavationPlanner] Cancel marking, harvesting and deleting");
         MarkQueue.Get().CancelMarks();
+        HarvestQueue.Get().Cancel();
         DeletionScheduler.Get().Cancel();
     }
 
@@ -47,10 +48,19 @@ internal sealed class GameAdapter : IGame
 
     public bool HasBuildings(BlockBox box) => EntityQuery.HasBuildings(box);
 
-    public WorkProgress DeleteTerrain(IReadOnlyList<BlockBox> boxes)
+    public IReadOnlyList<ulong> FindTreesAndRocks(BlockBox box) => EntityQuery.FindDecor(box);
+
+    public WorkProgress Harvest(IReadOnlyList<ulong> treesAndRocks)
     {
-        Debug.Log($"[ExcavationPlanner] Delete {boxes.Count} boxes, starting with {boxes[0]}");
-        return DeletionScheduler.Get().Delete(Terrain, boxes);
+        Debug.Log($"[ExcavationPlanner] Harvest {treesAndRocks.Count} trees and rocks");
+        return HarvestQueue.Get().Add(treesAndRocks);
+    }
+
+    public WorkProgress DeleteTerrain(IReadOnlyList<BlockBox> boxes, IReadOnlyList<ulong> treesAndRocks)
+    {
+        Debug.Log($"[ExcavationPlanner] Delete {boxes.Count} boxes{(boxes.Count > 0 ? $", starting with {boxes[0]}" : "")}, "
+            + $"and {treesAndRocks.Count} trees and rocks");
+        return DeletionScheduler.Get().Delete(Terrain, boxes, treesAndRocks);
     }
 
     public void DeleteLiquids(BlockBox box, bool buildWalls)

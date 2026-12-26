@@ -4,7 +4,7 @@ using ExcavationPlanner.Core.Shared;
 namespace ExcavationPlanner.Core.UseCases;
 
 /// <summary>
-/// The player deletes everything above the baseline in the selected chunks right away, optionally with liquids and with
+/// The player deletes everything above the baseline in the selected chunks right away, with trees and rocks, optionally with liquids and with
 /// walls against new ones. Only if the mod settings allow it, and only after a confirmation.
 /// </summary>
 internal sealed class DeleteArea
@@ -35,7 +35,7 @@ internal sealed class DeleteArea
             return DeleteOutcome.NotAllowed;
         }
 
-        if (totals.BoxesToDelete.Count == 0 && totals.LiquidBlocks == 0)
+        if (totals.BoxesToDelete.Count == 0 && totals.LiquidBlocks == 0 && totals.TreesAndRocks.Count == 0)
         {
             return DeleteOutcome.NothingToDelete;
         }
@@ -54,9 +54,9 @@ internal sealed class DeleteArea
             _game.DeleteLiquids(totals.ChunksToDelete, _planArea.BaselineY + 1, buildWalls: totals.WallBlocks > 0);
         }
 
-        if (totals.BoxesToDelete.Count > 0)
+        if (totals.BoxesToDelete.Count > 0 || totals.TreesAndRocks.Count > 0)
         {
-            progress = _game.DeleteTerrain(totals.BoxesToDelete);
+            progress = _game.DeleteTerrain(totals.BoxesToDelete, totals.TreesAndRocks);
         }
 
         return DeleteOutcome.Started;

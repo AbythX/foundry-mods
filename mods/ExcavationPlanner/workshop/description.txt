@@ -12,6 +12,7 @@ Older game versions may not load the mod. Newer ones should, but are not tested 
 [*]Adjustable: blocks around the deposit, extra depth, and digging up to the surface or to a fixed height, typed in or taken from where you stand
 [*]Shows the pit size and the number of blocks to dig before you mark, and warns about blocks above your Mining Force, buildings in a selected area and terrain that is not loaded
 [*]Select many chunks on the map and level them down to a baseline height
+[*]Harvests trees and rocks that are in the way of a selected area, and gives you the items
 [*]Removes marks with one click
 [*]Optional, off by default: delete the terrain instead, with its own button and a confirmation. It can also remove liquids and build walls that keep new ones out
 [*]Looks like the rest of the map, and explains every option in a tooltip
@@ -42,6 +43,7 @@ The panels remember what you set. Everything except the baseline height is also 
 [h2]Good to know[/h2]
 [list]
 [*]Mark only marks terrain, nothing is dug until your drones do it. It also marks natural ground under and around buildings.
+[*]Drones only dig blocks, so Mark leaves trees and rocks alone. [b]Harvest trees and rocks[/b] in Select area harvests everything that reaches above the baseline right away, also where the ground is lower, and trees that players planted. It asks first, and stops when your inventory is full.
 [*]Delete only appears after you turn on [b]Allow deleting[/b] in the mod settings. It removes the terrain for good, and trees and rocks on it. You get no items. Ore, reservoirs, ore veins, buildings and blocks above your Mining Force stay.
 [*]The pit of an ore vein reaches from the bottom of the world to the top. Use a negative extra depth to end it higher. The vein itself stays. The panel tells you if deep rock needs a higher Mining Force.
 [*]Unmark removes all marks in the selected area, including marks you made by hand. It also clears what you marked around the same deposit since you loaded the game, even if you changed the settings.

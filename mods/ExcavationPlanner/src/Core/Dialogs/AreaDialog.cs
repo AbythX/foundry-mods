@@ -36,7 +36,12 @@ internal sealed class AreaDialog
         /// <summary>Same for marking.</summary>
         public bool CanMark;
 
-        /// <summary>True while anything is being marked or deleted, also if it was started elsewhere.</summary>
+        public string HarvestLabel;
+
+        /// <summary>Same for harvesting, except after it stopped because the inventory is full.</summary>
+        public bool CanHarvest;
+
+        /// <summary>True while anything is being marked, harvested or deleted, also if it was started elsewhere.</summary>
         public bool ShowCancel;
     }
 
@@ -47,6 +52,7 @@ internal sealed class AreaDialog
     private readonly PlanArea _planArea;
     private readonly MarkArea _markArea;
     private readonly UnmarkArea _unmarkArea;
+    private readonly HarvestArea _harvestArea;
     private readonly DeleteArea _deleteArea;
 
     private readonly ActionButtons _buttons = new ActionButtons();
@@ -65,6 +71,7 @@ internal sealed class AreaDialog
         _planArea = new PlanArea(game, settings);
         _markArea = new MarkArea(game, _planArea);
         _unmarkArea = new UnmarkArea(game);
+        _harvestArea = new HarvestArea(game, _planArea);
         _deleteArea = new DeleteArea(game, settings, _planArea);
         Open();
     }
@@ -174,10 +181,13 @@ internal sealed class AreaDialog
         ViewContent content = Content;
         content.MarkLabel = _buttons.MarkLabel;
         content.CanMark = _buttons.CanMark;
+        content.HarvestLabel = _buttons.HarvestLabel;
+        content.CanHarvest = _buttons.CanHarvest;
         content.DeleteLabel = _buttons.DeleteLabel;
         content.CanDelete = _buttons.CanDelete;
         content.ShowCancel = _game.IsWorking;
-        bool hasNewLabel = content.MarkLabel != Content.MarkLabel || content.DeleteLabel != Content.DeleteLabel;
+        bool hasNewLabel = content.MarkLabel != Content.MarkLabel || content.HarvestLabel != Content.HarvestLabel
+            || content.DeleteLabel != Content.DeleteLabel;
         if (!hasNewLabel && content.ShowCancel == Content.ShowCancel)
         {
             return false;
@@ -192,11 +202,41 @@ internal sealed class AreaDialog
         return true;
     }
 
-    /// <summary>Stops everything that is being marked or deleted, not only what was started here.</summary>
+    /// <summary>Stops everything that is being marked, harvested or deleted, not only what was started here.</summary>
     public void Cancel()
     {
         _game.CancelWork();
         UpdateContent(DialogText.Cancelled, _planArea.ExecuteAgain(_selection));
+    }
+
+    /// <summary>The first call asks for confirmation, the second one harvests. More calls do nothing.</summary>
+    public void Harvest()
+    {
+        if (!Content.CanHarvest)
+        {
+            return;
+        }
+
+        bool isConfirmed = _buttons.IsLast(LastAction.AskedToHarvest);
+
+        // Right away, for the same reason as in Delete.
+        _buttons.Update(LastAction.None);
+        HarvestOutcome outcome = _harvestArea.Execute(
+            _selection, isConfirmed, out AreaScan.Totals totals, out WorkProgress progress);
+        string status = outcome switch
+        {
+            HarvestOutcome.NothingToHarvest => DialogText.Warning("No trees or rocks to harvest here."),
+            HarvestOutcome.NeedsConfirmation => DialogText.ConfirmHarvest(totals.TreesAndRocks.Count),
+            _ => null,
+        };
+        string found = DialogText.FormatTreesAndRocks(totals.TreesAndRocks.Count);
+        LastAction action = outcome switch
+        {
+            HarvestOutcome.NeedsConfirmation => LastAction.AskedToHarvest,
+            HarvestOutcome.Started => LastAction.Harvest(progress, $"Harvesting {found}.", $"Harvested {found}."),
+            _ => LastAction.None,
+        };
+        UpdateContent(status, totals, action);
     }
 
     /// <summary>The first call asks for confirmation, the second one deletes. More calls do nothing.</summary>
@@ -215,8 +255,8 @@ internal sealed class AreaDialog
         string status = outcome switch
         {
             DeleteOutcome.NothingToDelete => DialogText.Warning("Nothing to delete here."),
-            DeleteOutcome.NeedsConfirmation => DialogText.ConfirmDelete(
-                totals.DeletableBlocks, totals.LiquidBlocks, totals.WallBlocks, "area"),
+            DeleteOutcome.NeedsConfirmation => DialogText.ConfirmDeleteArea(
+                totals.DeletableBlocks, totals.TreesAndRocks.Count, totals.LiquidBlocks, totals.WallBlocks),
             _ => null,
         };
         LastAction action = outcome switch
@@ -250,6 +290,8 @@ internal sealed class AreaDialog
             ShowDelete = _settings.AllowDelete,
             DeleteLiquids = _planArea.DeletesLiquids,
             BuildLiquidWalls = _planArea.BuildsWalls,
+            HarvestLabel = _buttons.HarvestLabel,
+            CanHarvest = _buttons.CanHarvest,
             DeleteLabel = _buttons.DeleteLabel,
             CanDelete = _buttons.CanDelete,
             MarkLabel = _buttons.MarkLabel,
@@ -263,6 +305,11 @@ internal sealed class AreaDialog
         string text = $"Selected: {DialogText.FormatChunks(_selection.Count)}\nBlocks to dig: {totals.DiggableBlocks:N0}"
             + DialogText.DescribeObstacles(
                 totals.TooHardBlocks, totals.LiquidBlocks, totals.WallBlocks, _planArea.BuildsWalls, "area");
+
+        if (totals.TreesAndRocks.Count > 0)
+        {
+            text += $"\nTrees and rocks above the baseline: {totals.TreesAndRocks.Count:N0}";
+        }
 
         if (totals.ChunksWithBuildings > 0)
         {

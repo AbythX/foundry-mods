@@ -3,7 +3,7 @@
 How our FOUNDRY mods are structured. Read this before you change code, then `README.md` for the build commands and
 what this mod does.
 
-The part up to "This project" is the same in `foundry-excavation-planner` and `foundry-blueprint-modular-bases`.
+The part up to "This project" is the same in `foundry-excavation-planner` and `foundry-modular-building-blueprints`.
 Change it in both.
 
 ## Architecture
@@ -106,4 +106,6 @@ Excavation Planner uses the full structure. The folders, use cases and extra rul
 - The mod only marks and deletes terrain and liquids. It gives no advice about buildings, pumps or production.
 - Deleting is only possible with its own button, and only if "Allow deleting" is on in the mod settings. No other action
   may delete anything.
+- Harvesting trees and rocks also has its own button, asks first, and gives the items to the player. Mark never does it,
+  because the game has no marks for them.
 - `src/Game/Deletion` holds the RPCs that delete terrain and liquids. `WorldEdge` finds chunks next to unexplored terrain.

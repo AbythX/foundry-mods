@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,7 +16,8 @@ namespace ExcavationPlanner.Game.Deletion;
 /// </summary>
 internal sealed class DeletionScheduler : MonoBehaviour
 {
-    private const float SecondsBetweenSections = 0.1f;
+    private const float SecondsBetweenSteps = 0.1f;
+    private const int TreesAndRocksPerStep = 20;
 
     private readonly List<WorkProgress> _running = new List<WorkProgress>();
 
@@ -27,16 +29,18 @@ internal sealed class DeletionScheduler : MonoBehaviour
         return owner.TryGetComponent(out DeletionScheduler scheduler) ? scheduler : owner.AddComponent<DeletionScheduler>();
     }
 
-    /// <summary>One box after another. Stops when the world is closed.</summary>
-    public WorkProgress Delete(ITerrain terrain, IReadOnlyList<BlockBox> boxes)
+    /// <summary>First the trees and rocks, then one box after another. Stops when the world is closed.</summary>
+    public WorkProgress Delete(ITerrain terrain, IReadOnlyList<BlockBox> boxes, IReadOnlyList<ulong> treesAndRocks)
     {
-        var progress = new WorkProgress(boxes.Sum(box => PitSections.Count(terrain, box)));
+        int decorSteps = (treesAndRocks.Count + TreesAndRocksPerStep - 1) / TreesAndRocksPerStep;
+        var progress = new WorkProgress(decorSteps + boxes.Sum(box => PitSections.Count(terrain, box)));
         _running.Add(progress);
-        StartCoroutine(SendSections(Split(terrain, boxes, progress).GetEnumerator(), progress));
+        IEnumerable<Action> steps = SplitDecor(treesAndRocks, progress).Concat(Split(terrain, boxes, progress));
+        StartCoroutine(SendSteps(steps.GetEnumerator(), progress));
         return progress;
     }
 
-    /// <summary>Stops all deletions before their next section.</summary>
+    /// <summary>Stops all deletions before their next step.</summary>
     public void Cancel()
     {
         foreach (WorkProgress progress in _running)
@@ -47,14 +51,30 @@ internal sealed class DeletionScheduler : MonoBehaviour
         _running.Clear();
     }
 
-    private static IEnumerable<BlockBox> Split(ITerrain terrain, IReadOnlyList<BlockBox> boxes, WorkProgress progress)
+    private static IEnumerable<Action> SplitDecor(IReadOnlyList<ulong> entityIds, WorkProgress progress)
+    {
+        for (int start = 0; start < entityIds.Count; start += TreesAndRocksPerStep)
+        {
+            int first = start;
+            yield return () =>
+            {
+                for (int i = first; i < Math.Min(first + TreesAndRocksPerStep, entityIds.Count); i++)
+                {
+                    DeletionRpcs.SendDeleteDecor(entityIds[i]);
+                }
+            };
+            progress.Advance();
+        }
+    }
+
+    private static IEnumerable<Action> Split(ITerrain terrain, IReadOnlyList<BlockBox> boxes, WorkProgress progress)
     {
         foreach (BlockBox box in boxes)
         {
             DeleteDecor(box);
             foreach (BlockBox section in PitSections.Split(terrain, box, progress))
             {
-                yield return section;
+                yield return () => DeletionRpcs.SendDeleteBlocks(section);
             }
         }
     }
@@ -70,10 +90,10 @@ internal sealed class DeletionScheduler : MonoBehaviour
         }
     }
 
-    private IEnumerator SendSections(IEnumerator<BlockBox> sections, WorkProgress progress)
+    private IEnumerator SendSteps(IEnumerator<Action> steps, WorkProgress progress)
     {
-        var wait = new WaitForSeconds(SecondsBetweenSections);
-        while (_running.Contains(progress) && TrySendNext(sections, progress))
+        var wait = new WaitForSeconds(SecondsBetweenSteps);
+        while (_running.Contains(progress) && TrySendNext(steps, progress))
         {
             yield return wait;
         }
@@ -82,14 +102,14 @@ internal sealed class DeletionScheduler : MonoBehaviour
         progress.Finish();
     }
 
-    private static bool TrySendNext(IEnumerator<BlockBox> sections, WorkProgress progress)
+    private static bool TrySendNext(IEnumerator<Action> steps, WorkProgress progress)
     {
         bool isSent = false;
         bool hasSucceeded = Safely.Run("Deleting terrain", () =>
         {
-            if (sections.MoveNext())
+            if (steps.MoveNext())
             {
-                DeletionRpcs.SendDeleteBlocks(sections.Current);
+                steps.Current();
                 isSent = true;
             }
         });

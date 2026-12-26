@@ -161,7 +161,7 @@ internal sealed class DepositPopup
         RectTransform actions = ui.CreateRow(settings);
         _markButton = ui.CreateButton(actions, "Mark", HelpText.Mark, () => _dialog.Mark());
         ui.CreateButton(actions, "Unmark", HelpText.UnmarkPit, () => _dialog.Unmark());
-        _deleteButton = ui.CreateDeleteButton(actions, HelpText.Delete, () => _dialog.Delete());
+        _deleteButton = ui.CreateConfirmButton(actions, HelpText.Delete, () => _dialog.Delete());
         _cancelButton = ui.CreateButton(ui.CreateRow(settings), "Cancel", HelpText.Cancel, () => _dialog.Cancel());
 
         _summary = UiBuilder.CreateSummary(_sidebar.transform);

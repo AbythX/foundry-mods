@@ -22,6 +22,10 @@ internal sealed class AreaScan
     /// <summary>Whether there are buildings above the current baseline.</summary>
     private readonly Dictionary<ChunkPos, bool> _buildings = new Dictionary<ChunkPos, bool>();
 
+    /// <summary>Trees and rocks that reach above the current baseline.</summary>
+    private readonly Dictionary<ChunkPos, IReadOnlyList<ulong>> _treesAndRocks =
+        new Dictionary<ChunkPos, IReadOnlyList<ulong>>();
+
     private readonly Dictionary<ChunkPos, bool> _edges = new Dictionary<ChunkPos, bool>();
 
     private BlockTypes _types;
@@ -40,6 +44,7 @@ internal sealed class AreaScan
     {
         _layers.Clear();
         _buildings.Clear();
+        _treesAndRocks.Clear();
         _edges.Clear();
         _types = new BlockTypes(_game.Terrain);
         _countLiquids = countLiquids;
@@ -56,6 +61,13 @@ internal sealed class AreaScan
         foreach (ChunkPos chunk in _buildings.Where(entry => entry.Value != isStillKnown).Select(entry => entry.Key).ToList())
         {
             _buildings.Remove(chunk);
+        }
+
+        // Same for trees and rocks, but a lower baseline can add some everywhere.
+        foreach (ChunkPos chunk in _treesAndRocks.Where(entry => isStillKnown || entry.Value.Count > 0)
+            .Select(entry => entry.Key).ToList())
+        {
+            _treesAndRocks.Remove(chunk);
         }
     }
 
@@ -83,6 +95,18 @@ internal sealed class AreaScan
         return found;
     }
 
+    /// <summary>Also those that stand on the baseline, or below it if they are high enough.</summary>
+    private IReadOnlyList<ulong> FindTreesAndRocks(ChunkPos chunk)
+    {
+        if (!_treesAndRocks.TryGetValue(chunk, out IReadOnlyList<ulong> found))
+        {
+            _treesAndRocks[chunk] = found = _game.FindTreesAndRocks(
+                chunk.GetBox(_game.Terrain, BaselineY + 1, _game.Terrain.Height - 1));
+        }
+
+        return found;
+    }
+
     private bool IsAtEdge(ChunkPos chunk)
     {
         if (!_edges.TryGetValue(chunk, out bool found))
@@ -97,6 +121,7 @@ internal sealed class AreaScan
     public Totals GetTotals(IReadOnlyList<ChunkPos> chunks, bool buildWalls)
     {
         var totals = new Totals();
+        var treesAndRocks = new HashSet<ulong>(); // One can reach into several chunks.
         foreach (ChunkPos chunk in chunks)
         {
             ChunkLayers layers = GetLayers(chunk);
@@ -117,6 +142,7 @@ internal sealed class AreaScan
                 totals.ChunksToDelete.Add(chunk);
                 totals.DeletableBlocks += diggableBlocks;
                 totals.LiquidBlocks += layers.CountLiquidAbove(BaselineY);
+                treesAndRocks.UnionWith(FindTreesAndRocks(chunk));
             }
 
             totals.DiggableBlocks += diggableBlocks;
@@ -137,6 +163,7 @@ internal sealed class AreaScan
             }
         }
 
+        totals.TreesAndRocks.AddRange(treesAndRocks);
         totals.WallBlocks = buildWalls
             ? LiquidWalls.Find(_game.Terrain, totals.ChunksToDelete, BaselineY + 1).Count
             : 0;
@@ -160,6 +187,9 @@ internal sealed class AreaScan
 
         /// <summary>Chunks where nothing can be deleted, see <see cref="WorldEdge"/>.</summary>
         public int EdgeChunks;
+
+        /// <summary>IDs of what reaches above the baseline. Without those in <see cref="EdgeChunks"/>, to be safe.</summary>
+        public readonly List<ulong> TreesAndRocks = new List<ulong>();
 
         public readonly List<ChunkPos> ChunksToDelete = new List<ChunkPos>();
 

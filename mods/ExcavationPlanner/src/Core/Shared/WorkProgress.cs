@@ -20,10 +20,20 @@ internal sealed class WorkProgress
     /// <summary>True if at least a part of the work did not succeed.</summary>
     public bool HasFailed { get; private set; }
 
+    /// <summary>True if the work stopped early, because the inventory of the player has no room for more.</summary>
+    public bool IsInventoryFull { get; private set; }
+
     public void Advance() => _doneSteps++;
 
     /// <summary>The current step did not succeed. The others may still follow.</summary>
     public void Fail() => HasFailed = true;
+
+    /// <summary>Nothing more follows, because the inventory of the player has no room.</summary>
+    public void StopWithFullInventory()
+    {
+        IsInventoryFull = true;
+        Finish();
+    }
 
     /// <summary>Nothing more follows, also if steps are left.</summary>
     public void Finish() => _doneSteps = _steps;

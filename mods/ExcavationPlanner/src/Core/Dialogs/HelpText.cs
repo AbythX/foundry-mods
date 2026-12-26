@@ -45,12 +45,17 @@ internal static class HelpText
     public const string UnmarkArea =
         "Removes all marks in the selected chunks at any height, also those you made by hand.";
 
+    public const string Harvest =
+        "Harvests everything that reaches above the baseline, also where there is nothing to dig, because drones only dig "
+        + "blocks. You get the items, and it stops when your inventory is full. Skips chunks next to unexplored terrain. "
+        + "Asks once before it starts.";
+
     public const string Delete =
-        "Removes the terrain for good, without drones. You get no items. Ore, buildings and blocks above your Mining Force "
+        "Removes the terrain for good, with trees and rocks, without drones. You get no items. Ore, buildings and blocks above your Mining Force "
         + "stay. Asks once before it starts.";
 
     public const string Cancel =
-        "Stops all marking and deleting that is still running, also from other deposits and areas. Marks that were already "
+        "Stops all marking, harvesting and deleting that is still running, also from other deposits and areas. Marks that were already "
         + "added stay until you unmark them. Deleted terrain does not come back.";
 
     public const string SelectArea = "Select chunks on the map and level them down to a baseline height.";

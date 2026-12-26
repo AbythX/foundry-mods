@@ -1,3 +1,5 @@
+using System;
+
 using ExcavationPlanner.Core.Deposits;
 using ExcavationPlanner.Core.Shared;
 
@@ -56,7 +58,7 @@ internal sealed class DeletePit
 
         if (plan.Terrain.DeletableBlocks > 0)
         {
-            progress = _game.DeleteTerrain(plan.BoxesToDelete);
+            progress = _game.DeleteTerrain(plan.BoxesToDelete, Array.Empty<ulong>());
         }
 
         return DeleteOutcome.Started;

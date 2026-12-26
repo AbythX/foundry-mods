@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using ExcavationPlanner.Core.Deposits;
 using ExcavationPlanner.Core.Shared;
@@ -148,8 +149,28 @@ internal sealed class FakeGame : IGame
 
     public List<BlockBox> Deleted { get; } = new();
 
-    public WorkProgress DeleteTerrain(IReadOnlyList<BlockBox> boxes)
+    /// <summary>Boxes of trees and rocks by their ID.</summary>
+    public Dictionary<ulong, BlockBox> TreesAndRocks { get; } = new();
+
+    public IReadOnlyList<ulong> FindTreesAndRocks(BlockBox box) => TreesAndRocks
+        .Where(entry => entry.Value.Min.X <= box.Max.X && entry.Value.Max.X >= box.Min.X
+            && entry.Value.Min.Y <= box.Max.Y && entry.Value.Max.Y >= box.Min.Y
+            && entry.Value.Min.Z <= box.Max.Z && entry.Value.Max.Z >= box.Min.Z)
+        .Select(entry => entry.Key).ToList();
+
+    public List<ulong> Harvested { get; } = new();
+
+    public WorkProgress Harvest(IReadOnlyList<ulong> treesAndRocks)
     {
+        Harvested.AddRange(treesAndRocks);
+        return Progress;
+    }
+
+    public List<ulong> DeletedTreesAndRocks { get; } = new();
+
+    public WorkProgress DeleteTerrain(IReadOnlyList<BlockBox> boxes, IReadOnlyList<ulong> treesAndRocks)
+    {
+        DeletedTreesAndRocks.AddRange(treesAndRocks);
         Deleted.AddRange(boxes);
         return Progress;
     }

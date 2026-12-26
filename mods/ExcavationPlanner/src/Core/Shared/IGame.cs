@@ -16,11 +16,11 @@ internal interface IGame
     /// </summary>
     WorkProgress SetMiningAreas(IReadOnlyList<BlockBox> boxes, bool mark);
 
-    /// <summary>True while marks are still being added, or terrain is still being deleted.</summary>
+    /// <summary>True while marks are still being added, or anything is still being harvested or deleted.</summary>
     bool IsWorking { get; }
 
     /// <summary>
-    /// Stops all marking and deleting. What is already done stays. Unmarking goes on, because it is what the player wanted
+    /// Stops all marking, harvesting and deleting. What is already done stays. Unmarking goes on, because it is what the player wanted
     /// after the marks.
     /// </summary>
     void CancelWork();
@@ -34,10 +34,20 @@ internal interface IGame
     /// <summary>True if a building touches the box. Trees and rocks do not count.</summary>
     bool HasBuildings(BlockBox box);
 
+    /// <summary>The IDs of all trees and rocks that touch the box, also if they stand below it.</summary>
+    IReadOnlyList<ulong> FindTreesAndRocks(BlockBox box);
+
+    /// <summary>
+    /// Starts to harvest trees and rocks, as if the player did it by hand. The player gets the items. Stops when the
+    /// inventory is full.
+    /// </summary>
+    WorkProgress Harvest(IReadOnlyList<ulong> treesAndRocks);
+
     /// <summary>
     /// Starts to delete everything diggable in the boxes, one after another, and trees and rocks on it. Gives no items.
     /// </summary>
-    WorkProgress DeleteTerrain(IReadOnlyList<BlockBox> boxes);
+    /// <param name="treesAndRocks">Deleted first, in addition to those in the boxes.</param>
+    WorkProgress DeleteTerrain(IReadOnlyList<BlockBox> boxes, IReadOnlyList<ulong> treesAndRocks);
 
     /// <summary>
     /// Deletes all liquids in the box at once. The walls of <see cref="Liquids.LiquidWalls"/> keep the others out.
