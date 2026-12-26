@@ -49,6 +49,12 @@ The panels remember what you set. Everything except the baseline height is also 
 [*]Unmark removes all marks in the selected area, including marks you made by hand. It also clears what you marked around the same deposit since you loaded the game, even if you changed the settings.
 [*]Select area: a chunk is 32 x 32 blocks. The game stores 256 KB per marked chunk, so very large areas need a lot of memory and make the savegame larger until they are dug. Unmark removes all marks in the selected chunks, at any height. Delete works here too if it is turned on. It goes chunk by chunk, which can take several minutes, and stops if you leave the world or click Cancel. The buttons show the progress.
 [*]Only loaded terrain can be marked or deleted. The panel warns you if parts of the area are too far away.
-[*]Digging in chunks that touch unexplored terrain, even if only at a corner, can crash the game. The panel warns you about it, and Delete skips these chunks. Explore further first.
+[*]Digging in chunks that touch unexplored terrain, even if only at a corner, can crash the game. The panel warns you about it, and Delete and Harvest skip these chunks. Explore further first.
 [*]Multiplayer: the server and all players need the mod. Every player has their own settings, also for [b]Allow deleting[/b].
 [/list]
+
+[h2]Source code and problems[/h2]
+This mod is open source under the MIT license, so anyone may read, change and continue it. The code and the instructions for building it are on GitHub:
+[url=https://github.com/AbythX/foundry-mods]https://github.com/AbythX/foundry-mods[/url]
+
+Something does not work? Please [url=https://github.com/AbythX/foundry-mods/issues/new/choose]report it there[/url]. The form explains where to find the log of the game.

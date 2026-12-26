@@ -10,6 +10,11 @@ Mods for [FOUNDRY](https://store.steampowered.com/app/983870/).
 Every mod has its own version and is published on its own. They share the build and the code in [shared](shared).
 [AGENTS.md](AGENTS.md) explains the structure.
 
+## Report a problem
+
+Please use the [form for problems](https://github.com/AbythX/foundry-mods/issues/new/choose). It asks for what we need, and explains
+where to find the log of the game.
+
 ## Build
 
 Requires the .NET SDK (9.0.200 or newer for `FoundryMods.slnx`) and an installed copy of the game. If the game is not in the

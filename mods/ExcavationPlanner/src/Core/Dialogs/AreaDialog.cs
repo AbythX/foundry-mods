@@ -80,7 +80,7 @@ internal sealed class AreaDialog
 
     /// <summary>
     /// Reads the terrain again, because it may have changed or been loaded since. Without a selection, the baseline
-    /// is the ground below the player. Still shows the progress if marking or deleting is not finished.
+    /// is the ground below the player. Still shows the progress of work that is not finished.
     /// </summary>
     public void Open()
     {
@@ -174,7 +174,7 @@ internal sealed class AreaDialog
         : DialogText.Warning("Nothing is selected."));
 
     /// <summary>
-    /// Shows how far marking or deleting is. Returns true if the buttons or the summary changed.
+    /// Shows how far marking, harvesting or deleting is. Returns true if the buttons or the summary changed.
     /// </summary>
     public bool UpdateProgress()
     {

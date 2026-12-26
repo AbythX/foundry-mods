@@ -86,7 +86,7 @@ internal static class ModularBases
         return code switch
         {
             AlreadyUnderConstruction => null,
-            2 => "the number of modules is not allowed",
+            2 => "required modules are missing",
             4 => "the space for the modules is blocked",
             5 => "the building is enabled",
             6 => "the modules would be outside of the buildable height",

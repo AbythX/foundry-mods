@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace ExcavationPlanner.Game.World;
 
-/// <summary>Adds the "Excavation Planning" research, which unlocks marking from the map.</summary>
+/// <summary>Adds the "Excavation Planning" research, which unlocks both panels on the map.</summary>
 internal static class ExcavationResearch
 {
     // Stored in savegames, so it keeps the name from before the mod was renamed. Never change it.

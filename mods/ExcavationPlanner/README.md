@@ -91,7 +91,7 @@ Run the game tests after every game update. They do not start the game, so check
 15. Mark a large area, then unmark a deposit inside it right away. No marks are left around the deposit.
 16. Leave the world and load another one: the popup and the area panel work, and nothing is selected.
 17. Edge of the explored map (use a copy of the savegame): select chunks next to unexplored terrain, also one that only touches it at a corner. The panel warns about
-    them, and Delete skips them without a crash, with and without liquids and walls.
+    them, and Delete and Harvest skip them without a crash, with and without liquids and walls.
 18. Multiplayer: marks, harvested trees, deleted terrain, deleted liquids and walls appear for all players, without a desync.
 
 ## Game versions
@@ -109,6 +109,8 @@ and the checklist above passed on it, and update the description on the Workshop
 3. Create the item. (The official guide does not describe updating an existing item.)
 4. Copy the contents of `dist/ExcavationPlanner` in the root of the repository into the item's folder (**Browse Files**).
 5. Fill in the description from `workshop/description.txt`, add `thumbnail.png` as preview, and submit.
+
+The description has to keep the link to the repository, so that players find the code and can report problems.
 
 Official guides: <https://modkit.foundry-game.com/>
 

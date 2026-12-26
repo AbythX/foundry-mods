@@ -24,3 +24,9 @@ Older game versions may not load the mod. Newer ones should, but are not tested 
 [*]Multiplayer is not tested. Other players should not need the mod, but only your own drones start the modules.
 [*]There are no settings and no research.
 [/list]
+
+[h2]Source code and problems[/h2]
+This mod is open source under the MIT license, so anyone may read, change and continue it. The code and the instructions for building it are on GitHub:
+[url=https://github.com/AbythX/foundry-mods]https://github.com/AbythX/foundry-mods[/url]
+
+Something does not work? Please [url=https://github.com/AbythX/foundry-mods/issues/new/choose]report it there[/url]. The form explains where to find the log of the game.

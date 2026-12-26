@@ -10,6 +10,7 @@ and `AGENTS.md` and `README.md` in the folder of the mod for its own rules.
 | `mods/<Mod>` | One mod: project file with its version, `modInfo.json`, code, tests, Workshop files, README and backlog |
 | `shared/src/Game` | Code for all mods that uses the game, such as `Safely` and `ModLog` |
 | `shared/tests` | Helpers for the game tests of all mods |
+| `.github` | Core tests on GitHub, and the form for reporting problems |
 | `Directory.Build.props`, `Directory.Build.targets` | Build settings, game version, references, `Package` and `Install` for all mods |
 
 The paths below, such as `src/Core`, are inside the folder of a mod.
@@ -104,7 +105,8 @@ Do not add an interface, a layer or an option for something that might be needed
   second DLL to the mod. The files are hidden in the mod project, so the IDE shows them only in `<Mod>.Core`.
 - Paths of one computer belong in `Local.props`, which is not in Git.
 - The name of a project decides how it is built: `<Mod>`, `<Mod>.Core`, `<Mod>.Core.Tests` or `<Mod>.Game.Tests`. A new mod also
-  needs entries in `FoundryMods.slnx` and in `.github/workflows/tests.yml`.
+  needs entries in `FoundryMods.slnx`, `.github/workflows/tests.yml` and `.github/ISSUE_TEMPLATE/bug_report.yml`.
+- `workshop/description.txt` of every mod must link to this repository, so that players find the code.
 - `MinGameVersion` and `VersionFolder` control which game versions load the build. The values for all mods are in
   `Directory.Build.props`, and a mod can set its own in its project file.
 - Every mod has its own version and is released on its own. Tags look like `excavation-planner/v0.3.0`.

@@ -48,7 +48,7 @@ internal sealed class PitDialog
         /// <summary>Same for marking.</summary>
         public bool CanMark;
 
-        /// <summary>True while anything is being marked or deleted, also if it was started elsewhere.</summary>
+        /// <summary>True while anything is being marked, harvested or deleted, also if it was started elsewhere.</summary>
         public bool ShowCancel;
     }
 
@@ -164,7 +164,7 @@ internal sealed class PitDialog
     public void Unmark()
     {
         _unmarkPit.Execute(_deposit, out _plan);
-        UpdateContent(DialogText.Success("Marks removed from this area."));
+        UpdateContent(DialogText.Success("Removing all marks from this pit."));
     }
 
     /// <summary>
@@ -198,7 +198,7 @@ internal sealed class PitDialog
         return true;
     }
 
-    /// <summary>Stops everything that is being marked or deleted, not only what was started here.</summary>
+    /// <summary>Stops everything that is being marked, harvested or deleted, not only what was started here.</summary>
     public void Cancel()
     {
         _game.CancelWork();

@@ -85,7 +85,8 @@ internal static class DeletionRpcs
     [FoundryRPC]
     private static void DeleteDecorRpc(ulong entityId) => Safely.Run("Deleting a tree or rock", () =>
     {
-        if (BuildingManager.buildingManager_getEntityPtr(entityId) != 0)
+        // Checked again, because it may be gone since the message was sent. Never demolishes a building.
+        if (BuildingManager.buildingManager_getEntityPtr(entityId) != 0 && EntityQuery.IsDecor(entityId) == true)
         {
             BuildingManager.buildingManager_demolishBuildingEntityForDynamite(entityId);
         }

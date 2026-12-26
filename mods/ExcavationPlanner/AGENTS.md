@@ -5,7 +5,8 @@ The general rules are in `AGENTS.md` in the root of the repository. This file on
 Excavation Planner uses the full structure. The folders, use cases and extra rules are in `README.md` under
 "Code structure". Start reading in `src/Core/UseCases`.
 
-- The mod only marks and deletes terrain and liquids. It gives no advice about buildings, pumps or production.
+- The mod only clears terrain: it marks and deletes it, deletes liquids, and harvests trees and rocks. It gives no
+  advice about buildings, pumps or production.
 - Deleting is only possible with its own button, and only if "Allow deleting" is on in the mod settings. No other action
   may delete anything.
 - Harvesting trees and rocks also has its own button, asks first, and gives the items to the player. Mark never does it,

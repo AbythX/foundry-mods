@@ -15,7 +15,7 @@ internal interface ISettings
     /// <summary>How many chunks can be selected on the map.</summary>
     int MaxAreaChunks { get; }
 
-    /// <summary>If this is off, nothing can be deleted and the popup does not offer it.</summary>
+    /// <summary>If this is off, nothing can be deleted and the panels do not offer it.</summary>
     bool AllowDelete { get; }
     bool DeleteLiquids { get; set; }
     bool BuildLiquidWalls { get; set; }

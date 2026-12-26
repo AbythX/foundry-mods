@@ -42,7 +42,7 @@ Use a copy of your save.
    base, the construction of the modules should start on its own, with the same layout.
 3. Save the blueprint to the library, restart the game and paste it again.
 4. Paste it, then save and load the game before the drones have built the base.
-5. Paste it where something blocks the modules. The base should be built a message shows the reason, and the
+5. Paste it where something blocks the modules. The base should be built, a message shows the reason, and the
    base can be configured by hand.
 6. Paste it exactly over the finished furnace. The furnace must not change.
 7. Repeat the copy with a hot air stove and a fluid tank, and with a base that has no modules.
@@ -64,7 +64,8 @@ builds the base, the modules must be configured by hand.
 1. Close the game and run the `Package` target.
 2. Create the item with the Workshop Uploader of **FOUNDRY: Mod Kit**, and copy the contents of `dist/ModularBuildingBlueprints` in the root of the repository
    into its folder.
-3. Use `workshop/description.txt` as description and `thumbnail.png` as preview.
+3. Use `workshop/description.txt` as description and `thumbnail.png` as preview. Keep the link to the repository, so that
+   players find the code and can report problems.
 
 Do not change `identifier` in `modInfo.json` after the release: the game would treat it as a different mod.
 `python tools/make_thumbnail.py` draws the thumbnail again.

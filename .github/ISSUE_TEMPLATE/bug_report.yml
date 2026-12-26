@@ -1,0 +1,91 @@
+name: Report a problem
+description: Something in one of the mods does not work, or the game shows an error
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. You can write in English or German. Only the fields with a star are required.
+
+        **This page is public.** Please do not post anything private.
+  - type: dropdown
+    id: mod
+    attributes:
+      label: Mod
+      options:
+        - Excavation Planner
+        - Modular Building Blueprints
+        - I am not sure
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Also say what you expected instead. Screenshots help, you can paste them here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      description: What did you do right before? If it only happened once, write that.
+      placeholder: |
+        1. Open the map
+        2. Click an ore patch
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: game-version
+    attributes:
+      label: Game version
+      description: It is in the file `version.txt` in the folder of the game. In Steam, right-click FOUNDRY, then Manage > Browse local files.
+      placeholder: 0.6.0.29665
+    validations:
+      required: true
+  - type: dropdown
+    id: players
+    attributes:
+      label: Single player or multiplayer?
+      options:
+        - Single player
+        - Multiplayer, I am the host
+        - Multiplayer, I joined somebody else
+        - Multiplayer on a dedicated server
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where is the mod from?
+      options:
+        - Steam Workshop
+        - Built from the source code
+        - Somewhere else
+  - type: input
+    id: mod-version
+    attributes:
+      label: Mod version or commit
+      description: Only if you know it.
+  - type: textarea
+    id: other-mods
+    attributes:
+      label: Other mods
+      description: Which other mods are turned on? Does it also happen without them?
+  - type: textarea
+    id: log
+    attributes:
+      label: Log of the game
+      description: |
+        This helps the most. Press Windows + R and open this folder:
+        `%USERPROFILE%\AppData\LocalLow\Channel 3 Entertainment\Foundry`
+
+        Drag `Player.log` into this field. If you have started the game again since the problem, take `Player-prev.log` instead.
+
+        **The log contains the name of your Windows user** in the paths of files. Replace it before you upload the file if you do not want to share it.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: For example your settings of the mod, or whether it worked before. Please do not upload a savegame unless we ask for it.
